@@ -16,8 +16,8 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P1 | Auth JWT, rôles, cloisonnement, journal | M1 | ✅ Fait | `core/p1-auth` · `869c0e7` | 2026-12-02 |
 | P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ✅ Fait | `core/p2-assets` · `4d05e25` | 2026-12-02 |
 | P3 | Propagation de X | M1 | ✅ Fait | `core/p3-propagation` · `ca622a0` | 2026-12-02 |
-| P4 | Scopes, observations, déduplication, rattachement | M1 | ⏭️ Suivante | — | — |
-| P5 | Crypto, connecteurs, CBOM | M1 | ⬜ | — | — |
+| P4 | Scopes, observations, déduplication, rattachement | M1 | ✅ Fait | `core/p4-observations` | 2026-12-02 |
+| P5 | Crypto, connecteurs, CBOM | M1 | ⏭️ Suivante (après P14) | — | — |
 | P6 | Horloge quantique | M1 | ⬜ | — | — |
 | P7 | Risques | M1 | ⬜ | — | — |
 | P8 | Conformité | M1 | ⬜ | — | — |
@@ -25,14 +25,14 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P10 | Registre ML-DSA | M1 | ⬜ | — | — |
 | P11 | Tableaux de bord | M1 | ⬜ | — | — |
 | P12 | Démo et robustesse (back-end) | M1 | ⬜ | — | — |
-| P13 | Contrats partagés + jeu de démo | M1 + M2 | ⚠️ En retard (prévu J1) | — | — |
+| P13 | Contrats partagés + jeu de démo | M1 + M2 | 🟡 Partiel : `observation.schema.json` v1.0 proposé (à relire par M2) ; reste ai_answer, OpenAPI, démo | — | — |
 | P14 | Labs legacy / pqc | M1 | ⬜ (avant P5) | — | — |
 | P15 | WireGuard PC-1 ↔ PC-2 | M1 + M2 | ⬜ | — | — |
 | P16–P24 | Frontend | M1 | ⬜ | — | — |
 | P25–P32 | Service IA | M2 | ❓ État inconnu (à demander au binôme) | — | — |
 | P33–P36 | Intégration et livrables | M1 + M2 | ⬜ | — | — |
 
-**Tests core** : 82 passés · **Lint** : ruff OK · **Pile Docker** : postgres, valkey, core, worker OK.
+**Tests core** : 130 passés · **Lint** : ruff OK · **Pile Docker** : postgres, valkey, core, worker OK.
 
 ---
 
@@ -127,11 +127,46 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 **Prochaine action** : P4 (scopes, ingestion des observations, déduplication, rattachement).
 **Rappel** : P13 (contrats, dont `observation.schema.json`) est nécessaire pour P4 → le figer avec le binôme.
 
+### 2026-12-02 (J1) — P4 : périmètres, observations, déduplication, rattachement
+
+**Fait** (branche `core/p4-observations`)
+- Contrat partagé **`contracts/observation.schema.json` v1.0** (proposition M1, à relire par M2),
+  exemple `contracts/examples/observations.openvas.json`, `contracts/README.md` (règles du contrat).
+- Tables `scopes`, `observations`, `observation_sightings` (provenance), `observation_matches`
+  (migration `cf4df0946e71`).
+- `app/services/scope.py` : syntaxe des périmètres (IP, CIDR, domaine, `*.domaine`), exclusions
+  prioritaires, normalisation des cibles.
+- `app/services/matching.py` : rattachement exact (IP / hostname / FQDN) → confirmé ; même /24 (/64),
+  sous-domaine ou nom court → incertain ; sinon non rattaché ; l'exact masque le partiel.
+- `app/services/ingestion.py` : lot tout-ou-rien, contrôle de périmètre, `dedup_key`, mise à jour
+  de `last_seen` / `first_seen`, état courant = observation la plus récente, réouverture d'une
+  observation résolue revue, provenance ajoutée à chaque réception, rattachement automatique sans
+  écraser les décisions humaines.
+- Routes : `/scopes` (+ `POST /scopes/{id}/check`), `POST /observations`, `GET /observations`
+  (filtres type, gravité, statut, vérification, outil, actif, non rattachées, recherche),
+  `GET /observations/uncertain` (triée par gravité), `GET/PATCH /observations/{id}`,
+  `POST /observations/{id}/match` (confirmer / rejeter).
+
+**Vérifié**
+- 130 tests passés (48 nouveaux) : contrat (schéma JSON valide, exemple accepté, champs identiques
+  au modèle), doublons (entre lots et dans un lot), provenance, observation plus ancienne, réouverture,
+  rattachements confirmé / incertain / aucun, file incertaine et décisions, nouvel actif rattaché au
+  passage suivant, périmètre (hors périmètre, exclusion, inactif), rôles, cloisonnement.
+- Docker (`chu-atlas`) : migration appliquée ; l'exemple du contrat crée 2 observations rattachées
+  (Serveur DPI, VPN siège) ; ré-ingestion = 0 créée / 2 mises à jour ; 8.8.8.8 refusée (422).
+
+**Décisions** : voir SOLUTION.md § 10 (entrées P4).
+
+**Prochaine action** : P14 (labs `legacy` / `pqc`) puis P5 (connecteurs crypto + CBOM).
+**À faire avec le binôme** : relire et valider `contracts/observation.schema.json` (PR).
+
 ---
 
 ## 3. Questions en attente
 
 - État d'avancement du binôme (qairos-ai, référentiels JSON) ?
+- Le binôme valide-t-il `contracts/observation.schema.json` v1.0 (champs, règle du `scope_id` obligatoire) ?
+- Compte de service pour qairos-ai : un utilisateur `analyst` dédié par organisation (à créer).
 - Dépôt GitHub distant : à créer, puis pousser `main` + branches ; fusionner P0 et P1 dans `main` ?
 - Décider : « score de crypto-agilité » (garder et définir, ou retirer du cahier) ; CBOMkit ou regex en P5.
 

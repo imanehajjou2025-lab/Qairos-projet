@@ -361,6 +361,18 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | 2026-12-02 | P3 — Un actif archivé ne porte ni ne transmet de durée (la chaîne est coupée) | Cohérent avec son exclusion du graphe |
 | 2026-12-02 | P3 — `x_years = null` si aucun service (différent de 0, qui est une durée déclarée) | Distinguer « non classé » de « sans exigence » |
 | 2026-12-02 | P3 — `GET /assets/{id}/confidentiality` : services contributeurs triés par durée, avec le plus court chemin de dépendances (« Base hérite 25 ans via Serveur ») | Explicabilité ; une relation calculée reste une piste, pas une preuve |
+| 2026-12-02 | P4 — `scope_id` **obligatoire** dans chaque lot ; une seule cible hors périmètre (ou exclue) → **tout le lot refusé** (422 + liste des cibles) ; périmètre inactif → 422 | Principe n° 4 (aucune collecte hors périmètre) |
+| 2026-12-02 | P4 — Syntaxe des périmètres : IP, CIDR, domaine exact, `*.domaine` (sous-domaines seulement) ; exclusions prioritaires ; gestion des périmètres réservée à l'admin, lecture pour tous | Matrice section 9 |
+| 2026-12-02 | P4 — `dedup_key` = SHA-256 de (outil, type, cible normalisée, port, identifiant en minuscules) séparés par « | », **calculée par core** (pas par le client) | Le port distingue deux constatations sur un même hôte |
+| 2026-12-02 | P4 — Provenance dans une table `observation_sightings` : chaque réception (outil, version, `raw_ref`, `sha256`, date, périmètre, auteur) est ajoutée, jamais écrasée | Principe n° 3 |
+| 2026-12-02 | P4 — L'état courant (gravité, titre, données normalisées…) vient de l'observation **la plus récente** (`observed_at`) ; une plus ancienne élargit seulement `first_seen` | Imports dans le désordre |
+| 2026-12-02 | P4 — Une observation `resolved` revue lors d'un nouveau passage repasse `open` | Détecter les régressions après correction |
+| 2026-12-02 | P4 — Rattachement : exact (IP, hostname, FQDN) → `confirmed` ; même /24 (IPv4) ou /64 (IPv6), sous-domaine dans un sens ou l'autre, nom court identique → `uncertain` ; l'exact masque le partiel ; actifs archivés ignorés | Règle 7.1 précisée |
+| 2026-12-02 | P4 — `match_type` étendu avec **`rejected`** (décision de l'analyste) ; les décisions humaines (`decided_by`, `decided_at`) ne sont jamais écrasées par le rattachement automatique | Éviter qu'un rejet revienne à chaque import |
+| 2026-12-02 | P4 — File incertaine = observations avec au moins un rattachement incertain et **aucun confirmé**, triée par gravité | Après confirmation, l'observation sort de la file |
+| 2026-12-02 | P4 — Confirmer / rejeter : RSSI et analyste (pas l'admin) ; ingestion : admin, RSSI, analyste ; lecture : tous | Matrice section 9 |
+| 2026-12-02 | P4 — `observed_at` sans fuseau = UTC ; `normalized` limité à 64 Ko ; champs inconnus refusés (`extra=forbid`) | Robustesse du contrat |
+| 2026-12-02 | P4 — Ingestion synchrone (1 000 observations max par lot) | Taille raisonnable ; Celery réservé aux scans (P5) |
 
 ---
 
@@ -399,8 +411,8 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | Y par défaut pour `it` et `iot` | Non précisé (seulement app, network, ot, cloud) | À fixer en P6 |
 | Horodatage `created_at` | `now()` PostgreSQL = début de transaction : deux lignes d'une même transaction ont la même date (tri secondaire par id) | Acceptable ; passer à `clock_timestamp()` si besoin |
 | Version CycloneDX | Brief : 1.6 ; la 1.7 ajoute des listes normalisées d'algorithmes | Garder 1.6 sauf besoin |
-| Contrats P13 | Prévus à J1 dans le cahier, pas encore écrits | Urgent avec le binôme |
-| Fusion des branches | `core/p0-skeleton` → `core/p3-propagation` (empilées) pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
+| Contrats P13 | `observation.schema.json` v1.0 proposé (P4) ; reste `ai_answer.schema.json`, OpenAPI, jeu de démo | À relire / compléter avec le binôme |
+| Fusion des branches | `core/p0-skeleton` → `core/p4-observations` (empilées) pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
 
 ---
 
