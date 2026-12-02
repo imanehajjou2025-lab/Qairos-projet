@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.views import flow_out, flows_out
 from app.deps import CartoWriter, CurrentOrg, DbSession, client_ip, get_in_org
 from app.errors import unprocessable
-from app.models import Asset, BusinessService, Dependency, Flow
+from app.models import Asset, BusinessService, CryptoAsset, Dependency, Flow
 from app.schemas.assets import DependencyCreate, DependencyOut, FlowCreate, FlowOut, FlowUpdate
 from app.services import audit
 from app.services.changes import apply_changes, snapshot
@@ -112,6 +112,8 @@ def create_flow(body: FlowCreate, request: Request, db: DbSession, user: CartoWr
     target = _active_asset(db, body.target_asset_id, user.org_id)
     if body.service_id is not None:
         get_in_org(db, BusinessService, body.service_id, user.org_id)
+    if body.crypto_asset_id is not None:
+        get_in_org(db, CryptoAsset, body.crypto_asset_id, user.org_id)
     flow = Flow(org_id=user.org_id, **body.model_dump())
     db.add(flow)
     db.flush()
@@ -146,6 +148,8 @@ def update_flow(
     flow = get_in_org(db, Flow, flow_id, user.org_id)
     if body.service_id is not None:
         get_in_org(db, BusinessService, body.service_id, user.org_id)
+    if body.crypto_asset_id is not None:
+        get_in_org(db, CryptoAsset, body.crypto_asset_id, user.org_id)
     diff = apply_changes(flow, body)
     if diff:
         audit.record(

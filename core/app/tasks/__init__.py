@@ -6,7 +6,12 @@ from app.config import get_settings
 
 _settings = get_settings()
 
-celery_app = Celery("qairos", broker=_settings.valkey_url, backend=_settings.valkey_url)
+celery_app = Celery(
+    "qairos",
+    broker=_settings.valkey_url,
+    backend=_settings.valkey_url,
+    include=["app.tasks.crypto"],
+)
 celery_app.conf.update(
     task_serializer="json",
     result_serializer="json",
@@ -15,6 +20,9 @@ celery_app.conf.update(
     task_track_started=True,
     task_acks_late=True,
     worker_prefetch_multiplier=1,
+    # Tests : exécution immédiate dans le processus (CELERY_EAGER=1).
+    task_always_eager=_settings.celery_eager,
+    task_eager_propagates=True,
 )
 
 

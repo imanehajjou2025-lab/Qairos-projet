@@ -1,0 +1,294 @@
+{
+  "additional_notes": [],
+  "banner": {
+    "comments": "Debian-7+deb13u4",
+    "protocol": "2.0",
+    "raw": "SSH-2.0-OpenSSH_10.0p2 Debian-7+deb13u4",
+    "software": "OpenSSH_10.0p2"
+  },
+  "compression": [
+    "none",
+    "zlib@openssh.com"
+  ],
+  "cves": [],
+  "enc": [
+    {
+      "algorithm": "aes128-cbc",
+      "notes": {
+        "info": [
+          "available since OpenSSH 2.3.0, Dropbear SSH 0.28"
+        ],
+        "warn": [
+          "using weak cipher mode"
+        ]
+      }
+    },
+    {
+      "algorithm": "aes256-cbc",
+      "notes": {
+        "info": [
+          "available since OpenSSH 2.3.0, Dropbear SSH 0.47"
+        ],
+        "warn": [
+          "using weak cipher mode"
+        ]
+      }
+    },
+    {
+      "algorithm": "aes128-ctr",
+      "notes": {
+        "info": [
+          "available since OpenSSH 3.7, Dropbear SSH 0.52"
+        ]
+      }
+    },
+    {
+      "algorithm": "aes256-ctr",
+      "notes": {
+        "info": [
+          "available since OpenSSH 3.7, Dropbear SSH 0.52"
+        ]
+      }
+    }
+  ],
+  "fingerprints": [
+    {
+      "hash": "B8IlvEd+KzcGBkPKDyQ9gk1hsAtC7jopqJDZUs7Ru9g",
+      "hash_alg": "SHA256",
+      "hostkey": "ssh-rsa"
+    },
+    {
+      "hash": "28:36:07:e6:8b:53:b9:6c:19:d1:26:5d:eb:9a:b8:82",
+      "hash_alg": "MD5",
+      "hostkey": "ssh-rsa"
+    }
+  ],
+  "kex": [
+    {
+      "algorithm": "diffie-hellman-group14-sha1",
+      "notes": {
+        "fail": [
+          "using broken SHA-1 hash algorithm"
+        ],
+        "info": [
+          "available since OpenSSH 3.9, Dropbear SSH 0.53"
+        ],
+        "warn": [
+          "2048-bit modulus only provides 112-bits of symmetric strength",
+          "does not provide protection against post-quantum attacks"
+        ]
+      }
+    },
+    {
+      "algorithm": "diffie-hellman-group14-sha256",
+      "notes": {
+        "info": [
+          "available since OpenSSH 7.3, Dropbear SSH 2016.73"
+        ],
+        "warn": [
+          "2048-bit modulus only provides 112-bits of symmetric strength",
+          "does not provide protection against post-quantum attacks"
+        ]
+      }
+    },
+    {
+      "algorithm": "ecdh-sha2-nistp256",
+      "notes": {
+        "fail": [
+          "using elliptic curves that are suspected as being backdoored by the U.S. National Security Agency"
+        ],
+        "info": [
+          "available since OpenSSH 5.7, Dropbear SSH 2013.62"
+        ],
+        "warn": [
+          "does not provide protection against post-quantum attacks"
+        ]
+      }
+    },
+    {
+      "algorithm": "curve25519-sha256",
+      "notes": {
+        "info": [
+          "default key exchange from OpenSSH 7.4 to 8.9",
+          "available since OpenSSH 7.4, Dropbear SSH 2018.76"
+        ],
+        "warn": [
+          "does not provide protection against post-quantum attacks"
+        ]
+      }
+    },
+    {
+      "algorithm": "ext-info-s",
+      "notes": {
+        "info": [
+          "pseudo-algorithm that denotes the peer supports RFC8308 extensions",
+          "available since OpenSSH 9.6"
+        ]
+      }
+    },
+    {
+      "algorithm": "kex-strict-s-v00@openssh.com",
+      "notes": {
+        "info": [
+          "pseudo-algorithm that denotes the peer supports a stricter key exchange method as a counter-measure to the Terrapin attack (CVE-2023-48795)"
+        ]
+      }
+    }
+  ],
+  "key": [
+    {
+      "algorithm": "rsa-sha2-512",
+      "keysize": 2048,
+      "notes": {
+        "info": [
+          "available since OpenSSH 7.2"
+        ],
+        "warn": [
+          "2048-bit modulus only provides 112-bits of symmetric strength"
+        ]
+      }
+    },
+    {
+      "algorithm": "rsa-sha2-256",
+      "keysize": 2048,
+      "notes": {
+        "info": [
+          "available since OpenSSH 7.2, Dropbear SSH 2020.79"
+        ],
+        "warn": [
+          "2048-bit modulus only provides 112-bits of symmetric strength"
+        ]
+      }
+    },
+    {
+      "algorithm": "ssh-rsa",
+      "keysize": 2048,
+      "notes": {
+        "fail": [
+          "using broken SHA-1 hash algorithm"
+        ],
+        "info": [
+          "deprecated in OpenSSH 8.8: https://www.openssh.com/txt/release-8.8",
+          "available since OpenSSH 2.5.0, Dropbear SSH 0.28"
+        ],
+        "warn": [
+          "2048-bit modulus only provides 112-bits of symmetric strength"
+        ]
+      }
+    }
+  ],
+  "mac": [
+    {
+      "algorithm": "hmac-sha1",
+      "notes": {
+        "fail": [
+          "using broken SHA-1 hash algorithm"
+        ],
+        "info": [
+          "available since OpenSSH 2.1.0, Dropbear SSH 0.28"
+        ],
+        "warn": [
+          "using encrypt-and-MAC mode"
+        ]
+      }
+    },
+    {
+      "algorithm": "hmac-sha2-256",
+      "notes": {
+        "info": [
+          "available since OpenSSH 5.9, Dropbear SSH 2013.56"
+        ],
+        "warn": [
+          "using encrypt-and-MAC mode"
+        ]
+      }
+    }
+  ],
+  "recommendations": {
+    "critical": {
+      "del": {
+        "kex": [
+          {
+            "name": "diffie-hellman-group14-sha1",
+            "notes": ""
+          },
+          {
+            "name": "ecdh-sha2-nistp256",
+            "notes": ""
+          }
+        ]
+      }
+    },
+    "informational": {
+      "add": {
+        "enc": [
+          {
+            "name": "aes128-gcm@openssh.com",
+            "notes": ""
+          },
+          {
+            "name": "aes192-ctr",
+            "notes": ""
+          },
+          {
+            "name": "aes256-gcm@openssh.com",
+            "notes": ""
+          }
+        ],
+        "kex": [
+          {
+            "name": "mlkem768x25519-sha256",
+            "notes": ""
+          },
+          {
+            "name": "sntrup761x25519-sha512",
+            "notes": ""
+          },
+          {
+            "name": "sntrup761x25519-sha512@openssh.com",
+            "notes": ""
+          }
+        ],
+        "key": [
+          {
+            "name": "ssh-ed25519",
+            "notes": ""
+          }
+        ]
+      }
+    },
+    "warning": {
+      "chg": {
+        "key": [
+          {
+            "name": "rsa-sha2-256",
+            "notes": "increase modulus size to 3072 bits or larger"
+          },
+          {
+            "name": "rsa-sha2-512",
+            "notes": "increase modulus size to 3072 bits or larger"
+          }
+        ]
+      },
+      "del": {
+        "kex": [
+          {
+            "name": "curve25519-sha256",
+            "notes": ""
+          },
+          {
+            "name": "diffie-hellman-group14-sha256",
+            "notes": ""
+          }
+        ],
+        "mac": [
+          {
+            "name": "hmac-sha2-256",
+            "notes": ""
+          }
+        ]
+      }
+    }
+  },
+  "target": "lab-legacy:22"
+}

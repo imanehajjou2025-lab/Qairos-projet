@@ -1,0 +1,33 @@
+{
+  "host": "lab-pqc",
+  "port": 443,
+  "protocols": {
+    "TLSv1.0": [],
+    "TLSv1.1": [],
+    "TLSv1.2": [],
+    "TLSv1.3": [
+      "TLS_CHACHA20_POLY1305_SHA256",
+      "TLS_AES_256_GCM_SHA384",
+      "TLS_AES_128_GCM_SHA256"
+    ]
+  },
+  "groups": {
+    "classical": [],
+    "post_quantum": [
+      "X25519MLKEM768"
+    ],
+    "ffdh": []
+  },
+  "certificate": {
+    "subject": "O=QAIROS lab pqc,CN=lab-pqc",
+    "issuer": "O=QAIROS lab pqc,CN=lab-pqc",
+    "not_before": "2026-12-02T02:53:25+00:00",
+    "not_after": "2027-12-02T02:53:25+00:00",
+    "signature_algorithm": "ecdsa-with-SHA256",
+    "public_key_algorithm": "EC",
+    "key_size": 256,
+    "curve": "secp256r1",
+    "sha256_fingerprint": "dface80fc3be5461db9eb15825075905e7bb576491dfdb34dd20b0b18ea6c375",
+    "serial_number": "3719bf79ad93c1b0cbb8ffcd4e5e5e682dcf8827"
+  }
+}

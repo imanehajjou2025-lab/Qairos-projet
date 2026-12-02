@@ -29,6 +29,7 @@ from app.schemas.collect import (
 )
 from app.services import audit
 from app.services.changes import apply_changes
+from app.services.crypto.inventory import link_confirmed_observation
 from app.services.ingestion import ingest, matches_out
 
 router = APIRouter(prefix="/observations", tags=["collecte"])
@@ -200,6 +201,8 @@ def decide_match(
         match.reason = reason
     match.decided_by = user.id
     match.decided_at = datetime.now(UTC)
+    if new_type == MatchType.CONFIRMED:
+        link_confirmed_observation(db, obs.id, asset.id)
     audit.record(
         db,
         org_id=user.org_id,

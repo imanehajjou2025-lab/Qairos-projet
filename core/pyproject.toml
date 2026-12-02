@@ -24,11 +24,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Scanners réseau (installés dans l'image Docker, base Debian trixie / OpenSSL 3.5).
+scanners = [
+    "sslyze>=7,<8",       # AGPL-3.0
+    "ssh-audit>=3.3,<4",  # MIT
+]
 dev = [
     "pytest>=8,<9",
     "httpx>=0.27,<1",
     "ruff>=0.6,<1",
     "jsonschema>=4.23,<5",
+    "cyclonedx-python-lib[json-validation]>=8,<12",  # validation du CBOM (Apache-2.0)
 ]
 
 [tool.setuptools.packages.find]

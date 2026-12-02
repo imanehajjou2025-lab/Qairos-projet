@@ -2,6 +2,7 @@
 
 import hashlib
 import uuid
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
@@ -90,16 +91,20 @@ def matches_out(db: Session, observation_ids: list[uuid.UUID]) -> dict[uuid.UUID
     return out
 
 
-def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> IngestResult:
-    scope = get_in_org(db, Scope, batch.scope_id, user.org_id)
+def load_active_scope(db: Session, scope_id: uuid.UUID, org_id: uuid.UUID) -> Scope:
+    scope = get_in_org(db, Scope, scope_id, org_id)
     if not scope.active:
         raise unprocessable(f"Le périmètre « {scope.name} » est inactif")
+    return scope
 
+
+def ensure_in_scope(scope: Scope, targets: list[str]) -> None:
+    """Refuse (422) si une seule cible est hors périmètre ou exclue."""
     rejected = []
-    for index, item in enumerate(batch.observations):
-        decision = check_target(scope.targets, scope.exclusions, item.target)
+    for index, target in enumerate(targets):
+        decision = check_target(scope.targets, scope.exclusions, target)
         if not decision.allowed:
-            rejected.append({"index": index, "target": item.target, "reason": decision.reason})
+            rejected.append({"index": index, "target": target, "reason": decision.reason})
     if rejected:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -111,13 +116,24 @@ def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> 
             },
         )
 
+
+@dataclass
+class StoreResult:
+    created: int = 0
+    updated: int = 0
+    items: list[tuple[int, Observation, str]] = field(default_factory=list)
+
+
+def store_observations(
+    db: Session, user: User, items: list[ObservationIn], scope_id: uuid.UUID | None
+) -> StoreResult:
+    """Déduplication, provenance et rattachement automatique (le périmètre est vérifié avant)."""
     now = datetime.now(UTC)
     assets = active_assets(db, user.org_id)
     seen: dict[str, Observation] = {}
-    results: list[tuple[int, Observation, str]] = []
-    created = updated = 0
+    result = StoreResult()
 
-    for index, item in enumerate(batch.observations):
+    for index, item in enumerate(items):
         key = dedup_key(item)
         observed = item.observed_at or now
         obs = seen.get(key) or db.scalar(
@@ -143,14 +159,14 @@ def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> 
                 sha256=item.sha256,
                 first_seen=observed,
                 last_seen=observed,
-                scope_id=scope.id,
+                scope_id=scope_id,
             )
             db.add(obs)
             outcome = "created"
-            created += 1
+            result.created += 1
         else:
             outcome = "updated"
-            updated += 1
+            result.updated += 1
             obs.first_seen = min(obs.first_seen, observed)
             if observed >= obs.last_seen:
                 # Observation la plus récente : elle donne l'état courant.
@@ -162,7 +178,7 @@ def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> 
                 obs.normalized = item.normalized
                 obs.raw_ref = item.raw_ref
                 obs.sha256 = item.sha256
-                obs.scope_id = scope.id
+                obs.scope_id = scope_id
                 if obs.status == ObservationStatus.RESOLVED:
                     obs.status = ObservationStatus.OPEN  # revue après correction : régression
         db.flush()
@@ -177,15 +193,22 @@ def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> 
                 observed_at=observed,
                 raw_ref=item.raw_ref,
                 sha256=item.sha256,
-                scope_id=scope.id,
+                scope_id=scope_id,
                 ingested_by=user.id,
             )
         )
         auto_match(db, obs, assets)
         db.flush()
-        results.append((index, obs, outcome))
+        result.items.append((index, obs, outcome))
+    return result
 
-    matches = matches_out(db, [obs.id for _, obs, _ in results])
+
+def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> IngestResult:
+    scope = load_active_scope(db, batch.scope_id, user.org_id)
+    ensure_in_scope(scope, [item.target for item in batch.observations])
+    stored = store_observations(db, user, batch.observations, scope.id)
+
+    matches = matches_out(db, [obs.id for _, obs, _ in stored.items])
     audit.record(
         db,
         org_id=user.org_id,
@@ -194,15 +217,15 @@ def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> 
         entity_type="scope",
         entity_id=scope.id,
         payload={
-            "created": created,
-            "updated": updated,
+            "created": stored.created,
+            "updated": stored.updated,
             "sources": sorted({i.source_tool for i in batch.observations}),
         },
         ip=ip,
     )
     return IngestResult(
-        created=created,
-        updated=updated,
+        created=stored.created,
+        updated=stored.updated,
         items=[
             IngestItem(
                 index=index,
@@ -211,6 +234,6 @@ def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> 
                 dedup_key=obs.dedup_key,
                 matches=matches.get(obs.id, []),
             )
-            for index, obs, outcome in results
+            for index, obs, outcome in stored.items
         ],
     )

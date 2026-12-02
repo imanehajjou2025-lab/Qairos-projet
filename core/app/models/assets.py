@@ -127,7 +127,7 @@ class Dependency(IdMixin, TimestampMixin, OrgScopedMixin, Base):
 
 
 class Flow(IdMixin, TimestampMixin, OrgScopedMixin, Base):
-    """Flux réseau entre deux actifs. crypto_asset_id sera ajouté en P5 (table crypto_assets)."""
+    """Flux réseau entre deux actifs, avec la cryptographie qui le protège (P5)."""
 
     __tablename__ = "flows"
     __table_args__ = (
@@ -146,3 +146,6 @@ class Flow(IdMixin, TimestampMixin, OrgScopedMixin, Base):
         ForeignKey("business_services.id", ondelete="SET NULL"), index=True
     )
     description: Mapped[str | None] = mapped_column(Text)
+    crypto_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("crypto_assets.id", ondelete="SET NULL"), index=True
+    )

@@ -252,6 +252,9 @@ class FlowCreate(BaseModel):
     port: int | None = Field(default=None, ge=1, le=65535)
     service_id: uuid.UUID | None = None
     description: OptStr = None
+    crypto_asset_id: uuid.UUID | None = Field(
+        default=None, description="Élément cryptographique qui protège le flux (P5)"
+    )
 
 
 class FlowUpdate(PatchModel):
@@ -261,6 +264,7 @@ class FlowUpdate(PatchModel):
     port: int | None = Field(default=None, ge=1, le=65535)
     service_id: uuid.UUID | None = None
     description: OptStr = None
+    crypto_asset_id: uuid.UUID | None = None
 
 
 class FlowOut(FlowCreate):

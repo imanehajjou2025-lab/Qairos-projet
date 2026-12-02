@@ -42,6 +42,7 @@ TEST_DATABASE_URL = _test_database_url()
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ.setdefault("JWT_SECRET", "test-secret-qairos-0123456789abcdef0123")
 os.environ["ENVIRONMENT"] = "test"
+os.environ["CELERY_EAGER"] = "true"  # tâches Celery exécutées dans le processus de test
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

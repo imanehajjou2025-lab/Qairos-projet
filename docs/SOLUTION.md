@@ -379,6 +379,19 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | 2026-12-02 | P14 — Lab legacy : TLS 1.1 + 1.2 et suites RSA statique / 3DES (`@SECLEVEL=0`), SSH DH-group14-SHA1, `ssh-rsa`, AES-CBC, HMAC-SHA1 | Faiblesses classiques détectables en plus du risque quantique |
 | 2026-12-02 | P14 — Labs exposés sur 127.0.0.1 seulement (8443/2222 et 9443/2223), profils `lab` et `full` ; aucune connexion SSH possible (`AllowUsers` inexistant) | Cibles volontairement faibles |
 | 2026-12-02 | P14 → P5 — **sslyze 7** détecte les groupes post-quantiques (`--supported_groups` : « Supported Post-Quantum groups ») ; ssh-audit liste `mlkem768x25519-sha256` | Pas besoin d'un scanner maison pour l'hybride ; image core à passer sur `python:3.11-slim-trixie` |
+| 2026-12-02 | P5 — Granularité : un constat = (protocole, usage, algorithme, taille de clé) par cible:port ; chacun devient une **observation** (provenance, identifiant `tls:key_exchange:x25519mlkem768`) **et** un élément `crypto_assets` | Relier l'inventaire au pipeline d'observations (règle 7.1) |
+| 2026-12-02 | P5 — Usage `protocol` ajouté (versions TLS) en plus de key_exchange / signature / encryption / hash | TLS < 1.2 doit apparaître comme faiblesse |
+| 2026-12-02 | P5 — Gravité : échange de clés vulnérable = **haute** (collecter maintenant, déchiffrer plus tard), signature vulnérable = moyenne, hybride / PQC = info ; faiblesses : TLS < 1.2, RC4, MD5, 3DES = haute, SHA-1 = moyenne, AES-128 / CBC = basse | Le risque quantique sur la confidentialité vient de l'échange de clés |
+| 2026-12-02 | P5 — Échange **RSA statique** (suites `TLS_RSA_WITH_*`) inventorié comme échange de clés RSA de la taille du certificat | Pas de confidentialité persistante : le plus exposé au « harvest now » |
+| 2026-12-02 | P5 — Hybrides reconnus : X25519MLKEM768, SecP256r1MLKEM768, mlkem768x25519-sha256, **sntrup761x25519-sha512** (NTRU Prime, non normalisé NIST mais hybride) | À traiter par le validateur P30 (cible = FIPS 203 / hybride normalisé) |
+| 2026-12-02 | P5 — Inventaire : un élément qui n'est plus vu par un scan **réussi** est **retiré** (`retired_at`), jamais supprimé ; son observation passe à `resolved` | Trace de la migration (démo étape 7) et baisse du risque |
+| 2026-12-02 | P5 — `crypto_assets.asset_id` = actif du rattachement **confirmé** de l'observation ; mis à jour quand l'analyste confirme un rattachement incertain | Pas d'actif deviné |
+| 2026-12-02 | P5 — Table `tasks` (cloisonnée) pour `GET /tasks/{id}` au lieu de lire le résultat Celery | Le résultat Celery n'est pas cloisonné par organisation |
+| 2026-12-02 | P5 — Scan : cibles explicites ou, par défaut, actifs du périmètre (premier identifiant autorisé : FQDN, hostname, IP) en TLS 443 et SSH 22, 100 cibles max ; périmètre **revérifié à l'exécution** ; pause = 1 / `rate_limit` entre cibles ; cible injoignable = erreur dans le rapport, la tâche réussit | Principe n° 4 + robustesse (source indisponible) |
+| 2026-12-02 | P5 — Connecteurs : sslyze via son API Python, ssh-audit via `subprocess` **sans shell**, chemin résolu par `shutil.which`, arguments = hôte normalisé + port entier, délai maximal | Principe n° 4 (aucune commande arbitraire) |
+| 2026-12-02 | P5 — Analyse du code : règles regex (RSA / EC / Ed25519 / X25519 / DH, ML-KEM / ML-DSA / SLH-DSA, MD5, SHA-1, 3DES, RC4, ECB, TLS 1.0/1.1) ; ZIP lu en mémoire (5 Mo, 2 000 fichiers, 50 Mo décompressés, extensions texte) ; cible `code-<id>` rattachée directement à l'actif, sans périmètre réseau | Code = donnée non fiable, jamais exécutée |
+| 2026-12-02 | P5 — CBOM CycloneDX 1.6 : actifs (device / application / platform) + `cryptographic-asset` (algorithm, protocol, certificate) + dépendances actif → crypto ; propriétés `qairos:pqc_status`, `qairos:quantum_vulnerable`… ; éléments retirés exclus ; **validé en test par le schéma officiel** (cyclonedx-python-lib, strict) | Règle 7.5 |
+| 2026-12-02 | P5 — Image core sur `python:3.11-slim-trixie` (OpenSSL 3.5) ; scanners dans l'extra `scanners` (installé dans Docker, pas dans le venv Windows) ; tests avec captures réelles des labs (`tests/fixtures`) et Celery en mode immédiat (`CELERY_EAGER`) | Tests rapides sans les labs ; scan réel vérifié dans Docker |
 
 ---
 
@@ -413,12 +426,13 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 |---|---|---|
 | Section 13 du cahier des charges absente | Le sommaire annonce « 13. Hypothèses et limites » mais le texte saute de 12 à 14 ; y mettre les hypothèses de Z | À faire (rapport) |
 | « Score de crypto-agilité » | Cité au cahier (M8), absent de CLAUDE.md | À décider (définir ou retirer) |
-| CBOMkit | Cité au cahier, CLAUDE.md prévoit regex / Semgrep | À décider en P5 |
+| CBOMkit | Cité au cahier, CLAUDE.md prévoit regex / Semgrep | Décidé en P5 : regex maison (pas de dépendance Java) ; CBOMkit en prolongement |
 | Y par défaut pour `it` et `iot` | Non précisé (seulement app, network, ot, cloud) | À fixer en P6 |
 | Horodatage `created_at` | `now()` PostgreSQL = début de transaction : deux lignes d'une même transaction ont la même date (tri secondaire par id) | Acceptable ; passer à `clock_timestamp()` si besoin |
-| Version CycloneDX | Brief : 1.6 ; la 1.7 ajoute des listes normalisées d'algorithmes | Garder 1.6 sauf besoin |
+| Version CycloneDX | Brief : 1.6 ; la 1.7 ajoute des listes normalisées d'algorithmes | 1.6 retenue et validée par le schéma officiel (P5) |
+| Licence sslyze | sslyze est sous AGPL-3.0, utilisé comme bibliothèque dans le service core | Compatible avec un projet open source ; à mentionner dans le rapport |
 | Contrats P13 | `observation.schema.json` v1.0 proposé (P4) ; reste `ai_answer.schema.json`, OpenAPI, jeu de démo | À relire / compléter avec le binôme |
-| Fusion des branches | `core/p0-skeleton` → `core/p4-observations` → `infra/p14-labs` (empilées) pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
+| Fusion des branches | `core/p0-skeleton` → `core/p4-observations` → `infra/p14-labs` → `core/p5-crypto` (empilées) pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
 
 ---
 
