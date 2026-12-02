@@ -43,7 +43,8 @@ py -3.12 -m venv .venv
 - [x] P1 — Auth JWT, rôles, `current_org`, journal d'audit
 - [x] P2 — Actifs (+ import CSV, historique), services, zones, dépendances, flux, `/graph`
 - [x] P3 — Propagation de la durée de confidentialité X (+ explication par actif)
-- [ ] P4 — Scopes, observations, déduplication, rattachement
+- [x] P4 — Périmètres, ingestion d'observations, déduplication, provenance, rattachement
+- [ ] P5 — Connecteurs crypto (sslyze, ssh-audit), `crypto_assets`, CBOM
 
 ## Créer une organisation (amorçage)
 

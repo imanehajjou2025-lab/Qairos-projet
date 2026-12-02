@@ -62,6 +62,9 @@ def require_roles(*roles: Role) -> Callable[[User], User]:
 # Matrice des rôles (section 9 de CLAUDE.md).
 CARTO_WRITERS = (Role.ADMIN, Role.RSSI, Role.ANALYST)  # actifs, services, cartographie
 CartoWriter = Annotated[User, Depends(require_roles(*CARTO_WRITERS))]
+AdminUser = Annotated[User, Depends(require_roles(Role.ADMIN))]  # utilisateurs, périmètres
+Collector = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RSSI, Role.ANALYST))]  # scans
+ObservationReviewer = Annotated[User, Depends(require_roles(Role.RSSI, Role.ANALYST))]
 
 
 def client_ip(request: Request) -> str | None:

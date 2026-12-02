@@ -1,0 +1,216 @@
+"""Ingestion des observations : périmètre, déduplication, provenance, rattachement (règle 7.1)."""
+
+import hashlib
+import uuid
+from datetime import UTC, datetime
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.deps import get_in_org
+from app.errors import unprocessable
+from app.models import (
+    Asset,
+    MatchType,
+    Observation,
+    ObservationMatch,
+    ObservationSighting,
+    ObservationStatus,
+    Scope,
+    User,
+)
+from app.schemas.collect import IngestItem, IngestResult, MatchOut, ObservationBatch, ObservationIn
+from app.services import audit
+from app.services.matching import find_candidates
+from app.services.scope import check_target
+
+
+def dedup_key(item: ObservationIn) -> str:
+    parts = [
+        item.source_tool,
+        item.type.value,
+        item.target,
+        str(item.port or ""),
+        item.identifier.lower(),
+    ]
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()
+
+
+def active_assets(db: Session, org_id: uuid.UUID) -> list[Asset]:
+    return list(db.scalars(select(Asset).where(Asset.org_id == org_id, Asset.archived.is_(False))))
+
+
+def auto_match(db: Session, obs: Observation, assets: list[Asset]) -> None:
+    """Ajoute les rattachements automatiques manquants, sans toucher aux décisions humaines."""
+    existing = {
+        m.asset_id: m
+        for m in db.scalars(
+            select(ObservationMatch).where(ObservationMatch.observation_id == obs.id)
+        )
+    }
+    has_confirmed = any(m.match_type == MatchType.CONFIRMED for m in existing.values())
+    for candidate in find_candidates(obs.target, assets):
+        if candidate.asset_id in existing:
+            continue  # déjà rattaché, incertain ou rejeté par un analyste
+        if has_confirmed and candidate.match_type == MatchType.UNCERTAIN:
+            continue
+        db.add(
+            ObservationMatch(
+                org_id=obs.org_id,
+                observation_id=obs.id,
+                asset_id=candidate.asset_id,
+                match_type=candidate.match_type,
+                reason=candidate.reason,
+            )
+        )
+
+
+def matches_out(db: Session, observation_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[MatchOut]]:
+    if not observation_ids:
+        return {}
+    rows = db.execute(
+        select(ObservationMatch, Asset.name)
+        .join(Asset, Asset.id == ObservationMatch.asset_id)
+        .where(ObservationMatch.observation_id.in_(observation_ids))
+        .order_by(ObservationMatch.match_type, Asset.name)
+    )
+    out: dict[uuid.UUID, list[MatchOut]] = {}
+    for match, asset_name in rows:
+        out.setdefault(match.observation_id, []).append(
+            MatchOut(
+                asset_id=match.asset_id,
+                asset_name=asset_name,
+                match_type=match.match_type,
+                reason=match.reason,
+                decided_by=match.decided_by,
+                decided_at=match.decided_at,
+            )
+        )
+    return out
+
+
+def ingest(db: Session, batch: ObservationBatch, user: User, ip: str | None) -> IngestResult:
+    scope = get_in_org(db, Scope, batch.scope_id, user.org_id)
+    if not scope.active:
+        raise unprocessable(f"Le périmètre « {scope.name} » est inactif")
+
+    rejected = []
+    for index, item in enumerate(batch.observations):
+        decision = check_target(scope.targets, scope.exclusions, item.target)
+        if not decision.allowed:
+            rejected.append({"index": index, "target": item.target, "reason": decision.reason})
+    if rejected:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "message": (
+                    f"Lot refusé : {len(rejected)} cible(s) hors du périmètre « {scope.name} »"
+                ),
+                "rejected": rejected,
+            },
+        )
+
+    now = datetime.now(UTC)
+    assets = active_assets(db, user.org_id)
+    seen: dict[str, Observation] = {}
+    results: list[tuple[int, Observation, str]] = []
+    created = updated = 0
+
+    for index, item in enumerate(batch.observations):
+        key = dedup_key(item)
+        observed = item.observed_at or now
+        obs = seen.get(key) or db.scalar(
+            select(Observation).where(
+                Observation.org_id == user.org_id, Observation.dedup_key == key
+            )
+        )
+        if obs is None:
+            obs = Observation(
+                org_id=user.org_id,
+                dedup_key=key,
+                source_tool=item.source_tool,
+                connector_version=item.connector_version,
+                type=item.type,
+                target=item.target,
+                port=item.port,
+                identifier=item.identifier,
+                title=item.title,
+                severity=item.severity,
+                confidence=item.confidence,
+                normalized=item.normalized,
+                raw_ref=item.raw_ref,
+                sha256=item.sha256,
+                first_seen=observed,
+                last_seen=observed,
+                scope_id=scope.id,
+            )
+            db.add(obs)
+            outcome = "created"
+            created += 1
+        else:
+            outcome = "updated"
+            updated += 1
+            obs.first_seen = min(obs.first_seen, observed)
+            if observed >= obs.last_seen:
+                # Observation la plus récente : elle donne l'état courant.
+                obs.last_seen = observed
+                obs.connector_version = item.connector_version
+                obs.severity = item.severity
+                obs.confidence = item.confidence
+                obs.title = item.title
+                obs.normalized = item.normalized
+                obs.raw_ref = item.raw_ref
+                obs.sha256 = item.sha256
+                obs.scope_id = scope.id
+                if obs.status == ObservationStatus.RESOLVED:
+                    obs.status = ObservationStatus.OPEN  # revue après correction : régression
+        db.flush()
+        seen[key] = obs
+        # Provenance : chaque réception est conservée, jamais écrasée.
+        db.add(
+            ObservationSighting(
+                org_id=user.org_id,
+                observation_id=obs.id,
+                source_tool=item.source_tool,
+                connector_version=item.connector_version,
+                observed_at=observed,
+                raw_ref=item.raw_ref,
+                sha256=item.sha256,
+                scope_id=scope.id,
+                ingested_by=user.id,
+            )
+        )
+        auto_match(db, obs, assets)
+        db.flush()
+        results.append((index, obs, outcome))
+
+    matches = matches_out(db, [obs.id for _, obs, _ in results])
+    audit.record(
+        db,
+        org_id=user.org_id,
+        user_id=user.id,
+        action="observation.ingest",
+        entity_type="scope",
+        entity_id=scope.id,
+        payload={
+            "created": created,
+            "updated": updated,
+            "sources": sorted({i.source_tool for i in batch.observations}),
+        },
+        ip=ip,
+    )
+    return IngestResult(
+        created=created,
+        updated=updated,
+        items=[
+            IngestItem(
+                index=index,
+                id=obs.id,
+                outcome=outcome,  # type: ignore[arg-type]
+                dedup_key=obs.dedup_key,
+                matches=matches.get(obs.id, []),
+            )
+            for index, obs, outcome in results
+        ],
+    )

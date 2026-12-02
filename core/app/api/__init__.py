@@ -8,7 +8,9 @@ from app.api import (
     graph,
     health,
     links,
+    observations,
     organizations,
+    scopes,
     users,
     zones,
 )
@@ -25,3 +27,5 @@ api_router.include_router(zones.router)
 api_router.include_router(links.dependencies_router)
 api_router.include_router(links.flows_router)
 api_router.include_router(graph.router)
+api_router.include_router(scopes.router)
+api_router.include_router(observations.router)

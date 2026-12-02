@@ -11,6 +11,18 @@ from app.models.assets import (
     Zone,
 )
 from app.models.base import Base
+from app.models.collect import (
+    Confidence,
+    MatchType,
+    Observation,
+    ObservationMatch,
+    ObservationSighting,
+    ObservationStatus,
+    ObservationType,
+    Scope,
+    Severity,
+    Verification,
+)
 from app.models.org import AuditLog, Organization, Role, User
 
 __all__ = [
@@ -20,6 +32,16 @@ __all__ = [
     "AuditLog",
     "Base",
     "BusinessService",
+    "Confidence",
+    "MatchType",
+    "Observation",
+    "ObservationMatch",
+    "ObservationSighting",
+    "ObservationStatus",
+    "ObservationType",
+    "Scope",
+    "Severity",
+    "Verification",
     "Dependency",
     "Flow",
     "Organization",
