@@ -1,6 +1,7 @@
 # QAIROS — lancement depuis la racine du dépôt :
 #   docker compose -f infra/docker-compose.yml --env-file .env --profile core up --build
-# Profils : core (socle), ai (service IA), full (démo complète sur PC-1).
+# Profils : core (socle), ai (service IA), lab (cibles de démo), full (démo complète sur PC-1).
+# Avec les labs : ... --profile core --profile lab up --build
 name: qairos
 
 x-core-env: &core-env
@@ -69,6 +70,31 @@ services:
       - core-data:/data
     healthcheck:
       disable: true
+
+  # --- Cibles de démonstration (P14) : volontairement faibles, exposées sur 127.0.0.1 seulement.
+  lab-legacy:
+    build: ./lab
+    image: qairos-lab:dev
+    hostname: lab-legacy
+    profiles: [lab, full]
+    environment:
+      # Scénario de migration : LAB_LEGACY_MODE=pqc puis « up -d lab-legacy » (recréation).
+      LAB_MODE: ${LAB_LEGACY_MODE:-legacy}
+    ports:
+      - "127.0.0.1:${LAB_LEGACY_HTTPS_PORT:-8443}:443"
+      - "127.0.0.1:${LAB_LEGACY_SSH_PORT:-2222}:22"
+
+  lab-pqc:
+    image: qairos-lab:dev
+    hostname: lab-pqc
+    profiles: [lab, full]
+    depends_on:
+      lab-legacy: { condition: service_started }  # même image, construite par lab-legacy
+    environment:
+      LAB_MODE: pqc
+    ports:
+      - "127.0.0.1:${LAB_PQC_HTTPS_PORT:-9443}:443"
+      - "127.0.0.1:${LAB_PQC_SSH_PORT:-2223}:22"
 
 volumes:
   pgdata:

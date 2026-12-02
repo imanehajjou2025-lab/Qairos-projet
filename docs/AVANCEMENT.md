@@ -17,7 +17,7 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ✅ Fait | `core/p2-assets` · `4d05e25` | 2026-12-02 |
 | P3 | Propagation de X | M1 | ✅ Fait | `core/p3-propagation` · `ca622a0` | 2026-12-02 |
 | P4 | Scopes, observations, déduplication, rattachement | M1 | ✅ Fait | `core/p4-observations` · `a8d7f48` | 2026-12-02 |
-| P5 | Crypto, connecteurs, CBOM | M1 | ⏭️ Suivante (après P14) | — | — |
+| P5 | Crypto, connecteurs, CBOM | M1 | ⏭️ Suivante | — | — |
 | P6 | Horloge quantique | M1 | ⬜ | — | — |
 | P7 | Risques | M1 | ⬜ | — | — |
 | P8 | Conformité | M1 | ⬜ | — | — |
@@ -26,7 +26,7 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P11 | Tableaux de bord | M1 | ⬜ | — | — |
 | P12 | Démo et robustesse (back-end) | M1 | ⬜ | — | — |
 | P13 | Contrats partagés + jeu de démo | M1 + M2 | 🟡 Partiel : `observation.schema.json` v1.0 proposé (à relire par M2) ; reste ai_answer, OpenAPI, démo | — | — |
-| P14 | Labs legacy / pqc | M1 | ⬜ (avant P5) | — | — |
+| P14 | Labs legacy / pqc | M1 | ✅ Fait | `infra/p14-labs` | 2026-12-02 |
 | P15 | WireGuard PC-1 ↔ PC-2 | M1 + M2 | ⬜ | — | — |
 | P16–P24 | Frontend | M1 | ⬜ | — | — |
 | P25–P32 | Service IA | M2 | ❓ État inconnu (à demander au binôme) | — | — |
@@ -159,6 +159,36 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 
 **Prochaine action** : P14 (labs `legacy` / `pqc`) puis P5 (connecteurs crypto + CBOM).
 **À faire avec le binôme** : relire et valider `contracts/observation.schema.json` (PR).
+
+### 2026-12-02 (J1) — P14 : laboratoires de démonstration legacy / pqc
+
+**Fait** (branche `infra/p14-labs`)
+- Image unique `qairos-lab:dev` (`infra/lab/`, Debian 13 : OpenSSL 3.5.9, OpenSSH 10), deux modes :
+  - `legacy` : nginx RSA-2048 (SHA-256), TLS 1.1 + 1.2 (pas de 1.3), suites RSA statique / 3DES,
+    groupes classiques X25519 / P-256 / P-384 ; OpenSSH avec DH-group14-SHA1, ECDH, clé RSA-2048, `ssh-rsa`, AES-CBC, HMAC-SHA1.
+  - `pqc` : nginx TLS 1.3 uniquement, groupe **X25519MLKEM768** seul ; certificat ECDSA P-256 ;
+    OpenSSH `mlkem768x25519-sha256` / `sntrup761x25519-sha512`, clé Ed25519.
+- Services Compose `lab-legacy` (127.0.0.1:8443 / 2222) et `lab-pqc` (127.0.0.1:9443 / 2223),
+  profils `lab` et `full` ; scénario de migration : `LAB_LEGACY_MODE=pqc` puis recréation.
+- Script `lab-check <hôte>` dans l'image (versions TLS acceptées, groupe négocié, certificat,
+  algorithmes SSH proposés et négociés).
+
+**Vérifié**
+- `lab-check` : legacy = TLS 1.1/1.2, RSA 2048 bits, SSH classique ; pqc = TLS 1.3, groupe
+  X25519MLKEM768, SSH mlkem768x25519-sha256.
+- **sslyze 7.0.0** : legacy → RSAPublicKey 2048, groupes secp256r1 / secp384r1 / x25519 ;
+  pqc → « Supported Post-Quantum groups: X25519MLKEM768 » (protégé contre « harvest now, decrypt later »).
+- **ssh-audit** (`-j`) : legacy → kex dh-group14-sha1…curve25519, clé RSA 2048 ; pqc → kex
+  mlkem768x25519-sha256, sntrup761x25519-sha512, clé ssh-ed25519.
+- Migration testée : lab-legacy en mode pqc → TLS 1.3 X25519MLKEM768 + SSH mlkem768x25519, puis retour.
+
+**Problèmes / bugs**
+- Fichiers shell réécrits en CRLF par une édition Python sous Windows → « no such file or directory »
+  dans le conteneur. Corrigé (LF) + `sed 's/$//'` dans le Dockerfile par sécurité.
+- sslyze 7 : l'option `--elliptic_curves` est devenue `--supported_groups`.
+
+**Prochaine action** : P5 — connecteurs sslyze (API Python) et ssh-audit (`-j`), image core basée
+sur `python:3.11-slim-trixie` (OpenSSL 3.5, sslyze 7 qui détecte ML-KEM), `crypto_assets`, CBOM.
 
 ---
 

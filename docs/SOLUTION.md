@@ -188,7 +188,7 @@ frontend (React)  ──REST/JWT──►  qairos-core (FastAPI)  ◄──REST/
 | Fichiers | Volume Docker local + SHA-256 (preuves, CBOM, rapports) |
 | Sécurité | Argon2id (mots de passe), PyJWT HS256 |
 | Crypto | liboqs-python (ML-DSA-65), OpenSSL 3.5+ / Open Quantum Safe (TLS hybride ML-KEM), NumPy |
-| Scanners | sslyze (API Python), ssh-audit (`-j`), analyse du code (regex / Semgrep) ; CBOMkit cité au cahier |
+| Scanners | sslyze 7 (API Python, détecte X25519MLKEM768), ssh-audit (`-j`), analyse du code (regex / Semgrep) ; CBOMkit cité au cahier |
 | Format | CycloneDX 1.6 JSON (CBOM) |
 | IA | Ollama, Qwen3-4B ou Mistral 7B (Apache 2.0), nomic-embed-text ou bge-m3 |
 | Rapports | WeasyPrint |
@@ -373,6 +373,12 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | 2026-12-02 | P4 — Confirmer / rejeter : RSSI et analyste (pas l'admin) ; ingestion : admin, RSSI, analyste ; lecture : tous | Matrice section 9 |
 | 2026-12-02 | P4 — `observed_at` sans fuseau = UTC ; `normalized` limité à 64 Ko ; champs inconnus refusés (`extra=forbid`) | Robustesse du contrat |
 | 2026-12-02 | P4 — Ingestion synchrone (1 000 observations max par lot) | Taille raisonnable ; Celery réservé aux scans (P5) |
+| 2026-12-02 | P14 — **Une seule image de lab, deux modes** (`LAB_MODE=legacy` / `pqc`) ; clés et certificats régénérés au démarrage selon le mode | La migration de la démo (étape 7) = recréer `lab-legacy` en mode `pqc` |
+| 2026-12-02 | P14 — Base **Debian 13 trixie** (OpenSSL 3.5, OpenSSH 10) au lieu d'images Open Quantum Safe | ML-KEM natif, pas d'image tierce à télécharger, même base pour les deux modes |
+| 2026-12-02 | P14 — Lab pqc : échange de clés **hybride uniquement** (X25519MLKEM768), certificat **ECDSA P-256** (signature encore classique) | Résultat de scan sans ambiguïté ; les clients courants ne reconnaissent pas encore les certificats ML-DSA. À expliquer au jury : l'hybride protège la **confidentialité** (harvest now, decrypt later), la signature reste à migrer |
+| 2026-12-02 | P14 — Lab legacy : TLS 1.1 + 1.2 et suites RSA statique / 3DES (`@SECLEVEL=0`), SSH DH-group14-SHA1, `ssh-rsa`, AES-CBC, HMAC-SHA1 | Faiblesses classiques détectables en plus du risque quantique |
+| 2026-12-02 | P14 — Labs exposés sur 127.0.0.1 seulement (8443/2222 et 9443/2223), profils `lab` et `full` ; aucune connexion SSH possible (`AllowUsers` inexistant) | Cibles volontairement faibles |
+| 2026-12-02 | P14 → P5 — **sslyze 7** détecte les groupes post-quantiques (`--supported_groups` : « Supported Post-Quantum groups ») ; ssh-audit liste `mlkem768x25519-sha256` | Pas besoin d'un scanner maison pour l'hybride ; image core à passer sur `python:3.11-slim-trixie` |
 
 ---
 
@@ -412,7 +418,7 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | Horodatage `created_at` | `now()` PostgreSQL = début de transaction : deux lignes d'une même transaction ont la même date (tri secondaire par id) | Acceptable ; passer à `clock_timestamp()` si besoin |
 | Version CycloneDX | Brief : 1.6 ; la 1.7 ajoute des listes normalisées d'algorithmes | Garder 1.6 sauf besoin |
 | Contrats P13 | `observation.schema.json` v1.0 proposé (P4) ; reste `ai_answer.schema.json`, OpenAPI, jeu de démo | À relire / compléter avec le binôme |
-| Fusion des branches | `core/p0-skeleton` → `core/p4-observations` (empilées) pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
+| Fusion des branches | `core/p0-skeleton` → `core/p4-observations` → `infra/p14-labs` (empilées) pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
 
 ---
 
