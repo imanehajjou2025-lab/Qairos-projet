@@ -17,7 +17,7 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ✅ Fait | `core/p2-assets` · `4d05e25` | 2026-12-02 |
 | P3 | Propagation de X | M1 | ✅ Fait | `core/p3-propagation` · `ca622a0` | 2026-12-02 |
 | P4 | Scopes, observations, déduplication, rattachement | M1 | ✅ Fait | `core/p4-observations` · `a8d7f48` | 2026-12-02 |
-| P5 | Crypto, connecteurs, CBOM | M1 | ✅ Fait | `core/p5-crypto` | 2026-12-02 |
+| P5 | Crypto, connecteurs, CBOM | M1 | ✅ Fait | `core/p5-crypto` · `b4f24af` | 2026-12-02 |
 | P6 | Horloge quantique | M1 | ⏭️ Suivante | — | — |
 | P7 | Risques | M1 | ⬜ | — | — |
 | P8 | Conformité | M1 | ⬜ | — | — |
