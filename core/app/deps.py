@@ -59,6 +59,11 @@ def require_roles(*roles: Role) -> Callable[[User], User]:
     return _check
 
 
+# Matrice des rôles (section 9 de CLAUDE.md).
+CARTO_WRITERS = (Role.ADMIN, Role.RSSI, Role.ANALYST)  # actifs, services, cartographie
+CartoWriter = Annotated[User, Depends(require_roles(*CARTO_WRITERS))]
+
+
 def client_ip(request: Request) -> str | None:
     """Adresse du client si c'est une IP valide (sinon None, la colonne est de type INET)."""
     if request.client is None:

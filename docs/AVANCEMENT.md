@@ -14,8 +14,8 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 |---|---|---|---|---|---|
 | P0 | Squelette core | M1 | ✅ Fait | `core/p0-skeleton` · `7d4b0b7` | 2026-12-02 |
 | P1 | Auth JWT, rôles, cloisonnement, journal | M1 | ✅ Fait | `core/p1-auth` · `869c0e7` | 2026-12-02 |
-| P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ⏭️ Suivante | — | — |
-| P3 | Propagation de X | M1 | ⬜ | — | — |
+| P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ✅ Fait | `core/p2-assets` | 2026-12-02 |
+| P3 | Propagation de X | M1 | ⏭️ Suivante | — | — |
 | P4 | Scopes, observations, déduplication, rattachement | M1 | ⬜ | — | — |
 | P5 | Crypto, connecteurs, CBOM | M1 | ⬜ | — | — |
 | P6 | Horloge quantique | M1 | ⬜ | — | — |
@@ -32,7 +32,7 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P25–P32 | Service IA | M2 | ❓ État inconnu (à demander au binôme) | — | — |
 | P33–P36 | Intégration et livrables | M1 + M2 | ⬜ | — | — |
 
-**Tests core** : 39 passés · **Lint** : ruff OK · **Pile Docker** : postgres, valkey, core, worker OK.
+**Tests core** : 74 passés · **Lint** : ruff OK · **Pile Docker** : postgres, valkey, core, worker OK.
 
 ---
 
@@ -74,6 +74,35 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 
 **Prochaine action** : P2 (actifs, import CSV, historique, services, zones, dépendances, flux, `/graph`).
 **À faire en parallèle** : figer P13 (contrats) avec le binôme ; préparer P14 (labs) avant P5.
+
+### 2026-12-02 (J1) — P2 : actifs, services, zones, dépendances, flux, graphe
+
+**Fait** (branche `core/p2-assets`)
+- Tables `zones`, `assets`, `asset_history`, `business_services`, `service_assets`, `dependencies`,
+  `flows` (migration `995393a83e76`) ; contraintes CHECK (niveaux 1–4, X entre 0 et 100, port,
+  pas d'auto-dépendance) ; unicité des noms par organisation.
+- Routes : `/assets` (filtres type, zone, exposition, recherche, archivés), `/assets/{id}/history`,
+  `DELETE /assets/{id}` = archivage, `/assets/import` (CSV), `/services` + `/services/{id}/assets`,
+  `/zones`, `/dependencies`, `/flows`, `/graph` (+ filtre `service_id`).
+- Historique des actifs (création, diff champ par champ, auteur) ; journal d'audit pour toutes les écritures.
+- Import CSV tout-ou-rien : en-têtes FR/EN, séparateur `,` ou `;`, UTF-8 ou cp1252 (Excel),
+  zone et services par nom, mise à jour des actifs existants, `dry_run`, rapport ligne par ligne en français.
+- Messages de validation Pydantic traduits en français (`french_message` dans `app/errors.py`).
+- Graphe : nœuds zone / service / actif, arêtes supports / dependency / flow ; champs `x_years` et
+  `quantum` déjà présents (remplis en P3 et P6) ; actifs archivés exclus ; filtre par service =
+  actifs liés + dépendances transitives (cycles gérés) + extrémités des flux du service.
+
+**Vérifié**
+- 74 tests passés (35 nouveaux) : CRUD, rôles (lecture seule auditeur / direction), cloisonnement
+  (404) sur chaque route, import (succès, mise à jour, rejet total, dry-run, cp1252), graphe.
+- Docker : migration appliquée ; sur `chu-atlas` : zone, service « Dossier patient », import CSV
+  (2 actifs), flux, `/graph` = 4 nœuds / 3 arêtes.
+
+**Décisions** : voir SOLUTION.md § 10 (entrées P2).
+
+**Problèmes** : curl sous Git Bash envoie mal les accents en JSON → tests manuels faits en Python (httpx).
+
+**Prochaine action** : P3 (propagation de X par CTE récursive, remplir `x_years` dans le graphe).
 
 ---
 

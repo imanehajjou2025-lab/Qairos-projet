@@ -31,11 +31,51 @@ def bad_request(detail: str) -> HTTPException:
     return HTTPException(status.HTTP_400_BAD_REQUEST, detail)
 
 
+def unprocessable(detail: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail)
+
+
+_FRENCH = {
+    "missing": "champ obligatoire",
+    "int_parsing": "nombre entier attendu",
+    "int_type": "nombre entier attendu",
+    "bool_parsing": "booléen attendu (oui / non)",
+    "bool_type": "booléen attendu (oui / non)",
+    "uuid_parsing": "identifiant (UUID) invalide",
+    "string_too_short": "valeur trop courte",
+    "string_too_long": "valeur trop longue",
+    "string_pattern_mismatch": "format invalide",
+    "string_type": "texte attendu",
+    "value_error.email": "adresse email invalide",
+    "json_invalid": "JSON invalide",
+    "extra_forbidden": "champ non autorisé",
+}
+
+
+def french_message(err: Any) -> str:
+    """Traduit un message d'erreur Pydantic en français."""
+    kind = err.get("type", "")
+    ctx = err.get("ctx") or {}
+    if kind == "enum":
+        return f"valeur non autorisée (attendu : {ctx.get('expected', '')})"
+    if kind in ("greater_than_equal", "less_than_equal"):
+        sign = "≥" if kind == "greater_than_equal" else "≤"
+        return f"doit être {sign} {ctx.get('ge', ctx.get('le'))}"
+    if kind == "value_error":
+        msg = str(err.get("msg", ""))
+        return msg.removeprefix("Value error, ")
+    if kind in _FRENCH:
+        return _FRENCH[kind]
+    if "email" in str(err.get("msg", "")).lower():
+        return "adresse email invalide"
+    return str(err.get("msg", "valeur invalide"))
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
         errors: list[dict[str, Any]] = [
-            {"champ": ".".join(str(p) for p in err.get("loc", ())), "message": err.get("msg")}
+            {"champ": ".".join(str(p) for p in err.get("loc", ())), "message": french_message(err)}
             for err in exc.errors()
         ]
         return JSONResponse(

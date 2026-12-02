@@ -343,6 +343,18 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | 2026-12-02 | Tests sur une vraie base `qairos_test` (créée, migrée par Alembic, vidée par TRUNCATE après chaque test) | Tester les vraies requêtes PostgreSQL (CTE, JSONB, INET) |
 | 2026-12-02 | Venv local en Python 3.12 (3.11 absent du PC) ; image Docker en 3.11 | Disponibilité locale |
 | 2026-12-02 | Valkey joint via le schéma `redis://` (client `redis`, licence MIT) | Celery ne connaît que ce schéma ; Valkey parle le même protocole |
+| 2026-12-02 | P2 — **Archivage** des actifs au lieu de suppression (`DELETE` = `archived=true`) ; archivés exclus des listes (sauf `include_archived`), du graphe, et non liables | Garder historique, preuves et liens d'audit |
+| 2026-12-02 | P2 — Nom d'actif, de service, de zone **unique par organisation** ; doublon → 409 | Import CSV idempotent (mise à jour par nom) |
+| 2026-12-02 | P2 — Hostname / FQDN normalisés en minuscules sans point final ; IP validée (stockée en INET) | Rattachement fiable des observations en P4 (même /24) |
+| 2026-12-02 | P2 — `zones.trust_level` de 1 (non fiable : Internet, DMZ) à 4 (très fiable) | Non précisé dans le brief |
+| 2026-12-02 | P2 — Mises à jour partielles (`PATCH`) : seuls les champs envoyés changent ; `null` refusé sur les champs obligatoires, accepté pour effacer un champ optionnel | Éviter les erreurs 500 et les effacements involontaires |
+| 2026-12-02 | P2 — Historique actif : `{"created": {...}}` puis `{champ: {before, after}}` ; aucune entrée si rien ne change | Lisible et compact |
+| 2026-12-02 | P2 — Import CSV **synchrone et tout-ou-rien** (2 Mo, 5 000 lignes max) ; une ligne invalide → 422 + rapport, rien d'enregistré ; `dry_run` pour valider ; services séparés par une barre verticale | Petits fichiers : pas besoin de Celery ; un import partiel serait source d'erreurs |
+| 2026-12-02 | P2 — Supprimer une zone garde ses actifs (zone vidée) ; supprimer un service supprime ses liens, les flux gardent leur trace (`service_id` à vide) | Pas de perte d'inventaire |
+| 2026-12-02 | P2 — Référence à un objet d'une autre organisation (zone, actif, service) → 404 | Même règle que l'accès direct |
+| 2026-12-02 | P2 — Format `/graph` stable : `nodes[{id, kind, label, data}]`, `edges[{id, kind, source, target, data}]` ; `data.x_years` et `data.quantum` (`unknown`) déjà présents | Le frontend peut démarrer avant P3 / P6 |
+| 2026-12-02 | P2 — `flows.crypto_asset_id` sera ajouté en P5 (la table `crypto_assets` n'existe pas encore) | Une migration par changement de schéma |
+| 2026-12-02 | P2 — Erreurs de validation traduites en français (`french_message`), aussi dans le rapport d'import | Convention CLAUDE.md |
 
 ---
 
@@ -379,9 +391,10 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | « Score de crypto-agilité » | Cité au cahier (M8), absent de CLAUDE.md | À décider (définir ou retirer) |
 | CBOMkit | Cité au cahier, CLAUDE.md prévoit regex / Semgrep | À décider en P5 |
 | Y par défaut pour `it` et `iot` | Non précisé (seulement app, network, ot, cloud) | À fixer en P6 |
+| Horodatage `created_at` | `now()` PostgreSQL = début de transaction : deux lignes d'une même transaction ont la même date (tri secondaire par id) | Acceptable ; passer à `clock_timestamp()` si besoin |
 | Version CycloneDX | Brief : 1.6 ; la 1.7 ajoute des listes normalisées d'algorithmes | Garder 1.6 sauf besoin |
 | Contrats P13 | Prévus à J1 dans le cahier, pas encore écrits | Urgent avec le binôme |
-| Fusion des branches | `core/p0-skeleton` et `core/p1-auth` pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
+| Fusion des branches | `core/p0-skeleton`, `core/p1-auth`, `core/p2-assets` pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
 
 ---
 
