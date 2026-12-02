@@ -5,12 +5,14 @@ from app.api import (
     audit_log,
     auth,
     business_services,
+    crypto,
     graph,
     health,
     links,
     observations,
     organizations,
     scopes,
+    tasks,
     users,
     zones,
 )
@@ -29,3 +31,5 @@ api_router.include_router(links.flows_router)
 api_router.include_router(graph.router)
 api_router.include_router(scopes.router)
 api_router.include_router(observations.router)
+api_router.include_router(crypto.router)
+api_router.include_router(tasks.router)

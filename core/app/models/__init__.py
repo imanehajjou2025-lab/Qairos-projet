@@ -23,6 +23,7 @@ from app.models.collect import (
     Severity,
     Verification,
 )
+from app.models.crypto import CryptoAsset, Task, TaskStatus
 from app.models.org import AuditLog, Organization, Role, User
 
 __all__ = [
@@ -33,6 +34,7 @@ __all__ = [
     "Base",
     "BusinessService",
     "Confidence",
+    "CryptoAsset",
     "MatchType",
     "Observation",
     "ObservationMatch",
@@ -41,6 +43,8 @@ __all__ = [
     "ObservationType",
     "Scope",
     "Severity",
+    "Task",
+    "TaskStatus",
     "Verification",
     "Dependency",
     "Flow",

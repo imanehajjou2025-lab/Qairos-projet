@@ -59,7 +59,8 @@ py -3.12 -m venv .venv
 - [x] P3 — Propagation de la durée de confidentialité X (+ explication par actif)
 - [x] P4 — Périmètres, ingestion d'observations, déduplication, provenance, rattachement
 - [x] P14 — Laboratoires `lab-legacy` / `lab-pqc`
-- [ ] P5 — Connecteurs crypto (sslyze, ssh-audit), `crypto_assets`, CBOM
+- [x] P5 — Connecteurs crypto (sslyze, ssh-audit, code), `crypto_assets`, CBOM CycloneDX 1.6
+- [ ] P6 — Horloge quantique (Mosca + Monte Carlo)
 
 ## Créer une organisation (amorçage)
 

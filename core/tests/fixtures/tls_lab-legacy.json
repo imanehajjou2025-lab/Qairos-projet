@@ -1,0 +1,41 @@
+{
+  "host": "lab-legacy",
+  "port": 443,
+  "protocols": {
+    "TLSv1.0": [],
+    "TLSv1.1": [
+      "TLS_RSA_WITH_AES_256_CBC_SHA",
+      "TLS_RSA_WITH_AES_128_CBC_SHA",
+      "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+    ],
+    "TLSv1.2": [
+      "TLS_RSA_WITH_AES_256_CBC_SHA",
+      "TLS_RSA_WITH_AES_128_CBC_SHA",
+      "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+      "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+      "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+    ],
+    "TLSv1.3": []
+  },
+  "groups": {
+    "classical": [
+      "secp256r1",
+      "secp384r1",
+      "x25519"
+    ],
+    "post_quantum": [],
+    "ffdh": []
+  },
+  "certificate": {
+    "subject": "O=QAIROS lab legacy,CN=lab-legacy",
+    "issuer": "O=QAIROS lab legacy,CN=lab-legacy",
+    "not_before": "2026-12-02T02:54:08+00:00",
+    "not_after": "2027-12-02T02:54:08+00:00",
+    "signature_algorithm": "sha256WithRSAEncryption",
+    "public_key_algorithm": "RSA",
+    "key_size": 2048,
+    "curve": null,
+    "sha256_fingerprint": "71e5a3c5aec120a1d45a5e9bc0d81c99a4c25a21040a4825539a6eaa98635990",
+    "serial_number": "2c80cd2dc9a45b98938b72729641ad0ef8115160"
+  }
+}

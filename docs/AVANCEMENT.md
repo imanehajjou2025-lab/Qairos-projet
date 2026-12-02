@@ -17,8 +17,8 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ✅ Fait | `core/p2-assets` · `4d05e25` | 2026-12-02 |
 | P3 | Propagation de X | M1 | ✅ Fait | `core/p3-propagation` · `ca622a0` | 2026-12-02 |
 | P4 | Scopes, observations, déduplication, rattachement | M1 | ✅ Fait | `core/p4-observations` · `a8d7f48` | 2026-12-02 |
-| P5 | Crypto, connecteurs, CBOM | M1 | ⏭️ Suivante | — | — |
-| P6 | Horloge quantique | M1 | ⬜ | — | — |
+| P5 | Crypto, connecteurs, CBOM | M1 | ✅ Fait | `core/p5-crypto` | 2026-12-02 |
+| P6 | Horloge quantique | M1 | ⏭️ Suivante | — | — |
 | P7 | Risques | M1 | ⬜ | — | — |
 | P8 | Conformité | M1 | ⬜ | — | — |
 | P9 | Audit, preuves, plans | M1 | ⬜ | — | — |
@@ -32,7 +32,7 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P25–P32 | Service IA | M2 | ❓ État inconnu (à demander au binôme) | — | — |
 | P33–P36 | Intégration et livrables | M1 + M2 | ⬜ | — | — |
 
-**Tests core** : 130 passés · **Lint** : ruff OK · **Pile Docker** : postgres, valkey, core, worker OK.
+**Tests core** : 175 passés · **Lint** : ruff OK · **Pile Docker** : postgres, valkey, core, worker OK.
 
 ---
 
@@ -189,6 +189,42 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 
 **Prochaine action** : P5 — connecteurs sslyze (API Python) et ssh-audit (`-j`), image core basée
 sur `python:3.11-slim-trixie` (OpenSSL 3.5, sslyze 7 qui détecte ML-KEM), `crypto_assets`, CBOM.
+
+### 2026-12-02 (J1) — P5 : cryptographie, connecteurs, inventaire, CBOM
+
+**Fait** (branche `core/p5-crypto`)
+- `app/services/crypto/classify.py` : règle 7.3 (vulnérable / hybride / PQC / non concerné,
+  faiblesses classiques, gravité, niveau NIST) ; usage `protocol` ajouté pour les versions TLS.
+- `app/services/crypto/normalize.py` : constats TLS (versions, échange RSA statique, groupes
+  classiques / post-quantiques / FFDH, chiffrements, MAC, certificat) et SSH (kex, clés d'hôte, chiffrements, MAC).
+- Connecteurs : `app/connectors/tls.py` (API sslyze 7), `app/connectors/ssh.py` (`ssh-audit -j`,
+  sans shell, arguments validés, délai), `app/connectors/code.py` (regex, ZIP lu en mémoire avec limites).
+- Tables `crypto_assets` (inventaire courant + retiré), `tasks` (tâches longues cloisonnées),
+  `flows.crypto_asset_id` (migration `72d76f0f2984`).
+- Tâche Celery `qairos.crypto_scan` : périmètre revérifié à l'exécution, limite de débit, cible
+  injoignable = erreur dans le rapport sans faire échouer la tâche ; constats → observations
+  (provenance) → inventaire ; éléments disparus retirés et observations passées à `resolved`.
+- Routes : `POST /crypto/scan` (202 + task_id), `GET /tasks/{id}`, `GET /crypto/assets`,
+  `GET /crypto/cbom` (CycloneDX 1.6), `POST /crypto/code-scan`.
+- Image core sur `python:3.11-slim-trixie` (OpenSSL 3.5) + extra `scanners` (sslyze, ssh-audit).
+
+**Vérifié**
+- 175 tests passés (45 nouveaux) : classification (29 cas), normaliseurs sur **captures réelles**
+  des labs (`tests/fixtures`), analyse de code, scan en tâche, idempotence, migration, cible
+  injoignable, hors périmètre / injection refusés, confirmation d'un rattachement incertain,
+  **CBOM validé par le schéma officiel CycloneDX 1.6** (cyclonedx-python-lib, mode strict), rôles, cloisonnement.
+- Docker, vrai scan via API + worker : lab-legacy → RSA-2048 vulnérable (TLS et SSH), échanges
+  classiques ; lab-pqc → X25519MLKEM768 et mlkem768x25519 **hybrides** ; port 22 en TLS → erreur propre ;
+  CBOM valide (46 composants). Migration réelle de lab-legacy en mode pqc puis nouveau scan :
+  24 éléments retirés, vulnérables 13 → 4, hybrides 3 → 6. lab-legacy remis en mode legacy ensuite
+  (l'inventaire Docker reflète encore la migration jusqu'au prochain scan).
+
+**Problèmes / bugs corrigés**
+- Nom d'hôte introuvable : exception sslyze non gérée → transformée en erreur de scan propre.
+- Codes couleur ANSI dans les erreurs ssh-audit → retirés.
+- Règle de code « TLSv1 » qui attrapait TLSv1.2 → corrigée et testée.
+
+**Prochaine action** : P6 — moteur Mosca + Monte Carlo, paramètres, horloge par actif, priorité, couleur quantique des flux.
 
 ---
 
