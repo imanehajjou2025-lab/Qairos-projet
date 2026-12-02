@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request, Response, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.api.views import flow_out, flows_out
 from app.deps import CartoWriter, CurrentOrg, DbSession, client_ip, get_in_org
 from app.errors import unprocessable
 from app.models import Asset, BusinessService, Dependency, Flow
@@ -94,17 +95,17 @@ def list_flows(
     org_id: CurrentOrg,
     asset_id: uuid.UUID | None = None,
     service_id: uuid.UUID | None = None,
-) -> list[Flow]:
+) -> list[FlowOut]:
     stmt = select(Flow).where(Flow.org_id == org_id)
     if asset_id is not None:
         stmt = stmt.where(or_(Flow.source_asset_id == asset_id, Flow.target_asset_id == asset_id))
     if service_id is not None:
         stmt = stmt.where(Flow.service_id == service_id)
-    return list(db.scalars(stmt.order_by(Flow.created_at, Flow.id)))
+    return flows_out(db, org_id, db.scalars(stmt.order_by(Flow.created_at, Flow.id)))
 
 
 @flows_router.post("", response_model=FlowOut, status_code=status.HTTP_201_CREATED)
-def create_flow(body: FlowCreate, request: Request, db: DbSession, user: CartoWriter) -> Flow:
+def create_flow(body: FlowCreate, request: Request, db: DbSession, user: CartoWriter) -> FlowOut:
     if body.source_asset_id == body.target_asset_id:
         raise unprocessable("Un flux relie deux actifs différents")
     source = _active_asset(db, body.source_asset_id, user.org_id)
@@ -130,18 +131,18 @@ def create_flow(body: FlowCreate, request: Request, db: DbSession, user: CartoWr
         ip=client_ip(request),
     )
     db.commit()
-    return flow
+    return flow_out(db, flow)
 
 
 @flows_router.get("/{flow_id}", response_model=FlowOut)
-def get_flow(flow_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> Flow:
-    return get_in_org(db, Flow, flow_id, org_id)
+def get_flow(flow_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> FlowOut:
+    return flow_out(db, get_in_org(db, Flow, flow_id, org_id))
 
 
 @flows_router.patch("/{flow_id}", response_model=FlowOut)
 def update_flow(
     flow_id: uuid.UUID, body: FlowUpdate, request: Request, db: DbSession, user: CartoWriter
-) -> Flow:
+) -> FlowOut:
     flow = get_in_org(db, Flow, flow_id, user.org_id)
     if body.service_id is not None:
         get_in_org(db, BusinessService, body.service_id, user.org_id)
@@ -158,7 +159,7 @@ def update_flow(
             ip=client_ip(request),
         )
         db.commit()
-    return flow
+    return flow_out(db, flow)
 
 
 @flows_router.delete("/{flow_id}", status_code=status.HTTP_204_NO_CONTENT)

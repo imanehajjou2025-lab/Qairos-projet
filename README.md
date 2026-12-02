@@ -42,7 +42,8 @@ py -3.12 -m venv .venv
 - [x] P0 — Squelette : FastAPI, config, SQLAlchemy, Alembic, Docker Compose, `/health`, ruff, pytest
 - [x] P1 — Auth JWT, rôles, `current_org`, journal d'audit
 - [x] P2 — Actifs (+ import CSV, historique), services, zones, dépendances, flux, `/graph`
-- [ ] P3 — Propagation de la durée de confidentialité X
+- [x] P3 — Propagation de la durée de confidentialité X (+ explication par actif)
+- [ ] P4 — Scopes, observations, déduplication, rattachement
 
 ## Créer une organisation (amorçage)
 

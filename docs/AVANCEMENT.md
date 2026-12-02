@@ -15,8 +15,8 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P0 | Squelette core | M1 | ✅ Fait | `core/p0-skeleton` · `7d4b0b7` | 2026-12-02 |
 | P1 | Auth JWT, rôles, cloisonnement, journal | M1 | ✅ Fait | `core/p1-auth` · `869c0e7` | 2026-12-02 |
 | P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ✅ Fait | `core/p2-assets` · `4d05e25` | 2026-12-02 |
-| P3 | Propagation de X | M1 | ⏭️ Suivante | — | — |
-| P4 | Scopes, observations, déduplication, rattachement | M1 | ⬜ | — | — |
+| P3 | Propagation de X | M1 | ✅ Fait | `core/p3-propagation` | 2026-12-02 |
+| P4 | Scopes, observations, déduplication, rattachement | M1 | ⏭️ Suivante | — | — |
 | P5 | Crypto, connecteurs, CBOM | M1 | ⬜ | — | — |
 | P6 | Horloge quantique | M1 | ⬜ | — | — |
 | P7 | Risques | M1 | ⬜ | — | — |
@@ -32,7 +32,7 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P25–P32 | Service IA | M2 | ❓ État inconnu (à demander au binôme) | — | — |
 | P33–P36 | Intégration et livrables | M1 + M2 | ⬜ | — | — |
 
-**Tests core** : 74 passés · **Lint** : ruff OK · **Pile Docker** : postgres, valkey, core, worker OK.
+**Tests core** : 82 passés · **Lint** : ruff OK · **Pile Docker** : postgres, valkey, core, worker OK.
 
 ---
 
@@ -103,6 +103,29 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 **Problèmes** : curl sous Git Bash envoie mal les accents en JSON → tests manuels faits en Python (httpx).
 
 **Prochaine action** : P3 (propagation de X par CTE récursive, remplir `x_years` dans le graphe).
+
+### 2026-12-02 (J1) — P3 : propagation de la durée de confidentialité X
+
+**Fait** (branche `core/p3-propagation`)
+- `app/services/propagation.py` : `asset_x_years` (CTE récursive PostgreSQL, `UNION` sur les paires
+  (actif, service) → arrêt garanti sur les cycles), `flow_x_years`, `explain_asset` (parcours en
+  largeur inverse : services contributeurs + plus court chemin de dépendances).
+- `x_years` ajouté à toutes les réponses actifs (`/assets`, `/assets/{id}`, `/services/{id}/assets`)
+  et flux (`/flows`), et dans `/graph` (nœuds actifs, arêtes flux).
+- Nouveau : `GET /assets/{id}/confidentiality` (« pourquoi 40 ans ? ») — explicabilité pour le jury.
+- Aucune migration : X est calculé à la demande (toujours à jour).
+
+**Vérifié**
+- 82 tests passés (8 nouveaux) sur un jeu connu : valeurs attendues, cycle Serveur ⇄ Base, sens de
+  l'héritage (la cible hérite de la source), flux avec / sans service, modification de durée
+  immédiate, actif archivé qui coupe la chaîne, retrait d'un lien, cloisonnement, cycle pur et
+  chaîne de 300 actifs.
+- Docker (`chu-atlas`) : Base DPI hérite 25 ans de « Dossier patient » via Serveur DPI.
+
+**Décisions** : voir SOLUTION.md § 10 (entrées P3).
+
+**Prochaine action** : P4 (scopes, ingestion des observations, déduplication, rattachement).
+**Rappel** : P13 (contrats, dont `observation.schema.json`) est nécessaire pour P4 → le figer avec le binôme.
 
 ---
 

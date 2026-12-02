@@ -355,6 +355,12 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | 2026-12-02 | P2 — Format `/graph` stable : `nodes[{id, kind, label, data}]`, `edges[{id, kind, source, target, data}]` ; `data.x_years` et `data.quantum` (`unknown`) déjà présents | Le frontend peut démarrer avant P3 / P6 |
 | 2026-12-02 | P2 — `flows.crypto_asset_id` sera ajouté en P5 (la table `crypto_assets` n'existe pas encore) | Une migration par changement de schéma |
 | 2026-12-02 | P2 — Erreurs de validation traduites en français (`french_message`), aussi dans le rapport d'import | Convention CLAUDE.md |
+| 2026-12-02 | P3 — X **calculé à la demande** (pas de colonne stockée) ; la valeur figée pour l'horloge sera enregistrée dans `quantum_assessments.x_years` (P6) | Toujours cohérent après toute modification ; graphes de petite taille |
+| 2026-12-02 | P3 — CTE récursive avec `UNION` sur les paires (actif, service) | Terminaison garantie sur les cycles sans tableau de chemin |
+| 2026-12-02 | P3 — Sens : si A dépend de B, **B hérite** des services de A (pas l'inverse) | Règle 7.2 : l'infrastructure porte les données des applications qu'elle sert |
+| 2026-12-02 | P3 — Un actif archivé ne porte ni ne transmet de durée (la chaîne est coupée) | Cohérent avec son exclusion du graphe |
+| 2026-12-02 | P3 — `x_years = null` si aucun service (différent de 0, qui est une durée déclarée) | Distinguer « non classé » de « sans exigence » |
+| 2026-12-02 | P3 — `GET /assets/{id}/confidentiality` : services contributeurs triés par durée, avec le plus court chemin de dépendances (« Base hérite 25 ans via Serveur ») | Explicabilité ; une relation calculée reste une piste, pas une preuve |
 
 ---
 
@@ -394,7 +400,7 @@ PQC), BIA, continuité ; inventaire HSM / TPM / PKI ; multi-organisations ; rech
 | Horodatage `created_at` | `now()` PostgreSQL = début de transaction : deux lignes d'une même transaction ont la même date (tri secondaire par id) | Acceptable ; passer à `clock_timestamp()` si besoin |
 | Version CycloneDX | Brief : 1.6 ; la 1.7 ajoute des listes normalisées d'algorithmes | Garder 1.6 sauf besoin |
 | Contrats P13 | Prévus à J1 dans le cahier, pas encore écrits | Urgent avec le binôme |
-| Fusion des branches | `core/p0-skeleton`, `core/p1-auth`, `core/p2-assets` pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
+| Fusion des branches | `core/p0-skeleton` → `core/p3-propagation` (empilées) pas encore fusionnées dans `main` ; pas encore de dépôt GitHub distant | À faire |
 
 ---
 

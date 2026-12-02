@@ -150,6 +150,10 @@ class AssetOut(AssetFields):
     archived: bool
     created_at: datetime
     updated_at: datetime
+    x_years: int | None = Field(
+        default=None,
+        description="Durée de confidentialité propagée (années) ; null si aucun service",
+    )
 
     _ip_out = field_validator("ip", mode="before")(_ip_out)
 
@@ -265,6 +269,37 @@ class FlowOut(FlowCreate):
     id: uuid.UUID
     created_at: datetime
     updated_at: datetime
+    x_years: int | None = Field(
+        default=None, description="max(X source, X cible, X du service du flux)"
+    )
+
+
+# --- Propagation de X (P3) -------------------------------------------------------
+
+
+class PathStepOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    asset_id: uuid.UUID
+    name: str
+
+
+class ContributionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    service_id: uuid.UUID
+    service_name: str
+    confidentiality_years: int
+    direct: bool
+    path: list[PathStepOut]
+
+
+class ConfidentialityOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    asset_id: uuid.UUID
+    x_years: int | None
+    contributions: list[ContributionOut]
 
 
 # --- Graphe ----------------------------------------------------------------------

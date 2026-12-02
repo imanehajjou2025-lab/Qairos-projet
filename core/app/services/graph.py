@@ -1,7 +1,7 @@
 """Construction du graphe de cartographie (nœuds + arêtes) pour une organisation.
 
-Les champs `x_years` (P3, propagation) et `quantum` (P6, horloge) sont déjà présents
-pour que le frontend puisse s'appuyer sur un format stable ; ils sont remplis plus tard.
+`x_years` : durée de confidentialité propagée (P3). `quantum` : couleur de l'horloge
+quantique, remplie en P6 (« unknown » d'ici là).
 """
 
 import uuid
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Asset, BusinessService, Dependency, Flow, ServiceAsset, Zone
 from app.schemas.assets import Graph, GraphEdge, GraphNode
+from app.services.propagation import asset_x_years, flow_x_years
 
 QUANTUM_UNKNOWN = "unknown"  # couleur neutre tant que l'horloge (P6) n'a pas tourné
 
@@ -78,6 +79,9 @@ def build_graph(db: Session, org_id: uuid.UUID, service_id: uuid.UUID | None = N
         used_zones = {a.zone_id for a in assets.values()}
         zones = [z for z in zones if z.id in used_zones]
 
+    assets_x = asset_x_years(db, org_id)
+    flows_x = flow_x_years(db, org_id, assets_x)
+
     nodes: list[GraphNode] = [
         GraphNode(
             id=z.id,
@@ -113,7 +117,7 @@ def build_graph(db: Session, org_id: uuid.UUID, service_id: uuid.UUID | None = N
                 "dgssi_level": a.dgssi_level,
                 "internet_exposed": a.internet_exposed,
                 "zone_id": None if a.zone_id is None else str(a.zone_id),
-                "x_years": None,
+                "x_years": assets_x.get(a.id),
                 "quantum": QUANTUM_UNKNOWN,
             },
         )
@@ -144,7 +148,7 @@ def build_graph(db: Session, org_id: uuid.UUID, service_id: uuid.UUID | None = N
                 "protocol": f.protocol,
                 "port": f.port,
                 "service_id": None if f.service_id is None else str(f.service_id),
-                "x_years": None,
+                "x_years": flows_x.get(f.id),
                 "quantum": QUANTUM_UNKNOWN,
             },
         )
