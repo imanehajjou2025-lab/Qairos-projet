@@ -27,6 +27,20 @@ docker compose -f infra/docker-compose.yml --env-file .env --profile core up --b
 Vérification : <http://localhost:8000/health> renvoie `{"status": "ok", ...}`.
 Documentation de l'API : <http://localhost:8000/docs>.
 
+## Laboratoires de démonstration (P14)
+
+```powershell
+docker compose -f infra/docker-compose.yml --env-file .env --profile core --profile lab up -d --build
+docker compose -f infra/docker-compose.yml --env-file .env exec lab-pqc lab-check lab-legacy
+```
+
+| Cible | HTTPS | SSH | Cryptographie |
+|---|---|---|---|
+| `lab-legacy` | 127.0.0.1:8443 | 127.0.0.1:2222 | RSA-2048, TLS 1.1/1.2, échanges classiques, OpenSSH ancien |
+| `lab-pqc` | 127.0.0.1:9443 | 127.0.0.1:2223 | TLS 1.3 X25519MLKEM768, SSH mlkem768x25519 |
+
+Migration de démonstration : `$env:LAB_LEGACY_MODE="pqc"` puis relancer `up -d lab-legacy`.
+
 ## Développement de core sans Docker
 
 ```powershell
@@ -44,6 +58,7 @@ py -3.12 -m venv .venv
 - [x] P2 — Actifs (+ import CSV, historique), services, zones, dépendances, flux, `/graph`
 - [x] P3 — Propagation de la durée de confidentialité X (+ explication par actif)
 - [x] P4 — Périmètres, ingestion d'observations, déduplication, provenance, rattachement
+- [x] P14 — Laboratoires `lab-legacy` / `lab-pqc`
 - [ ] P5 — Connecteurs crypto (sslyze, ssh-audit), `crypto_assets`, CBOM
 
 ## Créer une organisation (amorçage)

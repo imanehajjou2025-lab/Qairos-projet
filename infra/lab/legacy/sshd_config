@@ -1,0 +1,20 @@
+# Mode legacy : OpenSSH configuré avec des algorithmes anciens (cible de démonstration).
+Port 22
+ListenAddress 0.0.0.0
+HostKey /etc/ssh/ssh_host_rsa_key
+
+# Échanges de clés classiques uniquement, dont DH groupe 14 avec SHA-1.
+KexAlgorithms diffie-hellman-group14-sha1,diffie-hellman-group14-sha256,ecdh-sha2-nistp256,curve25519-sha256
+# Signature RSA SHA-1 (ssh-rsa) réactivée.
+HostKeyAlgorithms ssh-rsa,rsa-sha2-256,rsa-sha2-512
+Ciphers aes128-cbc,aes256-cbc,aes128-ctr,aes256-ctr
+MACs hmac-sha1,hmac-sha2-256
+
+# Aucune connexion interactive : la cible ne sert qu'à l'analyse de la poignée de main.
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication no
+AllowUsers nobody-qairos
+UsePAM no
+PrintMotd no
