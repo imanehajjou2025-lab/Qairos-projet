@@ -14,7 +14,7 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 |---|---|---|---|---|---|
 | P0 | Squelette core | M1 | ✅ Fait | `core/p0-skeleton` · `7d4b0b7` | 2026-12-02 |
 | P1 | Auth JWT, rôles, cloisonnement, journal | M1 | ✅ Fait | `core/p1-auth` · `869c0e7` | 2026-12-02 |
-| P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ✅ Fait | `core/p2-assets` | 2026-12-02 |
+| P2 | Actifs, services, zones, dépendances, flux, `/graph` | M1 | ✅ Fait | `core/p2-assets` · `4d05e25` | 2026-12-02 |
 | P3 | Propagation de X | M1 | ⏭️ Suivante | — | — |
 | P4 | Scopes, observations, déduplication, rattachement | M1 | ⬜ | — | — |
 | P5 | Crypto, connecteurs, CBOM | M1 | ⬜ | — | — |
