@@ -26,7 +26,7 @@ Démarrage du projet : **J1 = 2026-12-02** (15 jours, fin prévue J15 = 2026-12-
 | P11 | Tableaux de bord | M1 | ⬜ | — | — |
 | P12 | Démo et robustesse (back-end) | M1 | ⬜ | — | — |
 | P13 | Contrats partagés + jeu de démo | M1 + M2 | 🟡 Partiel : `observation.schema.json` v1.0 proposé (à relire par M2) ; reste ai_answer, OpenAPI, démo | — | — |
-| P14 | Labs legacy / pqc | M1 | ✅ Fait | `infra/p14-labs` | 2026-12-02 |
+| P14 | Labs legacy / pqc | M1 | ✅ Fait | `infra/p14-labs` · `b7f18c9` | 2026-12-02 |
 | P15 | WireGuard PC-1 ↔ PC-2 | M1 + M2 | ⬜ | — | — |
 | P16–P24 | Frontend | M1 | ⬜ | — | — |
 | P25–P32 | Service IA | M2 | ❓ État inconnu (à demander au binôme) | — | — |
