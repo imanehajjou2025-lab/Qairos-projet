@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Request, Response, status
 from sqlalchemy import select
 
+from app.api.views import assets_out
 from app.deps import CartoWriter, CurrentOrg, DbSession, client_ip, get_in_org
 from app.errors import conflict, not_found, unprocessable
 from app.models import Asset, BusinessService, ServiceAsset
@@ -93,7 +94,7 @@ def delete_service(
 
 
 @router.get("/{service_id}/assets", response_model=list[AssetOut])
-def list_service_assets(service_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> list[Asset]:
+def list_service_assets(service_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> list[AssetOut]:
     service = get_in_org(db, BusinessService, service_id, org_id)
     stmt = (
         select(Asset)
@@ -101,7 +102,7 @@ def list_service_assets(service_id: uuid.UUID, db: DbSession, org_id: CurrentOrg
         .where(ServiceAsset.service_id == service.id, Asset.org_id == org_id)
         .order_by(Asset.name)
     )
-    return list(db.scalars(stmt))
+    return assets_out(db, org_id, db.scalars(stmt))
 
 
 @router.post(
@@ -113,7 +114,7 @@ def link_asset(
     request: Request,
     db: DbSession,
     user: CartoWriter,
-) -> list[Asset]:
+) -> list[AssetOut]:
     service = get_in_org(db, BusinessService, service_id, user.org_id)
     asset = get_in_org(db, Asset, body.asset_id, user.org_id)
     if asset.archived:

@@ -4,6 +4,7 @@ from fastapi import APIRouter, File, Query, Request, Response, UploadFile, statu
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 
+from app.api.views import asset_out, assets_out
 from app.deps import CartoWriter, CurrentOrg, DbSession, client_ip, get_in_org
 from app.errors import conflict, unprocessable
 from app.models import Asset, AssetHistory, AssetType
@@ -12,10 +13,12 @@ from app.schemas.assets import (
     AssetHistoryOut,
     AssetOut,
     AssetUpdate,
+    ConfidentialityOut,
     ImportReport,
 )
 from app.services import asset_import
 from app.services.assets import DUPLICATE_NAME, create_asset, update_asset
+from app.services.propagation import Explanation, explain_asset
 
 router = APIRouter(prefix="/assets", tags=["actifs"])
 
@@ -31,7 +34,7 @@ def list_assets(
     q: str | None = Query(default=None, max_length=100, description="Recherche nom / hôte / FQDN"),
     limit: int = Query(default=200, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
-) -> list[Asset]:
+) -> list[AssetOut]:
     stmt = select(Asset).where(Asset.org_id == org_id)
     if not include_archived:
         stmt = stmt.where(Asset.archived.is_(False))
@@ -46,18 +49,18 @@ def list_assets(
         stmt = stmt.where(
             or_(Asset.name.ilike(pattern), Asset.hostname.ilike(pattern), Asset.fqdn.ilike(pattern))
         )
-    return list(db.scalars(stmt.order_by(Asset.name).limit(limit).offset(offset)))
+    return assets_out(db, org_id, db.scalars(stmt.order_by(Asset.name).limit(limit).offset(offset)))
 
 
 @router.post("", response_model=AssetOut, status_code=status.HTTP_201_CREATED)
-def create(body: AssetCreate, request: Request, db: DbSession, user: CartoWriter) -> Asset:
+def create(body: AssetCreate, request: Request, db: DbSession, user: CartoWriter) -> AssetOut:
     try:
         asset = create_asset(db, body, user, client_ip(request))
     except IntegrityError:
         db.rollback()
         raise conflict(DUPLICATE_NAME) from None
     db.commit()
-    return asset
+    return asset_out(db, asset)
 
 
 @router.post("/import", response_model=ImportReport)
@@ -84,14 +87,20 @@ def import_csv(
 
 
 @router.get("/{asset_id}", response_model=AssetOut)
-def get_asset(asset_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> Asset:
-    return get_in_org(db, Asset, asset_id, org_id)
+def get_asset(asset_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> AssetOut:
+    return asset_out(db, get_in_org(db, Asset, asset_id, org_id))
+
+
+@router.get("/{asset_id}/confidentiality", response_model=ConfidentialityOut)
+def confidentiality(asset_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> Explanation:
+    """D'où vient la durée X de l'actif : services, durées, chaîne de dépendances."""
+    return explain_asset(db, get_in_org(db, Asset, asset_id, org_id))
 
 
 @router.patch("/{asset_id}", response_model=AssetOut)
 def update(
     asset_id: uuid.UUID, body: AssetUpdate, request: Request, db: DbSession, user: CartoWriter
-) -> Asset:
+) -> AssetOut:
     asset = get_in_org(db, Asset, asset_id, user.org_id)
     try:
         if update_asset(db, asset, body, user, client_ip(request)):
@@ -99,7 +108,7 @@ def update(
     except IntegrityError:
         db.rollback()
         raise conflict(DUPLICATE_NAME) from None
-    return asset
+    return asset_out(db, asset)
 
 
 @router.delete("/{asset_id}", status_code=status.HTTP_204_NO_CONTENT)
