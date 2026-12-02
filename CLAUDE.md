@@ -5,6 +5,11 @@
 Ce fichier est la **référence unique** du projet. Lis-le entièrement avant d'écrire du code.
 Langue : documentation et interface en **français** ; code, identifiants, noms de tables et d'API en **anglais**.
 
+**Mémoire du projet — à lire au début de chaque session, à tenir à jour :**
+- [docs/AVANCEMENT.md](docs/AVANCEMENT.md) : état d'avancement et journal. **Mettre à jour à la fin de chaque étape** (tableau + entrée de journal).
+- [docs/SOLUTION.md](docs/SOLUTION.md) : description détaillée, **décisions prises** (§ 10), patterns de code (§ 11), points ouverts (§ 13). Y ajouter toute nouvelle décision.
+- [docs/PLAN.md](docs/PLAN.md) : toutes les étapes P0–P36 (P0–P12 = back-end ci-dessous, P13+ = contrats, labs, frontend, IA, intégration).
+
 ---
 
 ## 1. Vision
