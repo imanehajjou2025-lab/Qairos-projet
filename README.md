@@ -40,4 +40,16 @@ py -3.12 -m venv .venv
 ## Avancement (plan back-end, section 12 de CLAUDE.md)
 
 - [x] P0 — Squelette : FastAPI, config, SQLAlchemy, Alembic, Docker Compose, `/health`, ruff, pytest
-- [ ] P1 — Auth JWT, rôles, `current_org`, journal d'audit
+- [x] P1 — Auth JWT, rôles, `current_org`, journal d'audit
+- [ ] P2 — Actifs, services, zones, dépendances, flux, `/graph`
+
+## Créer une organisation (amorçage)
+
+Aucun rôle ne couvre plusieurs organisations : la création se fait en ligne de commande.
+
+```powershell
+docker compose -f infra/docker-compose.yml --env-file .env --profile core exec core python -m app.cli create-org --name "CHU Atlas" --slug chu-atlas --admin-email admin@chu-atlas.ma --admin-name "Admin CHU"
+```
+
+Le mot de passe est demandé au clavier (ou lu dans `QAIROS_ADMIN_PASSWORD`, 12 caractères minimum).
+Les tests utilisent une base séparée `qairos_test`, créée et migrée automatiquement.
