@@ -1,0 +1,42 @@
+"""Configuration lue uniquement depuis les variables d'environnement (ou un fichier .env)."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    environment: Literal["dev", "test", "prod"] = "dev"
+    database_url: str = "postgresql+psycopg://qairos:qairos@localhost:5432/qairos"
+    db_schema: str = "core"
+    valkey_url: str = "redis://localhost:6379/0"
+
+    jwt_secret: str = Field(min_length=32)
+    jwt_algorithm: str = "HS256"
+    jwt_expires_minutes: int = 60
+
+    core_url: str = "http://localhost:8000"
+    ai_url: str = "http://localhost:8001"
+    ollama_url: str = "http://localhost:11434"
+
+    evidence_dir: Path = Path("./data/evidence")
+    ledger_key_path: Path = Path("./data/ledger/ml-dsa-65.key")
+
+    cors_origins: list[str] = ["http://localhost:5173"]
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _reject_placeholder(cls, value: str) -> str:
+        if value.startswith("change-me"):
+            raise ValueError("JWT_SECRET doit être remplacé par une valeur aléatoire")
+        return value
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]  # valeurs fournies par l'environnement

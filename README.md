@@ -1,0 +1,43 @@
+# QAIROS
+
+> « QAIROS — voir le risque d'aujourd'hui, anticiper celui de demain, agir au bon moment. »
+
+Plateforme GRC avec module Q-CLOCK (risque quantique) et registre de preuves signé ML-DSA.
+La référence du projet est [CLAUDE.md](CLAUDE.md) ; le cahier des charges et le parcours
+utilisateur sont dans [docs/](docs/).
+
+## Structure
+
+| Dossier | Contenu |
+|---|---|
+| `core/` | qairos-core (FastAPI) : GRC, Q-CLOCK, registre |
+| `ai/` | qairos-ai : RAG, assistant, agent de migration |
+| `frontend/` | interface React |
+| `contracts/` | OpenAPI, schémas JSON partagés, jeu de démo |
+| `infra/` | Docker Compose, conteneurs de laboratoire |
+| `docs/` | documentation |
+
+## Démarrage (profil core)
+
+```powershell
+Copy-Item .env.example .env   # puis remplacer POSTGRES_PASSWORD et JWT_SECRET
+docker compose -f infra/docker-compose.yml --env-file .env --profile core up --build
+```
+
+Vérification : <http://localhost:8000/health> renvoie `{"status": "ok", ...}`.
+Documentation de l'API : <http://localhost:8000/docs>.
+
+## Développement de core sans Docker
+
+```powershell
+cd core
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
+```
+
+## Avancement (plan back-end, section 12 de CLAUDE.md)
+
+- [x] P0 — Squelette : FastAPI, config, SQLAlchemy, Alembic, Docker Compose, `/health`, ruff, pytest
+- [ ] P1 — Auth JWT, rôles, `current_org`, journal d'audit

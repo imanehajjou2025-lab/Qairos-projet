@@ -1,0 +1,75 @@
+# QAIROS — lancement depuis la racine du dépôt :
+#   docker compose -f infra/docker-compose.yml --env-file .env --profile core up --build
+# Profils : core (socle), ai (service IA), full (démo complète sur PC-1).
+name: qairos
+
+x-core-env: &core-env
+  ENVIRONMENT: ${ENVIRONMENT:-dev}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qairos}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}@postgres:5432/${POSTGRES_DB:-qairos}
+  VALKEY_URL: redis://valkey:6379/0
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
+  CORE_URL: ${CORE_URL:-http://core:8000}
+  AI_URL: ${AI_URL:-http://ai:8001}
+  OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+  EVIDENCE_DIR: /data/evidence
+  LEDGER_KEY_PATH: /data/ledger/ml-dsa-65.key
+
+services:
+  postgres:
+    # Image PostgreSQL 16 avec pgvector : schéma core + schéma ai dans la même instance.
+    image: pgvector/pgvector:pg16
+    profiles: [core, ai, full]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-qairos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      POSTGRES_DB: ${POSTGRES_DB:-qairos}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # 5433 côté hôte pour ne pas entrer en conflit avec un PostgreSQL local.
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qairos} -d ${POSTGRES_DB:-qairos}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    profiles: [core, ai, full]
+    ports:
+      - "127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  core:
+    build: ../core
+    image: qairos-core:dev
+    profiles: [core, full]
+    environment: *core-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    volumes:
+      - core-data:/data
+    ports:
+      - "127.0.0.1:${CORE_HOST_PORT:-8000}:8000"
+
+  worker:
+    image: qairos-core:dev
+    profiles: [core, full]
+    command: ["celery", "-A", "app.tasks", "worker", "--loglevel=info", "--concurrency=2"]
+    environment: *core-env
+    depends_on:
+      core: { condition: service_healthy }
+    volumes:
+      - core-data:/data
+    healthcheck:
+      disable: true
+
+volumes:
+  pgdata:
+  core-data:
