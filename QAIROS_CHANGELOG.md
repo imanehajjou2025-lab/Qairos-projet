@@ -16,6 +16,17 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-07 — Phase 3 bis : vérifications demandées après le compte rendu des Phases 2+3
+
+- **Corrections** : `Dockerfile` n'installait aucun moteur ML-DSA (le registre aurait échoué dans l'image) → extra `pqc-fallback` ajouté ; scellement refusé (409) si la clé privée est perdue au lieu d'en régénérer une en silence ; `verify` renvoie `head_hash` et accepte `expected_head` (ancrage externe contre la troncature de chaîne).
+- **Ajouts** : importeurs ZAP, Gitleaks (valeur du secret jamais conservée, SARIF accepté), Checkov (SARIF accepté), OpenSCAP (XCCDF/ARF) ; test d'intégration bout en bout (import → actifs → Q-THREAT → Q-CLOCK → risques → Q-CONTROL → registre → tableaux de bord → cloisonnement) ; tests statistiques Monte Carlo ; tests registre (interopérabilité OpenSSL, réorganisation, suppression, perte de clé).
+- **Vérifié** : voir `docs/VERIFICATION_PQC_MONTECARLO.md` (limites listées) ; build Docker de l'image core, migrations depuis une base vide jusqu'à `p3e1`, création d'organisation, dépôt de preuve, scellement et vérification ML-DSA dans le conteneur.
+- **Préparé, non exécuté** : `docs/LAB_MAROCOMMERCE_VALIDATION.md`.
+- **Reporté (non réalisé)** : proposition de criticité, détection de changements, instantanés avant/après, export PDF.
+- **Validation** : `COMPLETED_PENDING_VALIDATION` ; Phase 4 non commencée.
+
+---
+
 ## 2026-12-07 — Phase 3 (3A–3F) : collecte, Q-THREAT, Q-CLOCK, risques, conformité, Q-CONTROL, registre, tableaux de bord
 
 - **Objectif** : réaliser la Phase 3 sous-phase par sous-phase (commits 3A→3F sur `core/phase2-foundations`).

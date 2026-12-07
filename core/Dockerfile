@@ -1,6 +1,7 @@
 # qairos-core — image de l'API et du worker Celery.
 # Base Debian 13 (trixie) : OpenSSL 3.5, nécessaire pour que sslyze 7 détecte ML-KEM (P5).
-# La bibliothèque C liboqs (ML-DSA-65) sera compilée ici à l'étape P10.
+# ML-DSA-65 : repli pur Python `dilithium-py` (extra pqc-fallback) ; la compilation de liboqs
+# (bibliothèque C, plus rapide) reste à faire et sera préférée automatiquement si `oqs` est présent.
 FROM python:3.11-slim-trixie AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -12,7 +13,7 @@ RUN groupadd --system qairos && useradd --system --gid qairos --home /app qairos
 WORKDIR /app
 COPY pyproject.toml ./
 COPY app ./app
-RUN pip install --upgrade pip && pip install ".[scanners]"
+RUN pip install --upgrade pip && pip install ".[scanners,pqc-fallback]"
 
 COPY alembic.ini ./
 COPY alembic ./alembic

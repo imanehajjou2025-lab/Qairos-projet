@@ -197,3 +197,164 @@ def test_each_org_has_its_own_signing_key(client, org_a, org_b, login):
         "public_key"
     ]
     assert ka != kb
+
+
+# --- Vérifications Phase 3 bis : conformité FIPS 204, robustesse du registre -----------------
+
+
+def _openssl_mldsa():
+    import shutil
+    import subprocess
+
+    exe = shutil.which("openssl")
+    if not exe:
+        return None
+    probe = subprocess.run(  # noqa: S603
+        [exe, "list", "-signature-algorithms"], capture_output=True, text=True, check=False
+    )
+    return exe if "ML-DSA-65" in probe.stdout + probe.stderr else None
+
+
+@pytest.mark.skipif(_openssl_mldsa() is None, reason="OpenSSL >= 3.5 (ML-DSA) indisponible")
+def test_ml_dsa_interoperability_with_openssl(tmp_path):
+    """Implémentation indépendante (OpenSSL 3.5) : signatures vérifiées dans les deux sens."""
+    import subprocess
+
+    exe = _openssl_mldsa()
+
+    def run(*args):
+        subprocess.run([exe, *args], check=True, capture_output=True, cwd=tmp_path)  # noqa: S603
+
+    # OpenSSL signe, notre vérificateur valide
+    run("genpkey", "-algorithm", "ML-DSA-65", "-out", "k.pem")
+    run("pkey", "-in", "k.pem", "-pubout", "-outform", "DER", "-out", "pub.der")
+    (tmp_path / "m.bin").write_bytes(b"bloc-de-test")
+    run("pkeyutl", "-sign", "-inkey", "k.pem", "-in", "m.bin", "-out", "s.bin")
+    pub = (tmp_path / "pub.der").read_bytes()[-1952:]
+    assert ledger_signer.verify(pub, b"bloc-de-test", (tmp_path / "s.bin").read_bytes())
+    # notre signataire signe, OpenSSL valide
+    pk, sk = ledger_signer._keygen()
+    sig = ledger_signer.sign(sk, b"hello")
+    spki_prefix = bytes.fromhex("308207b2300b0609608648016503040312038207a100")  # OID ML-DSA-65
+    (tmp_path / "p2.der").write_bytes(spki_prefix + pk)
+    (tmp_path / "h.bin").write_bytes(b"hello")
+    (tmp_path / "s2.bin").write_bytes(sig)
+    run("pkey", "-pubin", "-inform", "DER", "-in", "p2.der", "-out", "p2.pem")
+    run("pkeyutl", "-verify", "-pubin", "-inkey", "p2.pem", "-in", "h.bin", "-sigfile", "s2.bin")
+
+
+def test_signature_is_bound_to_key_and_message():
+    pk1, sk1 = ledger_signer._keygen()
+    pk2, _ = ledger_signer._keygen()
+    sig = ledger_signer.sign(sk1, b"m")
+    assert ledger_signer.verify(pk1, b"m", sig)
+    assert not ledger_signer.verify(pk2, b"m", sig)  # autre clé publique
+    assert not ledger_signer.verify(pk1[:-1], b"m", sig)  # clé tronquée
+    assert not ledger_signer.verify(pk1, b"", sig)
+
+
+def test_private_key_file_and_no_silent_regeneration(client, org_a, login, db):
+    import os
+    import stat
+
+    analyst, rssi = _h(login, org_a, Role.ANALYST), _h(login, org_a, Role.RSSI)
+    _upload(client, analyst, b"a")
+    assert client.post(f"{API}/ledger/seal", headers=rssi).status_code == 201
+    path = ledger_signer.key_path(org_a.org.id)
+    assert path.exists() and len(path.read_bytes()) == 4032  # clé secrète ML-DSA-65 (FIPS 204)
+    if os.name == "posix":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    path.unlink()  # perte de la clé privée
+    _upload(client, analyst, b"b")
+    r = client.post(f"{API}/ledger/seal", headers=rssi)
+    assert r.status_code == 409 and "introuvable" in r.json()["detail"]
+    assert not path.exists()  # aucune clé régénérée en silence
+    assert client.get(f"{API}/ledger/verify", headers=rssi).json()[
+        "ok"
+    ]  # l'historique reste vérifiable
+
+
+def test_reordering_and_insertion_are_detected(client, org_a, login, db):
+    from app.models import LedgerEntry
+
+    analyst, rssi = _h(login, org_a, Role.ANALYST), _h(login, org_a, Role.RSSI)
+    for c in (b"1", b"2", b"3"):
+        _upload(client, analyst, c)
+    client.post(f"{API}/ledger/seal", headers=rssi)
+    entries = db.query(LedgerEntry).order_by(LedgerEntry.position).all()
+
+    def verify():
+        db.expire_all()
+        return client.get(f"{API}/ledger/verify", headers=rssi).json()
+
+    assert verify()["ok"]
+    # réorganisation de deux preuves dans le bloc
+    a, b = entries[0], entries[1]
+    pa, pb = a.position, b.position
+    a.position, b.position = 99, pa
+    db.flush()
+    b.position, a.position = pa, pb
+    db.query(LedgerEntry).filter_by(id=a.id).update({"position": pb})
+    db.query(LedgerEntry).filter_by(id=b.id).update({"position": pa})
+    db.commit()
+    r = verify()
+    assert not r["ok"] and "Merkle" in r["first_invalid"]["reason"]
+    db.query(LedgerEntry).filter_by(id=a.id).update({"position": pa})
+    db.query(LedgerEntry).filter_by(id=b.id).update({"position": pb})
+    db.commit()
+    assert verify()["ok"]
+    # suppression d'une entrée du bloc
+    db.query(LedgerEntry).filter_by(id=entries[2].id).update({"block_id": None})
+    db.commit()
+    r = verify()
+    assert not r["ok"] and "nombre d'entrées" in r["first_invalid"]["reason"]
+
+
+def test_block_reordering_and_tail_truncation(client, org_a, login, db):
+    analyst, rssi = _h(login, org_a, Role.ANALYST), _h(login, org_a, Role.RSSI)
+    heads = []
+    for c in (b"x", b"y", b"z"):
+        _upload(client, analyst, c)
+        heads.append(client.post(f"{API}/ledger/seal", headers=rssi).json()["block_hash"])
+    ok = client.get(f"{API}/ledger/verify", headers=rssi).json()
+    assert ok["ok"] and ok["head_hash"] == heads[-1]
+    # ancrage externe correct / incorrect
+    assert client.get(
+        f"{API}/ledger/verify", headers=rssi, params={"expected_head": heads[-1]}
+    ).json()["ok"]
+    assert not client.get(
+        f"{API}/ledger/verify", headers=rssi, params={"expected_head": heads[0]}
+    ).json()["ok"]
+    # permutation de deux blocs
+    blocks = db.query(LedgerBlock).order_by(LedgerBlock.index).all()
+    ids = [b.id for b in blocks]
+    db.query(LedgerBlock).filter_by(id=ids[0]).update({"index": 10})
+    db.query(LedgerBlock).filter_by(id=ids[1]).update({"index": 0})
+    db.query(LedgerBlock).filter_by(id=ids[0]).update({"index": 1})
+    db.commit()
+    assert not client.get(f"{API}/ledger/verify", headers=rssi).json()["ok"]
+    db.query(LedgerBlock).filter_by(id=ids[0]).update({"index": 10})
+    db.query(LedgerBlock).filter_by(id=ids[1]).update({"index": 1})
+    db.query(LedgerBlock).filter_by(id=ids[0]).update({"index": 0})
+    db.commit()
+    assert client.get(f"{API}/ledger/verify", headers=rssi).json()["ok"]
+    # suppression du dernier bloc : invisible en interne, détectée via l'ancrage externe
+    from app.models import LedgerEntry
+
+    db.query(LedgerEntry).filter(LedgerEntry.block_id == ids[2]).update({"block_id": None})
+    db.query(LedgerBlock).filter_by(id=ids[2]).delete()
+    db.commit()
+    assert client.get(f"{API}/ledger/verify", headers=rssi).json()["ok"]  # limite documentée
+    r = client.get(f"{API}/ledger/verify", headers=rssi, params={"expected_head": heads[-1]}).json()
+    assert not r["ok"] and "ancrage" in r["first_invalid"]["reason"]
+
+
+def test_merkle_second_preimage_and_large_tree():
+    shas = [f"{i:064x}" for i in range(257)]
+    root = merkle_root(shas)
+    assert all(verify_inclusion(shas[i], inclusion_proof(shas, i), root) for i in (0, 128, 256))
+    # un nœud interne ne peut pas être présenté comme une feuille (séparation de domaine)
+    two = merkle_root(shas[:2])
+    assert merkle_root([two]) != two
+    # modifier une feuille change la racine
+    assert merkle_root(shas[:-1] + ["f" * 64]) != root

@@ -171,3 +171,199 @@ def test_host_outside_scope_in_report_is_refused(client, env):
     foreign = NMAP.replace(b"192.168.1.103", b"8.8.8.8")
     rep, obs = _run(client, env, "nmap", "reports/nmap/scan.xml", foreign)
     assert rep["results"][0]["outcome"] == "failed" and obs == []
+
+
+# --- ZAP, Gitleaks, Checkov (Phase 3 bis) ---------------------------------------------------
+
+ZAP = json.dumps(
+    {
+        "@version": "2.15.0",
+        "site": [
+            {
+                "@name": "http://192.168.1.103:8080",
+                "@host": "192.168.1.103",
+                "@port": "8080",
+                "alerts": [
+                    {
+                        "pluginid": "10038",
+                        "alert": "Content Security Policy (CSP) Header Not Set",
+                        "riskcode": "2",
+                        "confidence": "3",
+                        "cweid": "693",
+                        "instances": [
+                            {"uri": "http://192.168.1.103:8080/"},
+                            {"uri": "http://192.168.1.103:8080/a"},
+                        ],
+                    },
+                    {
+                        "pluginid": "40012",
+                        "alert": "XSS",
+                        "riskcode": "3",
+                        "confidence": "1",
+                        "instances": [],
+                    },
+                    {"alert": "sans identifiant"},
+                ],
+            }
+        ],
+    }
+).encode()
+
+GITLEAKS = json.dumps(
+    [
+        {
+            "RuleID": "aws-access-token",
+            "Description": "AWS Access Key",
+            "File": "config/prod.env",
+            "StartLine": 12,
+            "Secret": "AKIAIOSFODNN7EXAMPLE",
+            "Match": "key=AKIAIOSFODNN7EXAMPLE",
+            "Commit": "abc123",
+        }
+    ]
+).encode()
+
+CHECKOV = json.dumps(
+    {
+        "check_type": "terraform",
+        "results": {
+            "failed_checks": [
+                {
+                    "check_id": "CKV_AWS_20",
+                    "check_name": "S3 Bucket has an ACL defined which allows public READ access",
+                    "file_path": "/main.tf",
+                    "file_line_range": [1, 9],
+                    "resource": "aws_s3_bucket.data",
+                    "severity": None,
+                },
+                {"check_id": "CKV_AWS_18", "resource": "aws_s3_bucket.logs", "severity": "HIGH"},
+            ],
+            "passed_checks": [{"check_id": "CKV_OK", "resource": "x"}],
+        },
+    }
+).encode()
+
+SARIF = json.dumps(
+    {
+        "version": "2.1.0",
+        "runs": [
+            {
+                "results": [
+                    {
+                        "ruleId": "generic-api-key",
+                        "level": "error",
+                        "message": {"text": "Clé générique détectée"},
+                        "locations": [
+                            {
+                                "physicalLocation": {
+                                    "artifactLocation": {"uri": "src/app.py"},
+                                    "region": {"startLine": 7},
+                                }
+                            }
+                        ],
+                    }
+                ]
+            }
+        ],
+    }
+).encode()
+
+
+def test_zap_alerts(client, env):
+    rep, obs = _run(client, env, "zap", "reports/zap/z.json", ZAP)
+    assert rep["status"] == "success", rep
+    assert sorted((o["severity"], o["port"], o["confidence"]) for o in obs) == [
+        ("high", 8080, "low"),
+        ("medium", 8080, "high"),
+    ]  # alerte sans identifiant ignorée
+    csp = next(o for o in obs if o["identifier"] == "zap-10038")
+    assert csp["type"] == "vulnerability" and csp["normalized"]["instances"] == 2
+
+
+def test_gitleaks_never_stores_the_secret(client, env):
+    rep, obs = _run(client, env, "gitleaks", "reports/gitleaks/g.json", GITLEAKS)
+    assert rep["status"] == "success", rep
+    assert len(obs) == 1 and obs[0]["type"] == "secret" and obs[0]["severity"] == "high"
+    dump = json.dumps(obs) + json.dumps(rep)
+    assert "AKIAIOSFODNN7EXAMPLE" not in dump
+    assert obs[0]["normalized"]["secret_length"] == 20 and obs[0]["normalized"]["line"] == 12
+
+
+def test_gitleaks_sarif(client, env):
+    rep, obs = _run(client, env, "gitleaks", "reports/gitleaks/g.sarif", SARIF)
+    assert rep["status"] == "success", rep
+    assert obs[0]["normalized"]["file"] == "src/app.py" and obs[0]["type"] == "secret"
+
+
+def test_checkov_failed_checks_and_sarif(client, env):
+    rep, obs = _run(client, env, "checkov", "reports/checkov/c.json", CHECKOV)
+    assert rep["status"] == "success", rep
+    assert sorted((o["identifier"], o["severity"]) for o in obs) == [
+        ("CKV_AWS_18:aws_s3_bucket.logs", "high"),
+        ("CKV_AWS_20:aws_s3_bucket.data", "medium"),
+    ]  # les contrôles réussis ne sont pas importés
+    assert all(o["type"] == "configuration" for o in obs)
+    rep2, obs2 = _run(client, env, "checkov", "reports/checkov/c.sarif", SARIF)
+    assert (
+        rep2["status"] == "success"
+        and next(o for o in obs2 if o["identifier"].startswith("generic-api-key"))["severity"]
+        == "high"
+    )
+
+
+@pytest.mark.parametrize(
+    ("tool", "path", "data"),
+    [
+        ("zap", "reports/zap/x.json", b"{pas du json"),
+        ("zap", "reports/zap/x.json", b'{"autre": 1}'),
+        ("gitleaks", "reports/gitleaks/x.json", b'{"pas": "une liste"}'),
+        ("gitleaks", "reports/gitleaks/x.json", b'[{"sans": "RuleID"}]'),
+        ("checkov", "reports/checkov/x.json", b'{"sans": "check_type"}'),
+        ("checkov", "reports/checkov/x.json", b"n'importe quoi"),
+    ],
+)
+def test_new_importers_reject_malformed_reports(client, env, tool, path, data):
+    rep, obs = _run(client, env, tool, path, data)
+    assert rep["status"] == "failed" and obs == []
+
+
+def test_zap_host_outside_scope_is_refused(client, env):
+    rep, obs = _run(
+        client, env, "zap", "reports/zap/z.json", ZAP.replace(b"192.168.1.103", b"8.8.8.8")
+    )
+    assert rep["results"][0]["outcome"] == "failed" and obs == []
+
+
+OPENSCAP = b"""<?xml version="1.0"?>
+<Benchmark xmlns="http://checklists.nist.gov/xccdf/1.2" id="xccdf_org.ssgproject.content_benchmark_UBUNTU">
+ <Rule id="xccdf_org.ssgproject.content_rule_sshd_disable_root_login" severity="medium">
+  <title>Disable SSH Root Login</title></Rule>
+ <TestResult id="r1">
+  <rule-result idref="xccdf_org.ssgproject.content_rule_sshd_disable_root_login" severity="medium">
+   <result>fail</result></rule-result>
+  <rule-result idref="xccdf_org.ssgproject.content_rule_accounts_password_minlen_login_defs" severity="high">
+   <result>fail</result></rule-result>
+  <rule-result idref="xccdf_org.ssgproject.content_rule_package_telnet_removed" severity="high">
+   <result>pass</result></rule-result>
+  <rule-result idref="xccdf_org.ssgproject.content_rule_x" severity="low">
+   <result>notapplicable</result></rule-result>
+ </TestResult>
+</Benchmark>"""
+
+
+def test_openscap_failed_rules_only(client, env):
+    rep, obs = _run(client, env, "openscap", "reports/openscap/results.xml", OPENSCAP)
+    assert rep["status"] == "success", rep
+    assert {(o["identifier"], o["severity"]) for o in obs} == {
+        ("sshd_disable_root_login", "medium"),
+        ("accounts_password_minlen_login_defs", "high"),
+    }  # pass / notapplicable ignorés
+    assert next(o for o in obs if o["identifier"].startswith("sshd"))["title"] == (
+        "Disable SSH Root Login"
+    )
+
+
+@pytest.mark.parametrize("data", [b"<pas du xml", b"<html/>"])
+def test_openscap_rejects_malformed(client, env, data):
+    rep, obs = _run(client, env, "openscap", "reports/openscap/x.xml", data)
+    assert rep["status"] == "failed" and obs == []
