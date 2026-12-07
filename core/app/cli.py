@@ -70,6 +70,32 @@ def _load_framework(args: argparse.Namespace) -> int:
     return 0
 
 
+def _key_backup(args: argparse.Namespace) -> int:
+    import json
+    import uuid as _uuid
+
+    from app.services import ledger_keys
+
+    passphrase = os.environ.get("QAIROS_KEY_PASSPHRASE") or getpass.getpass("Passphrase : ")
+    doc = ledger_keys.backup(_uuid.UUID(args.org_id), args.key_id, passphrase)
+    with open(args.out, "x", encoding="utf-8") as handle:  # refuse d'écraser un fichier
+        json.dump(doc, handle, indent=2)
+    print(f"Sauvegarde chiffrée écrite : {args.out}")
+    return 0
+
+
+def _key_restore(args: argparse.Namespace) -> int:
+    import json
+
+    from app.services import ledger_keys
+
+    passphrase = os.environ.get("QAIROS_KEY_PASSPHRASE") or getpass.getpass("Passphrase : ")
+    with open(args.file, encoding="utf-8") as handle:
+        org_id, key_id = ledger_keys.restore(json.load(handle), passphrase)
+    print(f"Clé {key_id[:16]} restaurée pour l'organisation {org_id}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="Administration QAIROS")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -93,6 +119,16 @@ def main(argv: list[str] | None = None) -> int:
     fw = sub.add_parser("load-framework", help="Charger un référentiel de conformité (JSON)")
     fw.add_argument("--file", required=True)
     fw.set_defaults(func=_load_framework)
+
+    kb = sub.add_parser("ledger-key-backup", help="Sauvegarde chiffrée d'une clé du registre")
+    kb.add_argument("--org-id", required=True)
+    kb.add_argument("--key-id", required=True)
+    kb.add_argument("--out", required=True)
+    kb.set_defaults(func=_key_backup)
+
+    kr = sub.add_parser("ledger-key-restore", help="Restaure une clé du registre sauvegardée")
+    kr.add_argument("--file", required=True)
+    kr.set_defaults(func=_key_restore)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

@@ -8,10 +8,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.engines.quantum.risk_engine import (
+    CRITICALITY_WEIGHT,
     DEFAULT_Y_YEARS,
     DEFAULT_Z_CDF,
-    assess,
-    draw_samples,
+    ParameterError,
+    Triangular,
+    Uncertainty,
+    evaluate,
     validate_cdf,
 )
 from app.engines.quantum.temporal_engine import clock_state, deadline_date
@@ -72,11 +75,28 @@ def migration_years(
     return DEFAULT_Y_YEARS.get(asset.type.value, 2.0), "default"
 
 
+def build_uncertainty(spec: dict[str, Any] | None, x: float, y: float) -> Uncertainty | None:
+    """Convertit la saisie `{y:{min,max}, x:{min,max}, capacity:{min,mode,max}}` en lois
+    triangulaires dont le mode est la valeur déterministe (Y de l'estimation, X du service)."""
+    if not spec:
+        return None
+    try:
+        parts: dict[str, Triangular] = {}
+        if spec.get("y"):
+            parts["y"] = Triangular(float(spec["y"]["min"]), y, float(spec["y"]["max"]))
+        if spec.get("x"):
+            parts["x"] = Triangular(float(spec["x"]["min"]), x, float(spec["x"]["max"]))
+        if spec.get("capacity"):
+            c = spec["capacity"]
+            parts["capacity"] = Triangular(float(c["min"]), float(c["mode"]), float(c["max"]))
+        return Uncertainty(**parts)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ParameterError(f"Incertitude invalide : {exc}") from exc
+
+
 def assess_org(db: Session, org_id: uuid.UUID, today: Any = None) -> dict[str, int]:
     params = parameters_view(db, org_id)
-    samples = draw_samples(
-        {float(k): v for k, v in params["z_cdf"].items()}, params["runs"], params["seed"]
-    )
+    cdf = {float(k): v for k, v in params["z_cdf"].items()}
     assets = list(
         db.scalars(select(Asset).where(Asset.org_id == org_id, Asset.archived.is_(False)))
     )
@@ -105,26 +125,37 @@ def assess_org(db: Session, org_id: uuid.UUID, today: Any = None) -> dict[str, i
             continue  # rien à évaluer, rien d'ancien à remettre à zéro
         x = float(x_by_asset.get(asset.id, 0))
         y, y_source = migration_years(asset, estimates)
-        result = assess(
-            samples, x=x, y=y, threshold=params["threshold"], criticality=asset.criticality,
-            internet_exposed=asset.internet_exposed, vulnerable=vulnerable,
-        )  # fmt: skip
+        unc = build_uncertainty(
+            estimates[asset.id].uncertainty if asset.id in estimates else None, x, y
+        )
+        if vulnerable:
+            result = evaluate(
+                cdf, x=x, y=y, threshold=params["threshold"], uncertainty=unc,
+                runs=params["runs"], seed=params["seed"], stream_key=str(asset.id),
+            )  # fmt: skip
+            weight = CRITICALITY_WEIGHT.get(asset.criticality, 0.5) * (
+                1.5 if asset.internet_exposed else 1.0
+            )
+            p, d_star = result.p_exposure, result.d_star
+            details = {**result.as_details(), "threshold": params["threshold"],
+                       "seed": params["seed"]}  # fmt: skip
+        else:
+            p, d_star, weight, details = 0.0, None, 0.0, {"method": "none"}
         row = existing.get(asset.id) or QuantumAssessment(org_id=org_id, asset_id=asset.id)
         row.vulnerable = vulnerable
         row.x_years, row.y_years, row.y_source = x, y, y_source
-        row.p_exposure = result.p_exposure
-        row.d_star_years = None if result.d_star is None else round(result.d_star, 2)
-        row.deadline_date = deadline_date(day, result.d_star) if vulnerable else None
-        row.late = result.late
-        row.state = clock_state(result.d_star, vulnerable)
-        row.priority_score = result.priority_score
+        row.p_exposure = p
+        row.d_star_years = None if d_star is None else round(d_star, 2)
+        row.deadline_date = deadline_date(day, d_star) if vulnerable else None
+        row.late = vulnerable and d_star is None
+        row.state = clock_state(d_star, vulnerable)
+        row.priority_score = round(p * weight, 4)
         row.parameters_version = params["version"]
-        row.details = {"runs": params["runs"], "seed": params["seed"],
-                       "threshold": params["threshold"]}  # fmt: skip
+        row.details = details
         row.computed_at = now
         db.add(row)
         evaluated += 1
-        late += int(result.late)
+        late += int(row.late)
     db.flush()
     return {"evaluated": evaluated, "late": late, "parameters_version": params["version"]}
 
@@ -142,3 +173,61 @@ def quantum_colors(db: Session, org_id: uuid.UUID) -> dict[uuid.UUID, dict[str, 
         }  # fmt: skip
         for a in db.scalars(select(QuantumAssessment).where(QuantumAssessment.org_id == org_id))
     }
+
+
+def what_if(
+    db: Session,
+    org_id: uuid.UUID,
+    asset_ids: list[uuid.UUID] | None,
+    scenarios: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Scénarios de transition sur les actifs vulnérables, sans rien enregistrer."""
+    params = parameters_view(db, org_id)
+    cdf = {float(k): v for k, v in params["z_cdf"].items()}
+    vulnerable_ids = set(
+        db.scalars(
+            select(CryptoAsset.asset_id).where(
+                CryptoAsset.org_id == org_id,
+                CryptoAsset.quantum_vulnerable.is_(True),
+                CryptoAsset.retired_at.is_(None),
+                CryptoAsset.asset_id.is_not(None),
+            )
+        )
+    )
+    stmt = select(Asset).where(Asset.org_id == org_id, Asset.id.in_(vulnerable_ids))
+    if asset_ids is not None:
+        stmt = stmt.where(Asset.id.in_(asset_ids))
+    assets = list(db.scalars(stmt.order_by(Asset.name)))
+    estimates = {e.asset_id: e for e in db.scalars(
+        select(MigrationEstimate).where(MigrationEstimate.org_id == org_id))}  # fmt: skip
+    x_by_asset = asset_x_years(db, org_id)
+    out = []
+    for sc in scenarios:
+        rows = []
+        for asset in assets:
+            x = float(x_by_asset.get(asset.id, 0))
+            y0, _ = migration_years(asset, estimates)
+            y = y0 * sc.get("y_factor", 1.0)
+            base = estimates[asset.id].uncertainty if asset.id in estimates else None
+            spec = {**(base or {}), **{k: sc[k] for k in ("capacity", "y") if k in sc}}
+            res = evaluate(
+                cdf, x=x, y=y, threshold=params["threshold"],
+                uncertainty=build_uncertainty(spec, x, y),
+                start_delay=sc.get("start_delay_years", 0.0),
+                runs=params["runs"], seed=params["seed"], stream_key=str(asset.id),
+            )  # fmt: skip
+            rows.append({
+                "asset_id": asset.id, "asset_name": asset.name,
+                "x_years": x, "y_years": round(y, 2),
+                "p_exposure": round(res.p_exposure, 4),
+                "d_star_years": None if res.d_star is None else round(res.d_star, 2),
+                "late": res.d_star is None, **res.as_details(),
+            })  # fmt: skip
+        out.append({
+            "name": sc["name"],
+            "assets": rows,
+            "late_count": sum(1 for r in rows if r["late"]),
+            "mean_p_exposure": round(sum(r["p_exposure"] for r in rows) / len(rows), 4)
+            if rows else 0.0,
+        })  # fmt: skip
+    return {"parameters_version": params["version"], "scenarios": out}

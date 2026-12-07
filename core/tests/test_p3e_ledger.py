@@ -260,8 +260,9 @@ def test_private_key_file_and_no_silent_regeneration(client, org_a, login, db):
     analyst, rssi = _h(login, org_a, Role.ANALYST), _h(login, org_a, Role.RSSI)
     _upload(client, analyst, b"a")
     assert client.post(f"{API}/ledger/seal", headers=rssi).status_code == 201
-    path = ledger_signer.key_path(org_a.org.id)
-    assert path.exists() and len(path.read_bytes()) == 4032  # clé secrète ML-DSA-65 (FIPS 204)
+    key_id = client.get(f"{API}/ledger/public-key", headers=rssi).json()["key_id"]
+    path = ledger_signer.key_file(org_a.org.id, key_id)
+    assert path.exists() and len(path.read_bytes()) == 32  # graine FIPS 204 (ξ)
     if os.name == "posix":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
     path.unlink()  # perte de la clé privée
@@ -358,3 +359,115 @@ def test_merkle_second_preimage_and_large_tree():
     assert merkle_root([two]) != two
     # modifier une feuille change la racine
     assert merkle_root(shas[:-1] + ["f" * 64]) != root
+
+
+# --- Moteurs, cycle de vie des clés, sauvegarde (réserves de validation) ----------------------
+
+
+def _engines():
+    from cryptography.hazmat.primitives.asymmetric import mldsa
+    from dilithium_py.ml_dsa import ML_DSA_65
+
+    return mldsa, ML_DSA_65
+
+
+def test_engines_are_interoperable_from_the_same_seed():
+    """Même graine → même clé publique ; chaque moteur valide les signatures de l'autre."""
+    from cryptography.hazmat.primitives import serialization as ser
+
+    mldsa, dil = _engines()
+    for seed in (bytes(32), bytes(range(32)), ledger_signer.new_seed()):
+        key = mldsa.MLDSA65PrivateKey.from_seed_bytes(seed)
+        pub = key.public_key().public_bytes(ser.Encoding.Raw, ser.PublicFormat.Raw)
+        dpub, dsk = dil.key_derive(seed)
+        assert pub == dpub
+        msg = b"bloc " + seed[:4]
+        assert dil.verify(pub, msg, key.sign(msg))  # cryptography → dilithium-py
+        key.public_key().verify(dil.sign(dsk, msg), msg)  # dilithium-py → cryptography
+
+
+def test_dev_fallback_is_refused_in_production(monkeypatch):
+    class _Prod:
+        environment = "prod"
+
+    monkeypatch.setattr(ledger_signer, "get_settings", lambda: _Prod())
+    monkeypatch.setattr(ledger_signer, "backend_name", lambda: "dilithium-py")
+    with pytest.raises(ledger_signer.SignerUnavailableError, match="production"):
+        ledger_signer.public_from_seed(bytes(32))
+    with pytest.raises(ledger_signer.SignerUnavailableError):
+        ledger_signer.verify(b"k", b"m", b"s")
+
+
+def test_rotation_keeps_old_blocks_valid_and_signs_with_new_key(client, org_a, login, db):
+    analyst, rssi = _h(login, org_a, Role.ANALYST), _h(login, org_a, Role.RSSI)
+    _upload(client, analyst, b"avant")
+    b0 = client.post(f"{API}/ledger/seal", headers=rssi).json()
+    assert client.post(f"{API}/ledger/keys/rotate", headers=analyst).status_code == 403
+    new = client.post(f"{API}/ledger/keys/rotate", headers=rssi).json()
+    assert new["status"] == "active" and new["key_id"] != b0["key_id"]
+    _upload(client, analyst, b"apres")
+    b1 = client.post(f"{API}/ledger/seal", headers=rssi).json()
+    assert b1["key_id"] == new["key_id"]
+    keys = client.get(f"{API}/ledger/keys", headers=rssi).json()
+    assert [k["status"] for k in keys] == ["retired", "active"]
+    assert client.get(f"{API}/ledger/verify", headers=rssi).json()["ok"]
+
+
+def test_revocation_invalidates_blocks_after_compromise_only(client, org_a, login, db):
+    analyst, rssi = _h(login, org_a, Role.ANALYST), _h(login, org_a, Role.RSSI)
+    _upload(client, analyst, b"1")
+    b0 = client.post(f"{API}/ledger/seal", headers=rssi).json()
+    _upload(client, analyst, b"2")
+    client.post(f"{API}/ledger/seal", headers=rssi)
+    body = {"reason": "poste de l'administrateur compromis"}
+    assert client.post(f"{API}/ledger/keys/zz/revoke", headers=rssi, json=body).status_code == 404
+    # compromission déclarée entre les deux blocs : le 2e bloc devient invalide, le 1er est signalé
+    blocks = db.query(LedgerBlock).order_by(LedgerBlock.index).all()
+    cut = blocks[0].created_at + (blocks[1].created_at - blocks[0].created_at) / 2
+    r = client.post(
+        f"{API}/ledger/keys/{b0['key_id']}/revoke",
+        headers=rssi,
+        json={**body, "compromised_since": cut.isoformat()},
+    )
+    assert r.status_code == 200 and r.json()["status"] == "revoked"
+    assert (
+        client.post(f"{API}/ledger/keys/{b0['key_id']}/revoke", headers=rssi, json=body).status_code
+        == 409
+    )
+    v = client.get(f"{API}/ledger/verify", headers=rssi).json()
+    assert not v["ok"] and v["first_invalid"]["block_index"] == 1
+    assert "compromission" in v["first_invalid"]["reason"]
+    # une nouvelle clé active a été créée automatiquement : on peut sceller à nouveau
+    _upload(client, analyst, b"3")
+    assert client.post(f"{API}/ledger/seal", headers=rssi).status_code == 201
+    actives = [
+        k for k in client.get(f"{API}/ledger/keys", headers=rssi).json() if k["status"] == "active"
+    ]
+    assert len(actives) == 1
+
+
+def test_key_backup_restore_roundtrip(client, org_a, login, tmp_path):
+    from app.services import ledger_keys
+
+    analyst, rssi = _h(login, org_a, Role.ANALYST), _h(login, org_a, Role.RSSI)
+    _upload(client, analyst, b"x")
+    key_id = client.post(f"{API}/ledger/seal", headers=rssi).json()["key_id"]
+    org = org_a.org.id
+    seed = ledger_signer.load_seed(org, key_id)
+    doc = ledger_keys.backup(org, key_id, "une-passphrase-assez-longue")
+    assert seed.hex() not in str(doc)  # la graine n'apparaît jamais en clair
+    with pytest.raises(ValueError, match="16 caractères"):
+        ledger_keys.backup(org, key_id, "court")
+    _upload(client, analyst, b"y")
+    ledger_signer.key_file(org, key_id).unlink()  # incident : perte du fichier de clé
+    lost = client.post(f"{API}/ledger/seal", headers=rssi)
+    assert lost.status_code == 409 and "introuvable" in lost.json()["detail"]
+    with pytest.raises(ValueError, match="Passphrase incorrecte"):
+        ledger_keys.restore(doc, "mauvaise-passphrase-longue")
+    tampered = {**doc, "key_id": "0" * 64}
+    with pytest.raises(ValueError):
+        ledger_keys.restore(tampered, "une-passphrase-assez-longue")
+    assert ledger_keys.restore(doc, "une-passphrase-assez-longue") == (org, key_id)
+    assert ledger_signer.load_seed(org, key_id) == seed
+    assert client.post(f"{API}/ledger/seal", headers=rssi).status_code == 201
+    assert client.get(f"{API}/ledger/verify", headers=rssi).json()["ok"]

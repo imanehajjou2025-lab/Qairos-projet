@@ -172,6 +172,15 @@ class LedgerKey(IdMixin, TimestampMixin, OrgScopedMixin, Base):
     algorithm: Mapped[str] = mapped_column(String(20))
     public_key: Mapped[bytes] = mapped_column(LargeBinary)
     backend: Mapped[str] = mapped_column(String(30))
+    # active (une seule) | retired (ne signe plus, anciens blocs valides) | revoked (compromise)
+    status: Mapped[str] = mapped_column(String(10), default="active", server_default="active")
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    revocation_reason: Mapped[str | None] = mapped_column(String(500))
+    compromised_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class LedgerBlock(IdMixin, OrgScopedMixin, Base):

@@ -40,6 +40,9 @@ class MigrationEstimate(IdMixin, TimestampMixin, OrgScopedMixin, Base):
         JSONB, default=list, server_default="[]"
     )
     note: Mapped[str | None] = mapped_column(String(1000))
+    # Incertitudes d'expert (lois triangulaires) : {"y": {min,max}, "x": {min,max},
+    # "capacity": {min,mode,max}} ; absent = grandeurs déterministes (calcul analytique).
+    uncertainty: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     set_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
