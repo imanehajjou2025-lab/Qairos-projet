@@ -16,6 +16,13 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-07 — Changement de stratégie IA : service réel autonome (proposition)
+
+- **Décision de l'utilisatrice** : le prototype de la camarade n'est plus une dépendance ; le service IA réel (Ollama, modèle local, RAG, assistants, conversation) est développé ici ; mock conservé pour les tests.
+- **Analyse** : machine mesurée (15,7 Go RAM, CPU seul) ; Qwen2.5-7B 5,5 jetons/s, Qwen2.5-1.5B 22,8 jetons/s. Architecture, choix du modèle, sécurité et plan 4A–4F : `docs/PHASE4_REAL_AI_ARCHITECTURE.md` (**aucun code écrit**, en attente de validation).
+
+---
+
 ## 2026-12-07 — Phase 3 ter (réserves de validation) et Phase 4 (intégration du service IA)
 
 - **Validation** : Phases 2 et 3 validées par l'utilisatrice avec réserves ; réserves traitées avant la Phase 4.
