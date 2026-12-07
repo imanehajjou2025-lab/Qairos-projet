@@ -6,6 +6,7 @@ from app.api import (
     audit_log,
     auth,
     business_services,
+    compliance,
     crypto,
     events,
     evidence,
@@ -19,6 +20,7 @@ from app.api import (
     organizations,
     quantum,
     reference,
+    risks,
     roles,
     scopes,
     tasks,
@@ -36,6 +38,8 @@ api_router.include_router(events.router)
 api_router.include_router(exposure.router)
 api_router.include_router(findings.router)
 api_router.include_router(quantum.router)
+api_router.include_router(risks.router)
+api_router.include_router(compliance.router)
 api_router.include_router(evidence.router)
 api_router.include_router(imports.router)
 api_router.include_router(reference.router)
