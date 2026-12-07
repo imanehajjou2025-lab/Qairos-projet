@@ -85,7 +85,8 @@ def _call(
     request_id: uuid.UUID,
 ) -> tuple[AiRequest, dict[str, Any], float]:
     ctx.check_size(bundle, get_settings().ai_max_context_bytes)
-    bundle = json.loads(json.dumps(bundle, default=str))  # UUID / dates → texte JSON
+    # contrat v1.1 : l'identité de l'utilisateur sert aux quotas du service IA (par org et par user)
+    bundle = json.loads(json.dumps({**bundle, "user_id": str(user.id)}, default=str))
     row = _trace(db, user, task, question, bundle, request_id)
     started = time.monotonic()
     try:
@@ -97,6 +98,8 @@ def _call(
         raise AiFailedError(503, f"Assistant IA indisponible : {exc.message}") from exc
     except gateway.AiProtocolError as exc:
         _finish(db, user, row, AiRequestStatus.ERROR, started, code=exc.code, message=exc.message)
+        if exc.code == "quota_exceeded":  # limite de consommation du service IA (par org / user)
+            raise AiFailedError(429, f"Quota IA atteint : {exc.message}") from exc
         raise AiFailedError(502, f"Erreur du service IA : {exc.message}") from exc
     return row, body, started
 

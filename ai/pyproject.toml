@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qairos-ai"
+version = "0.1.0"
+description = "QAIROS AI : service de langage autonome (assistants, garde-fous, quotas) devant un LLM local"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1",       # MIT
+    "uvicorn[standard]>=0.30,<1",  # BSD
+    "pydantic>=2.7,<3",        # MIT
+    "pydantic-settings>=2.3,<3",  # MIT
+    "httpx>=0.27,<1",          # BSD : client d'Ollama
+    "redis>=5,<9",             # MIT : client du protocole Redis, utilisé pour parler à Valkey
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "ruff>=0.6,<1"]
+
+[tool.setuptools.packages.find]
+include = ["qairos_ai*"]
+
+[tool.setuptools.package-data]
+qairos_ai = ["prompts/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+markers = [
+    "real_model: nécessite Ollama et le modèle configuré (lent, désactivé par défaut)",
+    "valkey: nécessite un Valkey joignable (VALKEY_URL)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S"]
+ignore = ["B008", "E501"]  # E501 : docstrings et commentaires en français
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "E501", "S104"]
+"mock/**" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["qairos_ai"]

@@ -1,0 +1,110 @@
+{
+  "model": "qwen2.5:7b",
+  "num_ctx": 4096,
+  "max_output_tokens": 1024,
+  "machine": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "mem_before": {
+    "total_mb": 16076,
+    "available_mb": 1031
+  },
+  "runs": [
+    {
+      "scenario": "froid-petit",
+      "ok": true,
+      "prompt_tokens": 1162,
+      "output_tokens": 310,
+      "attempts": 1,
+      "load_ms": 21914,
+      "prefill_ms": 132526,
+      "prefill_tok_s": 8.8,
+      "gen_ms": 141779,
+      "gen_tok_s": 2.19,
+      "first_token_ms": 154781,
+      "confidence": "high",
+      "recommendations": 2,
+      "context_trimmed": 0,
+      "total_s": 296.6
+    },
+    {
+      "scenario": "chaud-petit",
+      "ok": true,
+      "prompt_tokens": 1150,
+      "output_tokens": 398,
+      "attempts": 1,
+      "load_ms": 27,
+      "prefill_ms": 42652,
+      "prefill_tok_s": 27.0,
+      "gen_ms": 167372,
+      "gen_tok_s": 2.38,
+      "first_token_ms": 43109,
+      "confidence": "high",
+      "recommendations": 2,
+      "context_trimmed": 0,
+      "total_s": 210.5
+    },
+    {
+      "scenario": "chaud-moyen",
+      "ok": true,
+      "prompt_tokens": 1578,
+      "output_tokens": 527,
+      "attempts": 1,
+      "load_ms": 18,
+      "prefill_ms": 85006,
+      "prefill_tok_s": 18.6,
+      "gen_ms": 221660,
+      "gen_tok_s": 2.38,
+      "first_token_ms": 85391,
+      "confidence": "high",
+      "recommendations": 2,
+      "context_trimmed": 0,
+      "total_s": 307.1
+    },
+    {
+      "scenario": "chaud-grand",
+      "ok": true,
+      "prompt_tokens": 1895,
+      "output_tokens": 618,
+      "attempts": 1,
+      "load_ms": 44,
+      "prefill_ms": 131451,
+      "prefill_tok_s": 14.4,
+      "gen_ms": 194863,
+      "gen_tok_s": 3.17,
+      "first_token_ms": 133078,
+      "confidence": "high",
+      "recommendations": 2,
+      "context_trimmed": 5,
+      "total_s": 328.0
+    }
+  ],
+  "mem_unloaded": {
+    "total_mb": 16076,
+    "available_mb": 1298
+  },
+  "ollama_loaded": [
+    {
+      "name": "qwen2.5:7b",
+      "model": "qwen2.5:7b",
+      "size": 5069917388,
+      "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen2",
+        "families": [
+          "qwen2"
+        ],
+        "parameter_size": "7.6B",
+        "quantization_level": "Q4_K_M"
+      },
+      "expires_at": "2026-12-07T23:35:06.4201704Z",
+      "size_vram": 0,
+      "context_length": 4096,
+      "runner": "llamacpp"
+    }
+  ],
+  "mem_loaded": {
+    "total_mb": 16076,
+    "available_mb": 1591
+  }
+}
