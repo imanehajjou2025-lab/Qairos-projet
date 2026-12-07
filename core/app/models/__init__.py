@@ -37,6 +37,7 @@ from app.models.kernel import (
     ReferenceImportStatus,
 )
 from app.models.org import AuditLog, Organization, Role, SizeBand, User
+from app.models.quantum import MigrationEstimate, QuantumAssessment, QuantumParameters  # noqa: E402
 from app.models.rbac import (
     AccessFinding,
     AccessFindingKind,
@@ -64,6 +65,9 @@ from app.models.threat import (  # noqa: E402
 )
 
 __all__ = [
+    "MigrationEstimate",
+    "QuantumAssessment",
+    "QuantumParameters",
     "Applicability",
     "CveRecord",
     "EpssScore",

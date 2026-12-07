@@ -29,6 +29,7 @@ _CATALOG = [
     Permission("auditlog.read", "Consulter le journal d'audit"),
     Permission("access.read", "Consulter l'analyse et les revues d'accès"),
     Permission("access.review", "Mener les revues d'accès et traiter les anomalies d'accès"),
+    Permission("quantum.manage", "Modifier les hypothèses quantiques (CDF, seuil, graine)"),
     Permission("evidence.read", "Consulter et télécharger les preuves"),
     Permission("evidence.write", "Déposer des preuves et les rattacher"),
     Permission("events.manage", "Superviser et relancer les événements de domaine"),
@@ -72,6 +73,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
     Role.RSSI: frozenset(
         {
             "inventory.write",
+            "quantum.manage",
             "collection.run",
             "observations.review",
             "auditlog.read",

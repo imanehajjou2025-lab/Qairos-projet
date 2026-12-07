@@ -1,1 +1,25 @@
-"""Moteur de risque quantique (implémenté en phase 3C : Mosca + Monte Carlo reproductible)."""
+"""Moteur de risque quantique (Mosca + Monte Carlo reproductible)."""
+
+from app.engines.quantum.risk_engine.mosca import (
+    DEFAULT_Y_YEARS,
+    DEFAULT_Z_CDF,
+    Assessment,
+    ParameterError,
+    assess,
+    draw_samples,
+    latest_start,
+    p_exposure,
+    validate_cdf,
+)
+
+__all__ = [
+    "DEFAULT_Y_YEARS",
+    "DEFAULT_Z_CDF",
+    "Assessment",
+    "ParameterError",
+    "assess",
+    "draw_samples",
+    "latest_start",
+    "p_exposure",
+    "validate_cdf",
+]
