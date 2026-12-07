@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
@@ -63,8 +63,13 @@ def blocks(db: DbSession, user: User = Verifier) -> list[LedgerBlock]:
 
 
 @router.get("/verify")
-def verify(db: DbSession, user: User = Verifier) -> dict[str, Any]:
-    return ledger.verify(db, user.org_id)
+def verify(
+    db: DbSession,
+    user: User = Verifier,
+    expected_head: str | None = Query(default=None, min_length=64, max_length=64),
+) -> dict[str, Any]:
+    """`expected_head` : empreinte du dernier bloc conservée hors base (ancrage externe)."""
+    return ledger.verify(db, user.org_id, expected_head)
 
 
 @router.get("/public-key")

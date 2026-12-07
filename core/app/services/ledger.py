@@ -34,8 +34,15 @@ def _active_key(db: Session, org_id: uuid.UUID) -> LedgerKey:
     key = db.scalar(
         select(LedgerKey).where(LedgerKey.org_id == org_id).order_by(LedgerKey.created_at.desc())
     )
-    if key is not None and signer.key_path(org_id).exists():
-        return key
+    if key is not None:
+        if signer.key_path(org_id).exists():
+            return key
+        # Ne jamais régénérer en silence : une clé perdue doit être traitée par un humain
+        # (restauration de la sauvegarde ou rotation explicite), sinon on masquerait un incident.
+        raise conflict(
+            "Clé privée de signature introuvable : restaurez-la depuis la sauvegarde "
+            "avant de sceller (aucune régénération automatique)."
+        )
     public = signer.create_keypair(org_id)
     key = LedgerKey(
         org_id=org_id,
@@ -112,7 +119,7 @@ def _fail(
     }
 
 
-def verify(db: Session, org_id: uuid.UUID) -> dict[str, Any]:
+def verify(db: Session, org_id: uuid.UUID, expected_head: str | None = None) -> dict[str, Any]:
     """Recalcule tout : fichiers, racines, chaînage, empreintes, signatures. S'arrête au premier
     élément invalide et le localise."""
     keys = {k.key_id: k for k in db.scalars(select(LedgerKey).where(LedgerKey.org_id == org_id))}
@@ -194,8 +201,24 @@ def verify(db: Session, org_id: uuid.UUID) -> dict[str, Any]:
         ):
             return _fail(block, checked_blocks, checked_entries, "signature ML-DSA invalide")
         prev = block.block_hash
+    head = blocks[-1].block_hash if blocks else None
+    if expected_head is not None and expected_head != head:
+        # Seule parade à une troncature de la fin de chaîne : comparer à une tête ancrée hors base.
+        tail = blocks[-1] if blocks else None
+        return {
+            "ok": False,
+            "blocks_checked": len(blocks),
+            "entries_checked": checked_entries,
+            "first_invalid": {
+                "block_index": tail.index if tail else None,
+                "entry_id": None,
+                "reason": "tête de chaîne différente de l'ancrage externe (blocs supprimés ?)",
+            },
+            "head_hash": head,
+        }
     pending = len(pending_entries(db, org_id))
     return {
+        "head_hash": head,
         "ok": True,
         "blocks_checked": len(blocks),
         "entries_checked": checked_entries,
