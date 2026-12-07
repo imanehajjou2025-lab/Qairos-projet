@@ -16,14 +16,20 @@ from app.config import get_settings
 from app.errors import bad_request, not_found
 from app.models import (
     Asset,
+    AuditFinding,
+    AuditMission,
     BusinessService,
+    Control,
     CryptoAsset,
     Evidence,
     EvidenceKind,
     EvidenceLink,
     EvidenceSource,
     Observation,
+    Remediation,
+    Risk,
     Scope,
+    TechnicalFinding,
     User,
     Zone,
 )
@@ -39,6 +45,12 @@ ENTITY_MODELS: dict[str, type] = {
     "scope": Scope,
     "observation": Observation,
     "crypto_asset": CryptoAsset,
+    "remediation": Remediation,
+    "risk": Risk,
+    "technical_finding": TechnicalFinding,
+    "control": Control,
+    "audit_mission": AuditMission,
+    "audit_finding": AuditFinding,
 }
 
 
