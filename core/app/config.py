@@ -26,7 +26,8 @@ class Settings(BaseSettings):
     # Le Core fonctionne sans l'IA : désactivée par défaut, activée explicitement par l'exploitant.
     ai_enabled: bool = False
     ai_service_token: str = ""  # jeton Bearer fourni au service IA (variable AI_SERVICE_TOKEN)
-    ai_timeout_seconds: int = Field(default=120, ge=1, le=600)
+    # Doit dépasser le délai du service IA (AI_REQUEST_TIMEOUT_SECONDS 540 s + file d'attente 20 s).
+    ai_timeout_seconds: int = Field(default=600, ge=1, le=900)
     ai_max_context_bytes: int = Field(default=200_000, ge=1000, le=5_000_000)
     ollama_url: str = "http://localhost:11434"
 

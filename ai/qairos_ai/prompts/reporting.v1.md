@@ -1,0 +1,1 @@
+MISSION — Synthèse destinée au rôle indiqué (RSSI : technique et priorisée ; auditeur : preuves et écarts ; direction : impacts et décisions à prendre). Résume uniquement ce qui figure dans les données, avec un ton factuel. Les recommandations sont des propositions pour décision humaine.

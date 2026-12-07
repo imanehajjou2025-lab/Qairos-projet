@@ -81,6 +81,8 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 
 **Écarts et limites Phase 3 (à valider)** : pas de numpy (Monte Carlo en `random.Random` à graine) ; valeur d'enum `regulatory` (limite 20 caractères) ; chargement des référentiels et catalogues par CLI uniquement ; importeurs testés sur échantillons, pas encore sur de vrais rapports MAROCOMMERCE ; référentiel NIST CSF `source_verified=false` ; signature ML-DSA : liboqs si disponible, sinon repli `dilithium-py` (extra `pqc-fallback`) ; **non réalisés (phases complémentaires)** : proposition de criticité, détection de changements, instantanés avant/après, export PDF (WeasyPrint). **Phase 3 bis** : importeurs ZAP / Gitleaks / Checkov / OpenSCAP ajoutés (échantillons seulement, à valider sur vrais rapports : `docs/LAB_MAROCOMMERCE_VALIDATION.md`) ; registre et Monte Carlo vérifiés (`docs/VERIFICATION_PQC_MONTECARLO.md`) — registre **pas prêt pour la production** (liboqs non testé, ancrage externe et protection de la clé à faire) ; build Docker et migrations vérifiés.
 | 4 IA | passerelle, contexte, validateur déterministe de plans, brouillons tracés, mock `ai/mock/` (détail : `docs/PHASE4_AI_INTEGRATION.md`) | `COMPLETED_PENDING_VALIDATION` (aucun test avec un vrai modèle) |
+| 4A Moteur IA réel | service `ai/qairos_ai/` (Ollama + Mock, prompts versionnés, JSON contraint, quotas Valkey partagés, flux SSE, annulation, délais, garde-fous), passerelle Core adaptée, testé avec Qwen2.5-7B (détail : `docs/PHASE4A_BILAN.md`) | `COMPLETED_PENDING_VALIDATION` |
+| 4B–4F RAG, assistants, conversation, évaluation | voir `docs/PHASE4_REAL_AI_ARCHITECTURE.md` | `NOT_STARTED` (4B attend la validation du bilan 4A) |
 | 5 Stabilisation | | `NOT_STARTED` |
 | 6–8 Frontend, validation globale | | `NOT_STARTED` |
 
@@ -89,12 +91,14 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 ## 9. Points ouverts
 
 - Validation de D1–D9 et de l'option calendrier A (10 jours, frontend réduit) ou B (≈ 14 jours).
-- Réception du prototype IA et de MAROCOMMERCE (dates inconnues) ; vrais rapports Lynis / OpenSCAP à obtenir.
+- Prototype IA de la camarade : **optionnel** (fournisseur éventuel, jamais bloquant) ; MAROCOMMERCE (date inconnue) ; vrais rapports Lynis / OpenSCAP à obtenir.
 - Dépôt distant GitHub à créer ; fusion des branches empilées dans `main`.
 - Textes officiels des lois 05-20 / 09-08 / décret 2-08-518 à confronter avant `source_verified=true`.
 - NIST IR 8547 : statut de publication à vérifier.
 
 ## 10. Problèmes rencontrés et solutions (mémoire technique)
+
+- IA réelle (4A) : le CPU de la machine donne 3,5–5,5 min par analyse Qwen2.5-7B (RAM disponible ~1–1,6 Go) ; délais Core 600 s / service 540 s ; premier jeton 420 s. Ollama n'applique pas `required` aux objets `$ref` : déplier le schéma ; ne jamais retirer une propriété nommée `title` en nettoyant un schéma. Quotas : Valkey (Lua atomique), jamais en mémoire en prod. Inventaire des sources : `source_verified` ≠ `rights_verified` ≠ `ingestion_approved`.
 
 - Windows : écrire les fichiers avec les outils Write/Edit ; les scripts shell du lab doivent rester en LF (Dockerfile du lab force `sed 's/\r$//'`). Éviter les séquences d'échappement dans les heredocs.
 - Port 5432 occupé par un PostgreSQL local → Postgres Docker sur 5433.

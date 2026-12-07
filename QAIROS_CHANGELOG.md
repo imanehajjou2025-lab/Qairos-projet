@@ -5,6 +5,16 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-07 — Phase 4A : moteur IA réel
+
+- **Objectif** : service IA autonome connecté à un vrai LLM local, interchangeable, avec quotas partagés, flux, annulation, délais et garde-fous, intégré aux contrôles du Core.
+- **Modifications** : nouveau service `ai/qairos_ai/` ; passerelle Core (`user_id`, 429/502 distincts, délai 600 s) ; contrat v1.1 ; inventaire `knowledge_sources/` (3 statuts séparés, hors Git/Docker).
+- **Tests** : service 73 réussis / 9 ignorés (vrai modèle) ; Core 405 réussis / 2 ignorés, 0 échec ; vrai modèle 9/9 (service) et 2/2 (Core) après correction de 2 échecs initiaux ; ruff propre.
+- **Résultats** : analyse réelle Qwen2.5-7B en 3,5–5,5 min sur la machine ; bug de schéma (`title`) trouvé et corrigé grâce au vrai modèle ; détail et limites : `docs/PHASE4A_BILAN.md`.
+- **Validation** : `COMPLETED_PENDING_VALIDATION` ; 4B non commencée.
+
+---
+
 ## 2026-12-07 — Phase 2 : fondations
 
 - **Objectif** : RBAC flexible, sessions, M1 complet, noyau transverse (événements, preuves, imports, référentiels), sans casser l'existant.

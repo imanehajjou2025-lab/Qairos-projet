@@ -24,3 +24,9 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Base de connaissances : documents sources privés (normes ISO protégées, etc.)
+knowledge_sources/**
+!knowledge_sources/README.md
+!knowledge_sources/INVENTORY.csv
+!knowledge_sources/*/.gitkeep

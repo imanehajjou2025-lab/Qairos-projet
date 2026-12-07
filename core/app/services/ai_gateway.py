@@ -10,6 +10,7 @@ import httpx
 
 from app.config import get_settings
 
+_OUTPUT_ERRORS = {"invalid_output", "output_truncated", "context_overflow"}
 _transport: httpx.BaseTransport | None = None  # injectable (tests, mock en processus)
 
 
@@ -62,7 +63,12 @@ def call(path: str, payload: dict[str, Any]) -> dict[str, Any]:
             code, message = str(err.get("code", "internal_error")), str(err.get("message", ""))
         except (ValueError, AttributeError):
             code, message = "internal_error", ""
-        if code in ("model_unavailable", "timeout") or response.status_code in (502, 503, 504):
+        # Sortie inexploitable (tronquée, invalide, fenêtre saturée) : erreur de protocole.
+        # Service surchargé (`busy`) ou injoignable : « indisponible ».
+        if code not in _OUTPUT_ERRORS and (
+            code in ("model_unavailable", "timeout", "busy", "quota_unavailable")
+            or response.status_code in (502, 503, 504)
+        ):
             raise AiUnavailableError(code, message or "Le modèle local n'est pas joignable.")
         raise AiProtocolError(
             code, message or f"Erreur du service IA (HTTP {response.status_code})"

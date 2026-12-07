@@ -1,7 +1,7 @@
 # Contrat du service IA (prototype → QAIROS)
 
-Version 0.1 (proposition, à valider) · destinataire : la personne qui développe le prototype IA.
-Le prototype est **autonome** : il expose une API HTTP ; QAIROS Core l'appelle. Le prototype ne se connecte jamais à la base de QAIROS.
+Version 1.1 (4A) · implémentée par `ai/qairos_ai/` (service réel) ; le prototype tiers éventuel devient un fournisseur optionnel.
+Le service est **autonome** : il expose une API HTTP ; QAIROS Core l'appelle. Il ne se connecte jamais à la base de QAIROS. Les ajouts v1.1 sont **rétrocompatibles** (voir § 8).
 
 ## 1. Principes
 
@@ -111,3 +111,35 @@ Codes : `model_unavailable`, `invalid_context`, `timeout`, `unsupported_task`, `
 ## 7. Livraison attendue (cahier § 6.1)
 
 Code source complet · dépendances **avec versions** et licences · fichier de configuration d'exemple sans secret · instructions d'installation et de lancement · cette API implémentée (ou écarts documentés) · quelques **cas de test** (entrée → sortie attendue) · documentation des fonctionnalités et des limites · archive ZIP.
+
+## 8. Contrat v1.1 (sous-phase 4A) — ajouts
+
+**Entrée** : `user_id` (obligatoire) s'ajoute à `organization_id` : les quotas sont comptés par organisation **et** par utilisateur.
+
+**Sortie** : champ additionnel `meta` (`assistant`, `prompt` + `prompt_sha256`, `provider`, `attempts[]` avec durées de chargement / préremplissage / génération, `usage` en jetons, `context_trimmed`, `injection_signals`, `latency_ms`). Le Core l'ignore pour ses décisions.
+
+**Streaming** : `POST /v1/{analyze|chat|summary|migration-plan}/stream` → `text/event-stream`.
+Événements : `start` · `delta` (`text`, `attempt`) · `retry` (sortie invalide, relance) · `result` (réponse **validée**, identique au corps de l'endpoint non-flux) · `error` (`code`, `message`, `status`).
+Seul `result` fait foi : les `delta` sont une prévisualisation du JSON brut et ceux d'un essai précédant un `retry` doivent être ignorés. Une sortie tronquée ou invalide ne produit **jamais** de `result`.
+Fermer la connexion = annuler : la génération est interrompue, le créneau libéré, les jetons consommés comptés.
+
+**Autres points d'accès** : `GET /v1/stats` (compteurs du processus), `GET /v1/quota/{org}/{user}` (consommation courante). `GET /health` ajoute `provider`, `model_available`, `quota_backend`, `quota_reachable`, `prompts`.
+
+**Codes d'erreur ajoutés** (corps `{"error": {"code", "message"}}`) :
+
+| HTTP | code | Signification | Réaction du Core |
+|---|---|---|---|
+| 400 | `invalid_context` | contexte mal formé (`user_id` absent…) | erreur claire |
+| 401 | `unauthorized` | jeton de service invalide | erreur claire |
+| 413 | `context_too_large` | contexte ou question hors plafond | erreur claire |
+| 429 | `quota_exceeded` (+ `Retry-After`) | quota requêtes/h ou jetons/jour (utilisateur ou organisation) | 429 à l'utilisateur |
+| 499 | `cancelled` | client parti | — |
+| 502 | `output_truncated` | limite de jetons atteinte : sortie rejetée | 502 |
+| 502 | `invalid_output` | JSON/schéma invalide après les essais bornés | 502 |
+| 502 | `context_overflow` | fenêtre du modèle saturée : sortie non fiable | 502 |
+| 503 | `busy` (+ `Retry-After`) | moteur occupé, file d'attente dépassée | 503 |
+| 503 | `quota_unavailable` | compteur partagé (Valkey) indisponible : **échec fermé** | 503 |
+| 503 | `model_unavailable` | Ollama injoignable ou modèle absent | 503 |
+| 504 | `timeout` | délai global ou d'inactivité dépassé | 503 |
+
+Le service ne modifie jamais les références (`refs`, `citations`) : leur vérification reste au Core.
