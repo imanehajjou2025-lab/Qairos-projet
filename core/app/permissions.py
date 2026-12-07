@@ -29,6 +29,7 @@ _CATALOG = [
     Permission("auditlog.read", "Consulter le journal d'audit"),
     Permission("access.read", "Consulter l'analyse et les revues d'accès"),
     Permission("access.review", "Mener les revues d'accès et traiter les anomalies d'accès"),
+    Permission("audit.write", "Conduire les audits : missions, tests, constats"),
     Permission("risk.write", "Créer et modifier les risques"),
     Permission("compliance.write", "Gérer contrôles, correspondances et évaluations"),
     Permission("quantum.manage", "Modifier les hypothèses quantiques (CDF, seuil, graine)"),
@@ -109,6 +110,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
     Role.AUDITOR: frozenset(
         {
             "auditlog.read",
+            "audit.write",
             "access.read",
             "evidence.read",
             "evidence.write",

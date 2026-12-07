@@ -15,6 +15,7 @@ from app.api import (
     graph,
     health,
     imports,
+    ledger,
     links,
     observations,
     organizations,
@@ -41,6 +42,7 @@ api_router.include_router(quantum.router)
 api_router.include_router(risks.router)
 api_router.include_router(compliance.router)
 api_router.include_router(evidence.router)
+api_router.include_router(ledger.router)
 api_router.include_router(imports.router)
 api_router.include_router(reference.router)
 api_router.include_router(roles.router)

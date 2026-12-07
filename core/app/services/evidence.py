@@ -127,6 +127,9 @@ def create_evidence(
     )
     db.add(evidence)
     db.flush()
+    from app.services import ledger  # import tardif : le registre dépend des preuves
+
+    ledger.add_entry(db, evidence)
     return evidence
 
 

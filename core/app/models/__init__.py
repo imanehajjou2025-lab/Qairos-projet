@@ -24,6 +24,19 @@ from app.models.collect import (
     Severity,
     Verification,
 )
+from app.models.control import (  # noqa: E402
+    AuditFinding,
+    AuditMission,
+    AuditTest,
+    LedgerBlock,
+    LedgerEntry,
+    LedgerKey,
+    MissionStatus,
+    Remediation,
+    RemediationEvent,
+    RemediationStatus,
+    TestResult,
+)
 from app.models.crypto import CryptoAsset, Task, TaskStatus
 from app.models.kernel import (
     DomainEvent,
@@ -82,6 +95,17 @@ from app.models.threat import (  # noqa: E402
 )
 
 __all__ = [
+    "AuditFinding",
+    "AuditMission",
+    "AuditTest",
+    "LedgerBlock",
+    "LedgerEntry",
+    "LedgerKey",
+    "MissionStatus",
+    "Remediation",
+    "RemediationEvent",
+    "RemediationStatus",
+    "TestResult",
     "AssessmentStatus",
     "Control",
     "ControlAssessment",
