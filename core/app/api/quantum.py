@@ -46,10 +46,31 @@ class ParametersIn(BaseModel):
     justification: str = Field(min_length=5, max_length=1000)
 
 
+class RangeIn(BaseModel):
+    min: float = Field(ge=0, le=60)
+    max: float = Field(gt=0, le=60)
+
+
+class CapacityIn(BaseModel):
+    min: float = Field(gt=0, le=1)
+    mode: float = Field(gt=0, le=1)
+    max: float = Field(gt=0, le=1)
+
+
+class UncertaintyIn(BaseModel):
+    """Incertitudes d'expert (lois triangulaires). Le mode de Y est `years`, celui de X est la
+    durée de confidentialité propagée ; la capacité est la part de ressources disponibles."""
+
+    y: RangeIn | None = None
+    x: RangeIn | None = None
+    capacity: CapacityIn | None = None
+
+
 class EstimateIn(BaseModel):
     years: float = Field(gt=0, le=30)
     blocking_dependencies: list[str] = Field(default_factory=list, max_length=50)
     note: str | None = Field(default=None, max_length=1000)
+    uncertainty: UncertaintyIn | None = None
 
 
 class EstimateOut(EstimateIn):
@@ -119,6 +140,12 @@ def put_estimate(
         body.blocking_dependencies,
         body.note,
     )
+    spec = body.uncertainty.model_dump(exclude_none=True) if body.uncertainty else None
+    try:  # valide les lois (min ≤ mode ≤ max) avant d'enregistrer
+        svc.build_uncertainty(spec, x=0, y=body.years)
+    except ParameterError as exc:
+        raise unprocessable(str(exc)) from exc
+    est.uncertainty = spec or None
     est.set_by = user.id
     audit.record(
         db, org_id=user.org_id, user_id=user.id, action="quantum.estimate_set",
@@ -195,3 +222,35 @@ def clock(asset_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> dict[str, A
 
         raise not_found()
     return _out(db, [row])[0]
+
+
+# --- Scénarios « et si » (aucune écriture) ---------------------------------------------------
+
+
+class ScenarioIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    y_factor: float = Field(default=1.0, gt=0, le=5)  # ex. 0,6 = migration hybride plus rapide
+    start_delay_years: float = Field(default=0.0, ge=0, le=30)  # début de migration différé
+    capacity: CapacityIn | None = None  # ressources disponibles dans ce scénario
+    y: RangeIn | None = None  # incertitude sur Y propre au scénario
+
+
+class WhatIfIn(BaseModel):
+    asset_ids: list[uuid.UUID] | None = Field(default=None, max_length=200)
+    scenarios: list[ScenarioIn] = Field(min_length=1, max_length=8)
+
+
+@router.post("/what-if")
+def what_if(body: WhatIfIn, db: DbSession, user: CartoWriter) -> dict[str, Any]:
+    """Compare des scénarios de transition (durée, ressources, report du début) sur les actifs
+    vulnérables. Calcul analytique si tout est déterministe, Monte Carlo sinon ; rien n'est
+    enregistré."""
+    try:
+        return svc.what_if(
+            db,
+            user.org_id,
+            body.asset_ids,
+            [s.model_dump(exclude_none=True) for s in body.scenarios],
+        )
+    except ParameterError as exc:
+        raise unprocessable(str(exc)) from exc

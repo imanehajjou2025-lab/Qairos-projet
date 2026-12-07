@@ -5,13 +5,14 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from app.deps import DbSession, client_ip, get_in_org, require_permission
 from app.errors import not_found
 from app.models import LedgerBlock, LedgerEntry, LedgerKey, User
 from app.services import audit, events, ledger
+from app.services import ledger_keys as keys_svc
 from app.services import ledger_signer as signer
 
 router = APIRouter(prefix="/ledger", tags=["registre de preuves"])
@@ -72,9 +73,24 @@ def verify(
     return ledger.verify(db, user.org_id, expected_head)
 
 
+def _key_view(k: LedgerKey) -> dict[str, Any]:
+    return {
+        "key_id": k.key_id,
+        "algorithm": k.algorithm,
+        "backend": k.backend,
+        "status": k.status,
+        "public_key": k.public_key.hex(),
+        "created_at": k.created_at,
+        "retired_at": k.retired_at,
+        "revoked_at": k.revoked_at,
+        "compromised_since": k.compromised_since,
+        "revocation_reason": k.revocation_reason,
+    }
+
+
 @router.get("/public-key")
 def public_key(db: DbSession, user: User = Verifier) -> dict[str, Any]:
-    key = db.scalar(
+    key = keys_svc.active_key(db, user.org_id) or db.scalar(
         select(LedgerKey)
         .where(LedgerKey.org_id == user.org_id)
         .order_by(LedgerKey.created_at.desc())
@@ -82,12 +98,52 @@ def public_key(db: DbSession, user: User = Verifier) -> dict[str, Any]:
     if key is None:
         raise not_found()
     return {
-        "key_id": key.key_id,
-        "algorithm": key.algorithm,
-        "backend": key.backend,
-        "public_key": key.public_key.hex(),
+        **_key_view(key),
         "signer_backend_now": signer.backend_name(),
+        "production_ready": signer.production_ready(),
     }
+
+
+@router.get("/keys")
+def list_keys(db: DbSession, user: User = Verifier) -> list[dict[str, Any]]:
+    rows = db.scalars(
+        select(LedgerKey).where(LedgerKey.org_id == user.org_id).order_by(LedgerKey.created_at)
+    )
+    return [_key_view(k) for k in rows]
+
+
+class RevokeIn(BaseModel):
+    reason: str = Field(min_length=5, max_length=500)
+    compromised_since: datetime | None = None
+
+
+@router.post("/keys/rotate", status_code=201)
+def rotate_key(request: Request, db: DbSession, user: User = Sealer) -> dict[str, Any]:
+    """Retire la clé active (ses anciens blocs restent valides) et en crée une nouvelle."""
+    key = keys_svc.rotate(db, user.org_id)
+    audit.record(
+        db, org_id=user.org_id, user_id=user.id, action="ledger.key.rotate",
+        entity_type="ledger_key", entity_id=key.id, payload={"key_id": key.key_id},
+        ip=client_ip(request),
+    )  # fmt: skip
+    db.commit()
+    return _key_view(key)
+
+
+@router.post("/keys/{key_id}/revoke")
+def revoke_key(
+    key_id: str, body: RevokeIn, request: Request, db: DbSession, user: User = Sealer
+) -> dict[str, Any]:
+    """Déclare une clé compromise : les blocs signés à partir de `compromised_since` deviennent
+    invalides. Si c'était la clé active, une nouvelle clé est créée aussitôt."""
+    key = keys_svc.revoke(db, user.org_id, key_id, user.id, body.reason, body.compromised_since)
+    audit.record(
+        db, org_id=user.org_id, user_id=user.id, action="ledger.key.revoke",
+        entity_type="ledger_key", entity_id=key.id,
+        payload={"key_id": key.key_id, "reason": body.reason}, ip=client_ip(request),
+    )  # fmt: skip
+    db.commit()
+    return _key_view(key)
 
 
 @router.get("/entries/{entry_id}/proof")

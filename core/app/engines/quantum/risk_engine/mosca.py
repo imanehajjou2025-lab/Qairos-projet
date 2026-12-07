@@ -38,14 +38,18 @@ def validate_cdf(cdf: dict[float, float]) -> list[tuple[float, float]]:
     return points
 
 
-def sample_z(rng: random.Random, points: list[tuple[float, float]]) -> float:
-    """Transformée inverse sur une CDF linéaire par morceaux, de (0, 0) à (TAIL_HORIZON, 1)."""
-    u = rng.random()
+def inverse_cdf(points: list[tuple[float, float]], u: float) -> float:
+    """Quantile exact de Z : inverse de la CDF linéaire par morceaux, de (0, 0) à l'horizon."""
     knots = [(0.0, 0.0), *points, (max(TAIL_HORIZON, points[-1][0] + 1), 1.0)]
     probs = [p for _, p in knots]
     i = min(max(bisect.bisect_left(probs, u), 1), len(knots) - 1)
     (t0, p0), (t1, p1) = knots[i - 1], knots[i]
     return t0 + (u - p0) / (p1 - p0) * (t1 - t0)
+
+
+def sample_z(rng: random.Random, points: list[tuple[float, float]]) -> float:
+    """Transformée inverse : un tirage de Z."""
+    return inverse_cdf(points, rng.random())
 
 
 def cdf_at(points: list[tuple[float, float]], t: float) -> float:

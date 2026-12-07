@@ -1,6 +1,5 @@
 """Registre de preuves : entrées, scellement en blocs chaînés signés (ML-DSA-65), vérification."""
 
-import hashlib
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -12,6 +11,7 @@ from app.engines.ledger import block_hash, inclusion_proof, merkle_root, verify_
 from app.errors import conflict
 from app.models import Evidence, LedgerBlock, LedgerEntry, LedgerKey
 from app.services import evidence as evidence_svc
+from app.services import ledger_keys as keys_svc
 from app.services import ledger_signer as signer
 
 GENESIS = "0" * 64
@@ -28,32 +28,6 @@ def add_entry(db: Session, evidence: Evidence) -> LedgerEntry:
     )
     db.add(entry)
     return entry
-
-
-def _active_key(db: Session, org_id: uuid.UUID) -> LedgerKey:
-    key = db.scalar(
-        select(LedgerKey).where(LedgerKey.org_id == org_id).order_by(LedgerKey.created_at.desc())
-    )
-    if key is not None:
-        if signer.key_path(org_id).exists():
-            return key
-        # Ne jamais régénérer en silence : une clé perdue doit être traitée par un humain
-        # (restauration de la sauvegarde ou rotation explicite), sinon on masquerait un incident.
-        raise conflict(
-            "Clé privée de signature introuvable : restaurez-la depuis la sauvegarde "
-            "avant de sceller (aucune régénération automatique)."
-        )
-    public = signer.create_keypair(org_id)
-    key = LedgerKey(
-        org_id=org_id,
-        key_id=hashlib.sha256(public).hexdigest(),
-        algorithm=signer.ALGORITHM,
-        public_key=public,
-        backend=signer.backend_name(),
-    )
-    db.add(key)
-    db.flush()
-    return key
 
 
 def pending_entries(db: Session, org_id: uuid.UUID) -> list[LedgerEntry]:
@@ -75,7 +49,7 @@ def seal(db: Session, org_id: uuid.UUID, user_id: uuid.UUID) -> LedgerBlock:
     )
     index = 0 if last is None else last.index + 1
     prev = GENESIS if last is None else last.block_hash
-    key = _active_key(db, org_id)
+    key = keys_svc.signing_key(db, org_id)
     created = datetime.now(UTC)
     root = merkle_root([e.evidence_sha256 for e in entries])
     digest = block_hash(index, prev, root, created.isoformat(), str(org_id))
@@ -85,7 +59,7 @@ def seal(db: Session, org_id: uuid.UUID, user_id: uuid.UUID) -> LedgerBlock:
         prev_hash=prev,
         merkle_root=root,
         block_hash=digest,
-        signature=signer.sign(signer.load_secret(org_id), bytes.fromhex(digest)),
+        signature=signer.sign(signer.load_seed(org_id, key.key_id), bytes.fromhex(digest)),
         key_id=key.key_id,
         algorithm=signer.ALGORITHM,
         entries_count=len(entries),
@@ -119,6 +93,18 @@ def _fail(
     }
 
 
+def _key_problem(key: LedgerKey, block: LedgerBlock) -> str | None:
+    if block.created_at < key.created_at:
+        return "bloc antérieur à la création de sa clé de signature"
+    if key.status == "retired" and key.retired_at and block.created_at > key.retired_at:
+        return "bloc signé avec une clé déjà retirée"
+    if key.status == "revoked":
+        since = key.compromised_since or key.revoked_at
+        if since and block.created_at >= since:
+            return "bloc signé avec une clé après sa compromission déclarée"
+    return None
+
+
 def verify(db: Session, org_id: uuid.UUID, expected_head: str | None = None) -> dict[str, Any]:
     """Recalcule tout : fichiers, racines, chaînage, empreintes, signatures. S'arrête au premier
     élément invalide et le localise."""
@@ -129,6 +115,8 @@ def verify(db: Session, org_id: uuid.UUID, expected_head: str | None = None) -> 
         )
     )
     checked_entries = 0
+    warnings: list[str] = []
+    warned: set[str] = set()
     prev = GENESIS
     for expected_index, block in enumerate(blocks):
         checked_blocks = expected_index
@@ -196,6 +184,16 @@ def verify(db: Session, org_id: uuid.UUID, expected_head: str | None = None) -> 
         if expected != block.block_hash:
             return _fail(block, checked_blocks, checked_entries, "empreinte du bloc incorrecte")
         key = keys.get(block.key_id)
+        if key is not None:
+            problem = _key_problem(key, block)
+            if problem:
+                return _fail(block, checked_blocks, checked_entries, problem)
+            if key.status == "revoked" and key.key_id not in warned:
+                warned.add(key.key_id)
+                warnings.append(
+                    f"clé {key.key_id[:12]} révoquée : blocs antérieurs au "
+                    f"{key.compromised_since:%Y-%m-%d %H:%M} conservés mais à réattester"
+                )
         if key is None or not signer.verify(
             key.public_key, bytes.fromhex(block.block_hash), block.signature
         ):
@@ -219,6 +217,7 @@ def verify(db: Session, org_id: uuid.UUID, expected_head: str | None = None) -> 
     pending = len(pending_entries(db, org_id))
     return {
         "head_hash": head,
+        "warnings": warnings,
         "ok": True,
         "blocks_checked": len(blocks),
         "entries_checked": checked_entries,

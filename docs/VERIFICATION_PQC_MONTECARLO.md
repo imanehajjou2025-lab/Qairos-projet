@@ -38,3 +38,19 @@
 - Constat honnête : X et Y étant déterministes, P(exposé) est calculable **sans simulation**
   (`cdf_at`). Le Monte Carlo n'apporte de valeur que si X ou Y deviennent des variables aléatoires
   (incertitude d'estimation) ; à décider avant la Phase 5.
+
+## 3. Monte Carlo sous incertitude réelle (Phase 3 ter)
+Décision de validation : le Monte Carlo ne simule que de **vraies incertitudes** ; sinon calcul exact.
+- `risk_engine/uncertainty.py` : marge M = Z − X − Y/capacité ; P(exposé à d) = P(M < d) ; d* = quantile de M au seuil.
+- **Déterministe** (X, Y, capacité fixes) → solution **analytique exacte** (`method: "analytic"`, aucun tirage).
+- **Incertain** → simulation reproductible (`method: "monte_carlo"`), graine propre à l'actif, intervalle
+  de confiance à 95 % et marges P10 / P50 / P90 exposés (`details` de l'évaluation).
+- Incertitudes saisies par un humain sur l'estimation de migration (`PUT /quantum/migration-estimates/{asset}`,
+  champ `uncertainty`, lois triangulaires min/mode/max) : délai de migration **Y**, durée d'exposition **X**,
+  **capacité** de ressources disponibles (part dans ]0, 1]).
+- Scénarios de transition : `POST /quantum/what-if` compare plusieurs scénarios (facteur sur Y — p. ex. migration
+  hybride plus rapide —, capacité, début différé) sans rien enregistrer.
+- Tests : `test_p3g_uncertainty.py` (exactitude, convergence vers l'exact quand l'incertitude s'annule,
+  reproductibilité, monotonie en capacité / durée, validations, cloisonnement, rôles).
+- Limites : lois triangulaires = estimations d'experts, pas des mesures ; pas d'incertitude sur la CDF de Z
+  elle-même ni de corrélation entre actifs (même capacité d'équipe partagée) ; à raffiner après retours terrain.
