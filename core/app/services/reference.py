@@ -34,7 +34,7 @@ def record_import(
         kind=kind,
         source=source,
         source_url=source_url,
-        version=version,
+        version=version or "non précisée",
         published_on=published_on,
         fetched_at=datetime.now(UTC),
         sha256=sha,

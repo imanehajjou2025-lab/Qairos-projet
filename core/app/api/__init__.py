@@ -10,6 +10,7 @@ from app.api import (
     events,
     evidence,
     exposure,
+    findings,
     graph,
     health,
     imports,
@@ -32,6 +33,7 @@ api_router.include_router(users.router)
 api_router.include_router(audit_log.router)
 api_router.include_router(events.router)
 api_router.include_router(exposure.router)
+api_router.include_router(findings.router)
 api_router.include_router(evidence.router)
 api_router.include_router(imports.router)
 api_router.include_router(reference.router)
