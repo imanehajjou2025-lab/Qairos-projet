@@ -2,9 +2,9 @@ import uuid
 
 from fastapi import APIRouter, Depends, Request
 
-from app.deps import CurrentOrg, DbSession, client_ip, require_roles
+from app.deps import CurrentOrg, DbSession, client_ip, require_permission
 from app.errors import not_found
-from app.models import Organization, Role, User
+from app.models import Organization, User
 from app.schemas.org import OrganizationOut, OrganizationUpdate
 from app.services import audit
 
@@ -36,15 +36,25 @@ def update_organization(
     body: OrganizationUpdate,
     request: Request,
     db: DbSession,
-    user: User = Depends(require_roles(Role.ADMIN)),
+    user: User = Depends(require_permission("organization.manage")),
 ) -> Organization:
     if organization_id != user.org_id:
         raise not_found()
     org = db.get(Organization, user.org_id)
     if org is None:
         raise not_found()
-    before = org.name
-    org.name = body.name
+    changes: dict[str, dict[str, object]] = {}
+    for field, value in body.model_dump(exclude_unset=True).items():
+        if field == "name" and value is None:
+            continue
+        old = getattr(org, field)
+        old = old.value if hasattr(old, "value") else old
+        new = value.value if hasattr(value, "value") else value
+        if old != new:
+            changes[field] = {"before": old, "after": new}
+            setattr(org, field, value)
+    if not changes:
+        return org
     audit.record(
         db,
         org_id=org.id,
@@ -52,7 +62,7 @@ def update_organization(
         action="organization.update",
         entity_type="organization",
         entity_id=org.id,
-        payload={"name": {"before": before, "after": body.name}},
+        payload=changes,
         ip=client_ip(request),
     )
     db.commit()

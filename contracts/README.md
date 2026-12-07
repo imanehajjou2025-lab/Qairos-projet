@@ -4,7 +4,7 @@ Toute modification de ce dossier passe par une **pull request relue par les deux
 
 | Fichier | Contenu | Statut |
 |---|---|---|
-| `observation.schema.json` | Lot d'observations envoyé à `POST /api/v1/observations` | v1.0 — proposition M1 (P4), à relire par M2 |
+| `observation.schema.json` | Lot d'observations envoyé à `POST /api/v1/observations` | v1.1 — types `configuration`, `software`, `secret` ajoutés (rétrocompatible) |
 | `examples/observations.openvas.json` | Exemple valide (OpenVAS + Amass) | v1.0 |
 | `ai_answer.schema.json` | Réponse de l'assistant `{answer, citations[], missing_info[], confidence}` | à écrire (P13) |
 | `openapi-core.yaml` | OpenAPI de qairos-core (exporté de FastAPI) | à générer (P13) |
@@ -22,4 +22,5 @@ Toute modification de ce dossier passe par une **pull request relue par les deux
 - Le **rattachement** aux actifs est fait par qairos-core : correspondance exacte IP / hostname /
   FQDN → `confirmed` ; même /24 ou sous-domaine → `uncertain` (file de l'analyste).
 - Le contenu de `normalized`, `title`, `raw_ref` est traité comme **donnée non fiable**.
-- qairos-ai s'authentifie avec un compte de service de rôle `analyst` (jeton JWT de core).
+- qairos-ai s'authentifie avec un compte de service de rôle `ai_service` (jeton à durée limitée émis par
+  `POST /users/{id}/service-token`, révocable) ; ce rôle ne peut ni approuver, ni valider, ni clôturer.

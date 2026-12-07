@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     ollama_url: str = "http://localhost:11434"
 
     evidence_dir: Path = Path("./data/evidence")
+    max_upload_mb: int = Field(default=50, ge=1, le=500)
+    max_package_mb: int = Field(default=200, ge=1, le=2000)
     ledger_key_path: Path = Path("./data/ledger/ml-dsa-65.key")
 
     cors_origins: list[str] = ["http://localhost:5173"]

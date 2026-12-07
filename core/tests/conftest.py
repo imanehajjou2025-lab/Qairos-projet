@@ -122,6 +122,8 @@ def _make_org(db: Session, slug: str) -> OrgFixture:
     db.flush()
     users = {}
     for role in Role:
+        if role == Role.AI_SERVICE:
+            continue
         user = User(
             org_id=org.id,
             email=f"{role.value}@{slug}.ma",
@@ -160,3 +162,12 @@ def login(client: TestClient) -> Callable[[User], dict[str, str]]:
 
 def random_id() -> str:
     return str(uuid.uuid4())
+
+
+@pytest.fixture(autouse=True)
+def _evidence_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Les preuves des tests vont dans un dossier temporaire, jamais dans ./data."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "evidence_dir", tmp_path / "evidence")
+    return tmp_path / "evidence"

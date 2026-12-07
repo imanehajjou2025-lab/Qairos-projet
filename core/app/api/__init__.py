@@ -1,16 +1,22 @@
 from fastapi import APIRouter
 
 from app.api import (
+    access,
     assets,
     audit_log,
     auth,
     business_services,
     crypto,
+    events,
+    evidence,
     graph,
     health,
+    imports,
     links,
     observations,
     organizations,
+    reference,
+    roles,
     scopes,
     tasks,
     users,
@@ -23,6 +29,15 @@ api_router.include_router(auth.router)
 api_router.include_router(organizations.router)
 api_router.include_router(users.router)
 api_router.include_router(audit_log.router)
+api_router.include_router(events.router)
+api_router.include_router(evidence.router)
+api_router.include_router(imports.router)
+api_router.include_router(reference.router)
+api_router.include_router(roles.router)
+api_router.include_router(roles.permissions_router)
+api_router.include_router(roles.sod_router)
+api_router.include_router(access.analysis_router)
+api_router.include_router(access.reviews_router)
 api_router.include_router(assets.router)
 api_router.include_router(business_services.router)
 api_router.include_router(zones.router)

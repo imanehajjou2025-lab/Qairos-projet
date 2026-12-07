@@ -27,6 +27,10 @@ class ObservationType(enum.StrEnum):
     EXPOSURE = "exposure"
     CRYPTO = "crypto"
     ALERT = "alert"
+    # Contrat v1.1 (ajout seul) : configuration vérifiée, logiciel détecté, secret exposé.
+    CONFIGURATION = "configuration"
+    SOFTWARE = "software"
+    SECRET = "secret"  # noqa: S105 - nom de type, pas une valeur secrète
 
 
 class Severity(enum.StrEnum):
