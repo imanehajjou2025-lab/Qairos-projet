@@ -3,8 +3,10 @@
 import enum
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import DateTime, Enum, ForeignKey, MetaData, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
 
 from app.config import get_settings
@@ -43,6 +45,18 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class AuditedMixin:
+    """Auteur et métadonnées libres (l'attribut `meta` = colonne `metadata`)."""
+
+    @declared_attr
+    def created_by(cls) -> Mapped[uuid.UUID | None]:  # noqa: N805
+        return mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    @declared_attr
+    def meta(cls) -> Mapped[dict[str, Any]]:  # noqa: N805
+        return mapped_column("metadata", JSONB, default=dict, server_default="{}")
 
 
 class OrgScopedMixin:

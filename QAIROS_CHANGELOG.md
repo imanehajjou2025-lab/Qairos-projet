@@ -5,6 +5,17 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-07 — Phase 2 : fondations
+
+- **Objectif** : RBAC flexible, sessions, M1 complet, noyau transverse (événements, preuves, imports, référentiels), sans casser l'existant.
+- **Modifications** : permissions en catalogue (code) + matrice rôle→permissions en base (rôles personnalisables, rôles additionnels, effet immédiat) ; sessions (`jti`) révocables, déconnexion, jetons de service à durée limitée (rôle `ai_service`, jamais de permission « humain seulement ») ; règles de séparation des tâches (statiques ; par objet, appliquées en 3E) ; analyse des accès (suggestions, jamais d'action automatique) et revues d'accès (instantané, décision, application vérifiée, pas d'auto-revue) ; profil d'organisation ; événements (outbox) ; preuves adressées par SHA-256 + liens ; import de paquets ZIP sûrs (empreintes, périmètre, résultat par fichier) ; traçabilité des référentiels globaux ; `engines/` (règle `overdue` unique, squelettes risk/temporal) ; contrat d'observation v1.1 (types `configuration`, `software`, `secret`, rétrocompatible).
+- **Écarts assumés** : pas de table `permissions` (catalogue dans le code) ; pas de statut `invited` ; tables de référence globales sans `org_id` (D2) ; `ledger_entry_id` des preuves ajouté en 3E.
+- **Migration** : `p2a1` (13 tables, colonnes org/user, CHECK élargis, amorçage des organisations existantes) ; aller-retour vérifié ; `alembic check` sans écart.
+- **Tests** : 175 existants inchangés + tests Phase 2 (RBAC, accès, preuves, imports, structure/cloisonnement, moteurs, contrat, événements) ; ruff propre.
+- **Validation** : `COMPLETED_PENDING_VALIDATION` ; l'utilisatrice a demandé d'enchaîner la Phase 3 puis de valider les Phases 2 et 3 ensemble.
+
+---
+
 ## 2026-12-07 — Phase 1 : analyse et architecture
 
 - **Objectif** : analyser l'existant et le cahier des charges v1.0, intégrer les évolutions (intelligence par module, Q-THREAT, Q-CONTROL, MAROCOMMERCE, ISO 27005, règles de mémoire et de validation), figer l'architecture cible avant toute implémentation.

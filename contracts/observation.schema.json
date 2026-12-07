@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qairos.local/contracts/observation.schema.json",
   "title": "Lot d'observations envoyé à qairos-core (POST /api/v1/observations)",
-  "description": "Contrat partagé qairos-ai → qairos-core. Version 1.0 (proposition membre 1, à relire par le membre 2). Toute modification passe par une PR relue par les deux membres.",
+  "description": "Contrat partagé qairos-ai → qairos-core. Version 1.1 (ajout des types configuration, software, secret ; rétrocompatible avec la 1.0). Toute modification passe par une PR relue par les deux membres.",
   "type": "object",
   "additionalProperties": false,
   "required": ["scope_id", "observations"],
@@ -39,7 +39,7 @@
           "examples": ["qairos-ai/openvas-import 1.0.0"]
         },
         "type": {
-          "enum": ["vulnerability", "exposure", "crypto", "alert"]
+          "enum": ["vulnerability", "exposure", "crypto", "alert", "configuration", "software", "secret"]
         },
         "target": {
           "type": "string",

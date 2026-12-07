@@ -1,5 +1,6 @@
 """Modèles SQLAlchemy. Importer ici chaque module de modèles pour Alembic."""
 
+from app.models import seed as _seed  # noqa: E402,F401  (amorçage des organisations)
 from app.models.assets import (
     Asset,
     AssetHistory,
@@ -24,9 +25,60 @@ from app.models.collect import (
     Verification,
 )
 from app.models.crypto import CryptoAsset, Task, TaskStatus
-from app.models.org import AuditLog, Organization, Role, User
+from app.models.kernel import (
+    DomainEvent,
+    Evidence,
+    EvidenceKind,
+    EvidenceLink,
+    EvidenceSource,
+    ImportBatch,
+    ImportStatus,
+    ReferenceImport,
+    ReferenceImportStatus,
+)
+from app.models.org import AuditLog, Organization, Role, SizeBand, User
+from app.models.rbac import (
+    AccessFinding,
+    AccessFindingKind,
+    AccessFindingStatus,
+    AccessReview,
+    AccessReviewItem,
+    AccessReviewStatus,
+    ReviewDecision,
+    RoleDefinition,
+    RolePermission,
+    SessionKind,
+    SodRule,
+    SodScope,
+    UserRole,
+    UserSession,
+)
 
 __all__ = [
+    "AccessFinding",
+    "AccessFindingKind",
+    "AccessFindingStatus",
+    "AccessReview",
+    "AccessReviewItem",
+    "AccessReviewStatus",
+    "DomainEvent",
+    "Evidence",
+    "EvidenceKind",
+    "EvidenceLink",
+    "EvidenceSource",
+    "ImportBatch",
+    "ImportStatus",
+    "ReferenceImport",
+    "ReferenceImportStatus",
+    "ReviewDecision",
+    "RoleDefinition",
+    "RolePermission",
+    "SessionKind",
+    "SizeBand",
+    "SodRule",
+    "SodScope",
+    "UserRole",
+    "UserSession",
     "Asset",
     "AssetHistory",
     "AssetType",

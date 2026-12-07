@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Request, Response, status
 from sqlalchemy import select
 
-from app.deps import AdminUser, CurrentOrg, DbSession, client_ip, get_in_org
+from app.deps import CurrentOrg, DbSession, ScopeManager, client_ip, get_in_org
 from app.errors import unprocessable
 from app.models import Scope
 from app.schemas.collect import ScopeCheck, ScopeCheckOut, ScopeCreate, ScopeOut, ScopeUpdate
@@ -22,7 +22,7 @@ def list_scopes(db: DbSession, org_id: CurrentOrg) -> list[Scope]:
 
 
 @router.post("", response_model=ScopeOut, status_code=status.HTTP_201_CREATED)
-def create_scope(body: ScopeCreate, request: Request, db: DbSession, user: AdminUser) -> Scope:
+def create_scope(body: ScopeCreate, request: Request, db: DbSession, user: ScopeManager) -> Scope:
     scope = Scope(org_id=user.org_id, **body.model_dump())
     db.add(scope)
     flush_or_conflict(db, DUPLICATE)
@@ -47,7 +47,7 @@ def get_scope(scope_id: uuid.UUID, db: DbSession, org_id: CurrentOrg) -> Scope:
 
 @router.patch("/{scope_id}", response_model=ScopeOut)
 def update_scope(
-    scope_id: uuid.UUID, body: ScopeUpdate, request: Request, db: DbSession, user: AdminUser
+    scope_id: uuid.UUID, body: ScopeUpdate, request: Request, db: DbSession, user: ScopeManager
 ) -> Scope:
     scope = get_in_org(db, Scope, scope_id, user.org_id)
     diff = apply_changes(scope, body)
@@ -68,7 +68,9 @@ def update_scope(
 
 
 @router.delete("/{scope_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_scope(scope_id: uuid.UUID, request: Request, db: DbSession, user: AdminUser) -> Response:
+def delete_scope(
+    scope_id: uuid.UUID, request: Request, db: DbSession, user: ScopeManager
+) -> Response:
     """Supprime le périmètre ; les observations collectées restent (provenance conservée)."""
     scope = get_in_org(db, Scope, scope_id, user.org_id)
     audit.record(

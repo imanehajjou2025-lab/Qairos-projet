@@ -10,7 +10,7 @@ celery_app = Celery(
     "qairos",
     broker=_settings.valkey_url,
     backend=_settings.valkey_url,
-    include=["app.tasks.crypto"],
+    include=["app.tasks.crypto", "app.tasks.events", "app.tasks.imports"],
 )
 celery_app.conf.update(
     task_serializer="json",

@@ -3,8 +3,8 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 
-from app.deps import DbSession, require_roles
-from app.models import AuditLog, Role, User
+from app.deps import DbSession, require_permission
+from app.models import AuditLog, User
 from app.schemas.org import AuditLogOut
 
 router = APIRouter(prefix="/audit-log", tags=["journal d'audit"])
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/audit-log", tags=["journal d'audit"])
 @router.get("", response_model=list[AuditLogOut])
 def list_audit_log(
     db: DbSession,
-    user: User = Depends(require_roles(Role.ADMIN, Role.RSSI, Role.AUDITOR)),
+    user: User = Depends(require_permission("auditlog.read")),
     action: str | None = None,
     entity_type: str | None = None,
     entity_id: uuid.UUID | None = None,

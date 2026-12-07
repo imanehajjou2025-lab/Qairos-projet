@@ -60,7 +60,7 @@ Cible (≈ 60 tables, par domaine) : voir `docs/PHASE1_ARCHITECTURE.md` § 4.
 
 ## 7. API existante (préfixe `/api/v1`)
 
-`/health` · `/auth/login`, `/auth/me` · `/organizations` · `/users` · `/audit-log` · `/assets` (+ `/{id}/history`, `/{id}/confidentiality`, `/import`) · `/services` (+ `/{id}/assets`) · `/zones` · `/dependencies` · `/flows` · `/graph` · `/scopes` (+ `/check`) · `/observations` (+ `/uncertain`, `/{id}/match`) · `/crypto/scan` (202), `/crypto/assets`, `/crypto/cbom`, `/crypto/code-scan` · `/tasks/{id}`.
+`/health` · `/auth/login`, `/auth/me` · `/organizations` · `/users` · `/audit-log` · `/assets` (+ `/{id}/history`, `/{id}/confidentiality`, `/import`) · `/services` (+ `/{id}/assets`) · `/zones` · `/dependencies` · `/flows` · `/graph` · `/scopes` (+ `/check`) · `/observations` (+ `/uncertain`, `/{id}/match`) · `/crypto/scan` (202), `/crypto/assets`, `/crypto/cbom`, `/crypto/code-scan` · `/tasks/{id}` · Phase 2 : `/roles` (+ `/matrix`), `/permissions`, `/sod-rules`, `/users/{id}/roles|permissions|activity|revoke-sessions|service-token`, `/auth/logout|sessions`, `/access-analysis`, `/access-reviews`, `/events`, `/evidence` (+ `/download`, `/verify`, `/links`), `/imports/packages`, `/imports`, `/reference-imports`.
 Routes cibles : `docs/PHASE1_ARCHITECTURE.md` (spec des modules) ; les routes existantes ne sont pas renommées.
 
 ## 8. État d'avancement
@@ -71,7 +71,7 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 |---|---|---|
 | Travaux antérieurs P0–P5, P14 | squelette, auth, actifs / services / graphe, propagation X, observations, labs, crypto / CBOM (175 tests) | `VALIDATED` (étape par étape par l'utilisatrice ; à reconfirmer à la validation de la Phase 1) |
 | **1** Analyse et architecture | livrables du 2026-12-07 | `COMPLETED_PENDING_VALIDATION` |
-| 2 Fondations (compléments, M1 complet) | | `NOT_STARTED` |
+| 2 Fondations (compléments, M1 complet) | RBAC en données, sessions révocables, comptes de service IA, SoD, analyse et revues d'accès, événements, preuves, noyau d'import, référentiels tracés, moteur `overdue`, contrat v1.1 | `COMPLETED_PENDING_VALIDATION` (validation groupée Phases 2+3 demandée par l'utilisatrice) |
 | 3A Inventaire et collecte | | `NOT_STARTED` |
 | 3B Vulnérabilités et Q-THREAT | | `NOT_STARTED` |
 | 3C M7 et Q-CLOCK | | `NOT_STARTED` |
