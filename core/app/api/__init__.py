@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api import (
     access,
+    ai,
     assets,
     audit_log,
     audits,
@@ -41,6 +42,7 @@ api_router.include_router(audit_log.router)
 api_router.include_router(events.router)
 api_router.include_router(exposure.router)
 api_router.include_router(findings.router)
+api_router.include_router(ai.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(quantum.router)
 api_router.include_router(risks.router)

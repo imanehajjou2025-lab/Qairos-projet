@@ -71,7 +71,7 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 |---|---|---|
 | Travaux antérieurs P0–P5, P14 | squelette, auth, actifs / services / graphe, propagation X, observations, labs, crypto / CBOM (175 tests) | `VALIDATED` (étape par étape par l'utilisatrice ; à reconfirmer à la validation de la Phase 1) |
 | **1** Analyse et architecture | livrables du 2026-12-07 | `COMPLETED_PENDING_VALIDATION` |
-| 2 Fondations (compléments, M1 complet) | RBAC en données, sessions révocables, comptes de service IA, SoD, analyse et revues d'accès, événements, preuves, noyau d'import, référentiels tracés, moteur `overdue`, contrat v1.1 | `COMPLETED_PENDING_VALIDATION` (validation groupée Phases 2+3 demandée par l'utilisatrice) |
+| 2 Fondations (compléments, M1 complet) | RBAC en données, sessions révocables, comptes de service IA, SoD, analyse et revues d'accès, événements, preuves, noyau d'import, référentiels tracés, moteur `overdue`, contrat v1.1 | `VALIDATED` (2026-12-07, avec réserves traitées en Phase 3 ter) |
 | 3A Inventaire et collecte | importeurs nmap / trivy / lynis / OpenVAS, exposition, candidats d'actifs, chemins et what-if | `COMPLETED_PENDING_VALIDATION` |
 | 3B Vulnérabilités et Q-THREAT | catalogues CVE/KEV/EPSS, applicabilité, priorisation, constats | `COMPLETED_PENDING_VALIDATION` |
 | 3C M7 et Q-CLOCK | Mosca / Monte Carlo, moteur temporel, horloge, calque du graphe, préparation PQC | `COMPLETED_PENDING_VALIDATION` |
@@ -80,7 +80,7 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 | 3F Reporting | tableaux de bord par rôle, rapport de synthèse JSON | `COMPLETED_PENDING_VALIDATION` |
 
 **Écarts et limites Phase 3 (à valider)** : pas de numpy (Monte Carlo en `random.Random` à graine) ; valeur d'enum `regulatory` (limite 20 caractères) ; chargement des référentiels et catalogues par CLI uniquement ; importeurs testés sur échantillons, pas encore sur de vrais rapports MAROCOMMERCE ; référentiel NIST CSF `source_verified=false` ; signature ML-DSA : liboqs si disponible, sinon repli `dilithium-py` (extra `pqc-fallback`) ; **non réalisés (phases complémentaires)** : proposition de criticité, détection de changements, instantanés avant/après, export PDF (WeasyPrint). **Phase 3 bis** : importeurs ZAP / Gitleaks / Checkov / OpenSCAP ajoutés (échantillons seulement, à valider sur vrais rapports : `docs/LAB_MAROCOMMERCE_VALIDATION.md`) ; registre et Monte Carlo vérifiés (`docs/VERIFICATION_PQC_MONTECARLO.md`) — registre **pas prêt pour la production** (liboqs non testé, ancrage externe et protection de la clé à faire) ; build Docker et migrations vérifiés.
-| 4 IA | | `NOT_STARTED` |
+| 4 IA | passerelle, contexte, validateur déterministe de plans, brouillons tracés, mock `ai/mock/` (détail : `docs/PHASE4_AI_INTEGRATION.md`) | `COMPLETED_PENDING_VALIDATION` (aucun test avec un vrai modèle) |
 | 5 Stabilisation | | `NOT_STARTED` |
 | 6–8 Frontend, validation globale | | `NOT_STARTED` |
 

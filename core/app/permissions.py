@@ -46,6 +46,7 @@ _CATALOG = [
     Permission("plan.approve", "Approuver un plan de traitement ou de migration", human_only=True),
     Permission("ledger.seal", "Sceller le registre de preuves", human_only=True),
     Permission("ledger.verify", "Vérifier l'intégrité du registre"),
+    Permission("ai.use", "Interroger l'assistant IA et consulter ses brouillons"),
     Permission("ai.context.read", "Lire le contexte autorisé (service IA)"),
     Permission("ai.draft.write", "Déposer des brouillons d'analyse (service IA)"),
 ]
@@ -71,6 +72,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             "events.manage",
             "ledger.seal",
             "ledger.verify",
+            "ai.use",
         }
     ),
     Role.RSSI: frozenset(
@@ -93,6 +95,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             "plan.approve",
             "ledger.seal",
             "ledger.verify",
+            "ai.use",
         }
     ),
     Role.ANALYST: frozenset(
@@ -105,6 +108,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             "evidence.read",
             "evidence.write",
             "remediation.submit",
+            "ai.use",
         }
     ),
     Role.AUDITOR: frozenset(
@@ -118,9 +122,10 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             "remediation.close",
             "ledger.seal",
             "ledger.verify",
+            "ai.use",
         }
     ),
-    Role.EXECUTIVE: frozenset({"risk.accept", "plan.approve"}),
+    Role.EXECUTIVE: frozenset({"risk.accept", "plan.approve", "ai.use"}),
     Role.AI_SERVICE: frozenset({"ai.context.read", "ai.draft.write"}),
 }
 

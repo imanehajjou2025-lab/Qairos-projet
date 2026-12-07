@@ -23,6 +23,11 @@ class Settings(BaseSettings):
 
     core_url: str = "http://localhost:8000"
     ai_url: str = "http://localhost:8001"
+    # Le Core fonctionne sans l'IA : désactivée par défaut, activée explicitement par l'exploitant.
+    ai_enabled: bool = False
+    ai_service_token: str = ""  # jeton Bearer fourni au service IA (variable AI_SERVICE_TOKEN)
+    ai_timeout_seconds: int = Field(default=120, ge=1, le=600)
+    ai_max_context_bytes: int = Field(default=200_000, ge=1000, le=5_000_000)
     ollama_url: str = "http://localhost:11434"
 
     evidence_dir: Path = Path("./data/evidence")

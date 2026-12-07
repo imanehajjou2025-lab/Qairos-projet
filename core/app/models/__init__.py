@@ -1,6 +1,14 @@
 """Modèles SQLAlchemy. Importer ici chaque module de modèles pour Alembic."""
 
 from app.models import seed as _seed  # noqa: E402,F401  (amorçage des organisations)
+from app.models.ai import (
+    AiAnalysis,
+    AiDraftStatus,
+    AiRequest,
+    AiRequestStatus,
+    MigrationPlan,
+    PlanStatus,
+)
 from app.models.assets import (
     Asset,
     AssetHistory,
@@ -95,6 +103,12 @@ from app.models.threat import (  # noqa: E402
 )
 
 __all__ = [
+    "AiAnalysis",
+    "AiDraftStatus",
+    "AiRequest",
+    "AiRequestStatus",
+    "MigrationPlan",
+    "PlanStatus",
     "AuditFinding",
     "AuditMission",
     "AuditTest",
