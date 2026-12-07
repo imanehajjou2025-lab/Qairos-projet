@@ -1,0 +1,101 @@
+# QAIROS — Mémoire permanente du projet
+
+Référence centrale, à **lire au début de chaque session** puis à mettre à jour à la fin de chaque étape principale.
+Historique chronologique : [QAIROS_CHANGELOG.md](QAIROS_CHANGELOG.md). Détail de la Phase 1 : [docs/PHASE1_ARCHITECTURE.md](docs/PHASE1_ARCHITECTURE.md).
+Anciens documents (historique, partiellement remplacés) : `CLAUDE.md` (brief initial), `docs/PLAN.md`, `docs/AVANCEMENT.md`, `docs/SOLUTION.md`.
+Règle : cette mémoire décrit **ce qui existe réellement** ; une fonctionnalité prévue n'y figure jamais comme faite.
+
+## 1. Projet
+
+- **QAIROS** : plateforme GRC intelligente (gouvernance, risques, conformité) avec **Q-CLOCK** (risque quantique et temps) et un registre de preuves signé ML-DSA-65.
+- Deux questions : « où suis-je exposé ? » (socle GRC) et « quand le serai-je ? » (Q-CLOCK).
+- Cas d'étude : entreprise fictive **MAROCOMMERCE** (DC01 Windows Server 2022, CLIENT01 Windows 10, WEB01 Ubuntu 22.04 avec Nginx, application e-commerce, PostgreSQL, Lynis, OpenSCAP). Données fictives.
+- Langue : interface et documentation en français ; code, identifiants, tables et API en anglais.
+- Délai souhaité : 10 jours **mais la qualité prime** (décision de l'utilisatrice, 2026-12-07).
+
+## 2. Principes non négociables
+
+1. Cloisonnement par organisation : tout objet porte `org_id` ; accès hors organisation → **404**.
+2. Humain dans la boucle : l'IA ne valide, n'approuve, ne vérifie, ne clôt, n'accepte rien ; ses sorties sont des brouillons (`draft`, `source=ai`).
+3. Moteurs métier **déterministes** pour tout résultat vérifiable (risque, criticité, applicabilité, conformité, échéance quantique) ; l'IA explique et recommande.
+4. Provenance de toute observation (source, version du connecteur, horodatage, périmètre, SHA-256, confiance, vérification) ; jamais supprimée à la déduplication.
+5. Aucun scan hors `scope` autorisé ; connecteurs sans commande arbitraire (`subprocess` sans shell).
+6. Rapports et documents importés = données non fiables ; les secrets détectés ne sont jamais stockés.
+7. Le Core fonctionne sans le service IA.
+8. Reproductibilité (Monte Carlo : graine) et hypothèses affichées.
+9. Tout est gratuit / open source ; normes ISO protégées : identifiants et intitulés courts seulement.
+10. Une conformité n'est jamais présentée comme acquise sans preuve ; le score de couverture n'est pas une certification.
+
+## 3. Architecture et stack
+
+```
+frontend (React) → qairos-core (FastAPI) ⇄ qairos-ai (FastAPI)
+                    PostgreSQL (core) · Valkey+Celery · stockage preuves · clé ML-DSA     PostgreSQL+pgvector (ai) · Ollama
+Kali VM : Nmap, OpenVAS, ZAP · Trivy, Gitleaks, Checkov   |   PC 2 : MAROCOMMERCE (VirtualBox) + prototype IA autonome
+```
+Python 3.11, FastAPI, SQLAlchemy 2 (sync, psycopg3), Alembic (schéma `core`), Pydantic v2, Celery/Valkey, PostgreSQL 16 (pgvector), liboqs-python (à venir), sslyze 7, ssh-audit, CycloneDX 1.6, WeasyPrint, Docker Compose (profils `core`, `lab`, `ai`, `full`), React/TypeScript/Tailwind/React Flow (phase frontend ; le design visuel viendra des ressources de l'ancienne plateforme, **design seulement**).
+Structure `core/app/` : `api/`, `models/`, `schemas/`, `services/<domaine>/`, `connectors/`, `tasks/`, et **`engines/`** (moteurs purs, nouveau). Q-CLOCK = `engines/quantum/risk_engine` + `engines/quantum/temporal_engine`, sans dépendance entre eux.
+
+## 4. Répartition du travail
+
+| | Moi (responsable QAIROS) | Camarade |
+|---|---|---|
+| Livre | QAIROS (core, frontend, base, imports, intégration IA, démo) | **prototype IA** autonome (ZIP, doc, cas de test) + **MAROCOMMERCE** (VM, snapshots, rapports Lynis / OpenSCAP, scénarios, corrections) |
+| Interdit | — | modifier le dépôt principal |
+| Contrats | [contracts/lab-package.md](contracts/lab-package.md), [contracts/ai-service.md](contracts/ai-service.md) (v0.1, à valider) | s'y conformer |
+
+Éléments livrés par la camarade : **aucun à ce jour** (prototype IA et MAROCOMMERCE : état inconnu).
+
+## 5. Décisions architecturales
+
+Détail et justifications : `docs/PHASE1_ARCHITECTURE.md` § 2, 5, 10.
+- D1 validateur déterministe d'IA dans `core` · D2 tables de référence globales sans `org_id` (CVE, KEV, EPSS, référentiels, bibliothèque de contrôles) · D3 `org_id` conservé (= `organization_id` du cahier) · D4 types d'observation `configuration`, `software`, `secret` (contrat v1.1, ajout seul) · D5 `overdue` = état dérivé · D6 un rôle principal par utilisateur, SoD contrôlée par action · D7 référentiels rédigés en JSON versionné, lois marocaines `source_verified=false` tant que non vérifiées · D8 cette mémoire remplace PLAN / AVANCEMENT · D9 Phase 3 découpée en 3A–3F validées une à une.
+**Statut : D1–D9 proposées, en attente de validation (Phase 1).**
+Décisions antérieures conservées (P0–P5, voir `docs/SOLUTION.md` § 10) : JWT HS256 + rôle relu en base ; 404 hors organisation ; X calculée à la demande par CTE ; `dedup_key` calculée par core ; provenance dans `observation_sightings` ; inventaire crypto avec `retired_at` (jamais supprimé) ; connecteurs sans shell ; port Postgres hôte 5433.
+
+## 6. Modèle de données
+
+Existant (migrations `8190e4df30cc`, `995393a83e76`, `cf4df0946e71`, `72d76f0f2984`) : `organizations`, `users`, `audit_logs`, `assets`, `asset_history`, `zones`, `business_services`, `service_assets`, `dependencies`, `flows`, `scopes`, `observations`, `observation_sightings`, `observation_matches`, `crypto_assets`, `tasks`.
+Cible (≈ 60 tables, par domaine) : voir `docs/PHASE1_ARCHITECTURE.md` § 4.
+
+## 7. API existante (préfixe `/api/v1`)
+
+`/health` · `/auth/login`, `/auth/me` · `/organizations` · `/users` · `/audit-log` · `/assets` (+ `/{id}/history`, `/{id}/confidentiality`, `/import`) · `/services` (+ `/{id}/assets`) · `/zones` · `/dependencies` · `/flows` · `/graph` · `/scopes` (+ `/check`) · `/observations` (+ `/uncertain`, `/{id}/match`) · `/crypto/scan` (202), `/crypto/assets`, `/crypto/cbom`, `/crypto/code-scan` · `/tasks/{id}`.
+Routes cibles : `docs/PHASE1_ARCHITECTURE.md` (spec des modules) ; les routes existantes ne sont pas renommées.
+
+## 8. État d'avancement
+
+Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `VALIDATED` · `BLOCKED`.
+
+| Phase | Contenu | Statut |
+|---|---|---|
+| Travaux antérieurs P0–P5, P14 | squelette, auth, actifs / services / graphe, propagation X, observations, labs, crypto / CBOM (175 tests) | `VALIDATED` (étape par étape par l'utilisatrice ; à reconfirmer à la validation de la Phase 1) |
+| **1** Analyse et architecture | livrables du 2026-12-07 | `COMPLETED_PENDING_VALIDATION` |
+| 2 Fondations (compléments, M1 complet) | | `NOT_STARTED` |
+| 3A Inventaire et collecte | | `NOT_STARTED` |
+| 3B Vulnérabilités et Q-THREAT | | `NOT_STARTED` |
+| 3C M7 et Q-CLOCK | | `NOT_STARTED` |
+| 3D Risques et conformité | | `NOT_STARTED` |
+| 3E Audit, Q-CONTROL, preuves | | `NOT_STARTED` |
+| 3F Reporting | | `NOT_STARTED` |
+| 4 IA | | `NOT_STARTED` |
+| 5 Stabilisation | | `NOT_STARTED` |
+| 6–8 Frontend, validation globale | | `NOT_STARTED` |
+
+État réel par module (✅ / 🟡 / ⬜) : `docs/PHASE1_ARCHITECTURE.md` § 1.1. En résumé : M1–M5 partiels, M7 presque complet, M6 et M8–M14, Q-THREAT, Q-CONTROL absents.
+
+## 9. Points ouverts
+
+- Validation de D1–D9 et de l'option calendrier A (10 jours, frontend réduit) ou B (≈ 14 jours).
+- Réception du prototype IA et de MAROCOMMERCE (dates inconnues) ; vrais rapports Lynis / OpenSCAP à obtenir.
+- Dépôt distant GitHub à créer ; fusion des branches empilées dans `main`.
+- Textes officiels des lois 05-20 / 09-08 / décret 2-08-518 à confronter avant `source_verified=true`.
+- NIST IR 8547 : statut de publication à vérifier.
+
+## 10. Problèmes rencontrés et solutions (mémoire technique)
+
+- Windows : écrire les fichiers avec les outils Write/Edit ; les scripts shell du lab doivent rester en LF (Dockerfile du lab force `sed 's/\r$//'`). Éviter les séquences d'échappement dans les heredocs.
+- Port 5432 occupé par un PostgreSQL local → Postgres Docker sur 5433.
+- sslyze 7 : option `--supported_groups` (ex-`--elliptic_curves`) ; erreurs DNS à encapsuler (`ScanError`).
+- `curl` sous Git Bash mal encodé pour le JSON accentué → tests manuels en Python (httpx).
+- Les tests utilisent la base `<db>_test` dérivée de `.env`, TRUNCATE après chaque test.

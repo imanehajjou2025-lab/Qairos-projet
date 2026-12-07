@@ -6,7 +6,8 @@ Ce fichier est la **référence unique** du projet. Lis-le entièrement avant d'
 Langue : documentation et interface en **français** ; code, identifiants, noms de tables et d'API en **anglais**.
 
 **Mémoire du projet — à lire au début de chaque session, à tenir à jour :**
-- [docs/AVANCEMENT.md](docs/AVANCEMENT.md) : état d'avancement et journal. **Mettre à jour à la fin de chaque étape** (tableau + entrée de journal).
+- **Référence actuelle (prioritaire sur le reste de ce fichier)** : [QAIROS_PROJECT_MEMORY.md](QAIROS_PROJECT_MEMORY.md) + [QAIROS_CHANGELOG.md](QAIROS_CHANGELOG.md) ; architecture et plan de phases : [docs/PHASE1_ARCHITECTURE.md](docs/PHASE1_ARCHITECTURE.md). Le cahier des charges v1.0 et les précisions de l'utilisatrice remplacent ce brief là où ils diffèrent (répartition du travail, validateur d'IA, plan P0–P36). À la fin de chaque phase : compte rendu, mise à jour de ces fichiers, **attente de la validation explicite**.
+- Historique (partiellement remplacé) : [docs/AVANCEMENT.md](docs/AVANCEMENT.md) : état d'avancement et journal. **Mettre à jour à la fin de chaque étape** (tableau + entrée de journal).
 - [docs/SOLUTION.md](docs/SOLUTION.md) : description détaillée, **décisions prises** (§ 10), patterns de code (§ 11), points ouverts (§ 13). Y ajouter toute nouvelle décision.
 - [docs/PLAN.md](docs/PLAN.md) : toutes les étapes P0–P36 (P0–P12 = back-end ci-dessous, P13+ = contrats, labs, frontend, IA, intégration).
 
