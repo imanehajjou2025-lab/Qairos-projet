@@ -16,6 +16,16 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-07 — Phase 3 ter (réserves de validation) et Phase 4 (intégration du service IA)
+
+- **Validation** : Phases 2 et 3 validées par l'utilisatrice avec réserves ; réserves traitées avant la Phase 4.
+- **Phase 3 ter** : moteur ML-DSA `cryptography` (graine 32 o, interopérable avec `dilithium-py` et OpenSSL), repli dev refusé en production ; cycle de vie des clés (rotation, révocation avec compromission datée, sauvegarde chiffrée) ; migrations `p3g1`, `p3g2` ; Monte Carlo sous incertitude réelle (analytique si déterministe, lois triangulaires sur Y / X / capacité, `POST /quantum/what-if`) ; conception de l'ancrage externe ; plan de stabilisation (`docs/STABILISATION_PLAN.md`). Docs : `docs/LEDGER_KEYS_AND_ANCHORING.md`, `docs/VERIFICATION_PQC_MONTECARLO.md`.
+- **Phase 4** : `app/engines/ai` (validateur de plans, classification des algorithmes, filtre de références), `services/ai*` (contexte, passerelle, orchestration), `api/ai.py`, modèles `ai_requests` / `ai_analyses` / `migration_plans` (migration `p4a1`, permission `ai.use`), service simulé `ai/mock/`, `docs/PHASE4_AI_INTEGRATION.md`.
+- **Tests** : voir le compte rendu de Phase 4.
+- **Validation** : Phase 4 `COMPLETED_PENDING_VALIDATION` ; Phase 5 non commencée.
+
+---
+
 ## 2026-12-07 — Phase 3 bis : vérifications demandées après le compte rendu des Phases 2+3
 
 - **Corrections** : `Dockerfile` n'installait aucun moteur ML-DSA (le registre aurait échoué dans l'image) → extra `pqc-fallback` ajouté ; scellement refusé (409) si la clé privée est perdue au lieu d'en régénérer une en silence ; `verify` renvoie `head_hash` et accepte `expected_head` (ancrage externe contre la troncature de chaîne).
