@@ -16,6 +16,15 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-07 — Phase 3 (3A–3F) : collecte, Q-THREAT, Q-CLOCK, risques, conformité, Q-CONTROL, registre, tableaux de bord
+
+- **Objectif** : réaliser la Phase 3 sous-phase par sous-phase (commits 3A→3F sur `core/phase2-foundations`).
+- **Réalisé** : voir le tableau de statut et la liste d'écarts de `QAIROS_PROJECT_MEMORY.md` ; migrations `p3b1`, `p3c1`, `p3d1`, `p3e1` ; API `/exposure`, `/findings`, `/quantum`, `/risks`, `/compliance`, `/ledger`, `/remediations`, `/audits`, `/dashboard/{role}`, `/dashboard/report` ; moteurs purs `engines/{threat,quantum,risk,ledger}` ; CLI `load-reference`, `load-framework`.
+- **Tests** : voir le compte rendu final (suite complète + ruff).
+- **Validation** : `COMPLETED_PENDING_VALIDATION` (validation groupée Phases 2+3).
+
+---
+
 ## 2026-12-07 — Phase 1 : analyse et architecture
 
 - **Objectif** : analyser l'existant et le cahier des charges v1.0, intégrer les évolutions (intelligence par module, Q-THREAT, Q-CONTROL, MAROCOMMERCE, ISO 27005, règles de mémoire et de validation), figer l'architecture cible avant toute implémentation.

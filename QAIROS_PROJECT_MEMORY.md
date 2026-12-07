@@ -72,12 +72,14 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 | Travaux antérieurs P0–P5, P14 | squelette, auth, actifs / services / graphe, propagation X, observations, labs, crypto / CBOM (175 tests) | `VALIDATED` (étape par étape par l'utilisatrice ; à reconfirmer à la validation de la Phase 1) |
 | **1** Analyse et architecture | livrables du 2026-12-07 | `COMPLETED_PENDING_VALIDATION` |
 | 2 Fondations (compléments, M1 complet) | RBAC en données, sessions révocables, comptes de service IA, SoD, analyse et revues d'accès, événements, preuves, noyau d'import, référentiels tracés, moteur `overdue`, contrat v1.1 | `COMPLETED_PENDING_VALIDATION` (validation groupée Phases 2+3 demandée par l'utilisatrice) |
-| 3A Inventaire et collecte | | `NOT_STARTED` |
-| 3B Vulnérabilités et Q-THREAT | | `NOT_STARTED` |
-| 3C M7 et Q-CLOCK | | `NOT_STARTED` |
-| 3D Risques et conformité | | `NOT_STARTED` |
-| 3E Audit, Q-CONTROL, preuves | | `NOT_STARTED` |
-| 3F Reporting | | `NOT_STARTED` |
+| 3A Inventaire et collecte | importeurs nmap / trivy / lynis / OpenVAS, exposition, candidats d'actifs, chemins et what-if | `COMPLETED_PENDING_VALIDATION` |
+| 3B Vulnérabilités et Q-THREAT | catalogues CVE/KEV/EPSS, applicabilité, priorisation, constats | `COMPLETED_PENDING_VALIDATION` |
+| 3C M7 et Q-CLOCK | Mosca / Monte Carlo, moteur temporel, horloge, calque du graphe, préparation PQC | `COMPLETED_PENDING_VALIDATION` |
+| 3D Risques et conformité | risques ISO 27005, projection quantique, référentiels, contrôles, synthèse | `COMPLETED_PENDING_VALIDATION` |
+| 3E Audit, Q-CONTROL, preuves | registre ML-DSA-65 (Merkle, chaînage, vérification), remédiations à 7 états avec SoD, missions d'audit | `COMPLETED_PENDING_VALIDATION` |
+| 3F Reporting | tableaux de bord par rôle, rapport de synthèse JSON | `COMPLETED_PENDING_VALIDATION` |
+
+**Écarts et limites Phase 3 (à valider)** : pas de numpy (Monte Carlo en `random.Random` à graine) ; valeur d'enum `regulatory` (limite 20 caractères) ; chargement des référentiels et catalogues par CLI uniquement ; importeurs testés sur échantillons, pas encore sur de vrais rapports MAROCOMMERCE ; référentiel NIST CSF `source_verified=false` ; signature ML-DSA : liboqs si disponible, sinon repli `dilithium-py` (extra `pqc-fallback`) ; **non réalisés** : importeurs ZAP / Gitleaks / Checkov, proposition de criticité, détection de changements, instantanés avant/après des tableaux de bord, export PDF (WeasyPrint) ; vérification Docker de la Phase 3 non faite.
 | 4 IA | | `NOT_STARTED` |
 | 5 Stabilisation | | `NOT_STARTED` |
 | 6–8 Frontend, validation globale | | `NOT_STARTED` |

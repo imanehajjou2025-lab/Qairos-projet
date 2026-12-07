@@ -26,6 +26,8 @@ dependencies = [
 
 [project.optional-dependencies]
 # Scanners réseau (installés dans l'image Docker, base Debian trixie / OpenSSL 3.5).
+# Signature ML-DSA : liboqs (image Docker) si présent, sinon repli pur Python dilithium-py.
+pqc-fallback = ["dilithium-py>=1.4"]
 scanners = [
     "sslyze>=7,<8",       # AGPL-3.0
     "ssh-audit>=3.3,<4",  # MIT

@@ -9,6 +9,7 @@ from app.api import (
     business_services,
     compliance,
     crypto,
+    dashboard,
     events,
     evidence,
     exposure,
@@ -40,6 +41,7 @@ api_router.include_router(audit_log.router)
 api_router.include_router(events.router)
 api_router.include_router(exposure.router)
 api_router.include_router(findings.router)
+api_router.include_router(dashboard.router)
 api_router.include_router(quantum.router)
 api_router.include_router(risks.router)
 api_router.include_router(remediations.router)
