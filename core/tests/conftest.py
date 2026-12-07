@@ -170,4 +170,5 @@ def _evidence_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     from app.config import get_settings
 
     monkeypatch.setattr(get_settings(), "evidence_dir", tmp_path / "evidence")
+    monkeypatch.setattr(get_settings(), "ledger_key_path", tmp_path / "ledger" / "ml-dsa-65.key")
     return tmp_path / "evidence"
