@@ -36,6 +36,23 @@ def _create_org(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_reference(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from app.services.threat_feeds import LOADERS, FeedError
+
+    content = Path(args.file).read_bytes()
+    with get_sessionmaker()() as db:
+        try:
+            count = LOADERS[args.kind](db, content, args.version, args.source_url)
+        except FeedError as exc:
+            print(f"Erreur : {exc}", file=sys.stderr)
+            return 1
+        db.commit()
+    print(f"{count} enregistrement(s) chargé(s) ({args.kind}, version {args.version})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="Administration QAIROS")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -46,6 +63,15 @@ def main(argv: list[str] | None = None) -> int:
     create.add_argument("--admin-email", required=True)
     create.add_argument("--admin-name", required=True)
     create.set_defaults(func=_create_org)
+
+    ref = sub.add_parser(
+        "load-reference", help="Charger un catalogue de référence (NVD, KEV, EPSS)"
+    )
+    ref.add_argument("--kind", required=True, choices=["nvd", "kev", "epss"])
+    ref.add_argument("--file", required=True)
+    ref.add_argument("--version", required=True, help="version ou date du catalogue")
+    ref.add_argument("--source-url", default=None)
+    ref.set_defaults(func=_load_reference)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

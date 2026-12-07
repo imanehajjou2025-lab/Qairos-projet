@@ -53,8 +53,24 @@ from app.models.rbac import (
     UserRole,
     UserSession,
 )
+from app.models.threat import (  # noqa: E402
+    Applicability,
+    CveRecord,
+    EpssScore,
+    FindingStatus,
+    FindingVerification,
+    KevEntry,
+    TechnicalFinding,
+)
 
 __all__ = [
+    "Applicability",
+    "CveRecord",
+    "EpssScore",
+    "FindingStatus",
+    "FindingVerification",
+    "KevEntry",
+    "TechnicalFinding",
     "AccessFinding",
     "AccessFindingKind",
     "AccessFindingStatus",
