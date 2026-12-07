@@ -1,11 +1,12 @@
 """Construction du graphe de cartographie (nœuds + arêtes) pour une organisation.
 
 `x_years` : durée de confidentialité propagée (P3). `quantum` : couleur de l'horloge
-quantique, remplie en P6 (« unknown » d'ici là).
+quantique (« unknown » tant qu'aucune évaluation n'a eu lieu).
 """
 
 import uuid
 from collections import deque
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,8 +14,9 @@ from sqlalchemy.orm import Session
 from app.models import Asset, BusinessService, Dependency, Flow, ServiceAsset, Zone
 from app.schemas.assets import Graph, GraphEdge, GraphNode
 from app.services.propagation import asset_x_years, flow_x_years
+from app.services.quantum import quantum_colors
 
-QUANTUM_UNKNOWN = "unknown"  # couleur neutre tant que l'horloge (P6) n'a pas tourné
+QUANTUM_UNKNOWN = "unknown"  # couleur neutre tant que l'horloge n'a pas tourné
 
 
 def _service_scope(
@@ -32,6 +34,17 @@ def _service_scope(
                 scope.add(target)
                 queue.append(target)
     return scope
+
+
+_SEVERITY = {"late": 3, "urgent": 2, "planned": 1, "not_applicable": 0}
+
+
+def _flow_quantum(colors: dict, flow: Flow) -> Any:
+    """Un flux prend l'état le plus grave de ses deux extrémités."""
+    ends = [colors[e] for e in (flow.source_asset_id, flow.target_asset_id) if e in colors]
+    if not ends:
+        return QUANTUM_UNKNOWN
+    return max(ends, key=lambda c: _SEVERITY[c["state"]])
 
 
 def build_graph(db: Session, org_id: uuid.UUID, service_id: uuid.UUID | None = None) -> Graph:
@@ -81,6 +94,7 @@ def build_graph(db: Session, org_id: uuid.UUID, service_id: uuid.UUID | None = N
 
     assets_x = asset_x_years(db, org_id)
     flows_x = flow_x_years(db, org_id, assets_x)
+    colors = quantum_colors(db, org_id)
 
     nodes: list[GraphNode] = [
         GraphNode(
@@ -118,7 +132,7 @@ def build_graph(db: Session, org_id: uuid.UUID, service_id: uuid.UUID | None = N
                 "internet_exposed": a.internet_exposed,
                 "zone_id": None if a.zone_id is None else str(a.zone_id),
                 "x_years": assets_x.get(a.id),
-                "quantum": QUANTUM_UNKNOWN,
+                "quantum": colors.get(a.id, QUANTUM_UNKNOWN),
             },
         )
         for a in sorted(assets.values(), key=lambda a: a.name)
@@ -149,7 +163,7 @@ def build_graph(db: Session, org_id: uuid.UUID, service_id: uuid.UUID | None = N
                 "port": f.port,
                 "service_id": None if f.service_id is None else str(f.service_id),
                 "x_years": flows_x.get(f.id),
-                "quantum": QUANTUM_UNKNOWN,
+                "quantum": _flow_quantum(colors, f),
             },
         )
         for f in flows

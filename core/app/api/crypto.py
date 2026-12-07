@@ -187,3 +187,58 @@ def code_scan(
         observations_updated=stored.updated,
         inventory=counts,
     )
+
+
+@router.get("/weaknesses")
+def classical_weaknesses(db: DbSession, org_id: CurrentOrg) -> list[dict[str, object]]:
+    """Faiblesses cryptographiques classiques (indépendantes du quantique) : AES-128, SHA-1…"""
+    rows = db.scalars(
+        select(CryptoAsset)
+        .where(
+            CryptoAsset.org_id == org_id,
+            CryptoAsset.retired_at.is_(None),
+            CryptoAsset.classical_weakness.is_not(None),
+        )
+        .order_by(CryptoAsset.target, CryptoAsset.port)
+    )
+    return [
+        {
+            "asset_id": r.asset_id,
+            "target": r.target,
+            "port": r.port,
+            "protocol": r.protocol,
+            "algorithm": r.algorithm,
+            "weakness": r.classical_weakness,
+        }  # fmt: skip
+        for r in rows
+    ]
+
+
+@router.get("/pqc-readiness")
+def pqc_readiness(db: DbSession, org_id: CurrentOrg) -> dict[str, object]:
+    """Préparation à la cryptographie post-quantique : part des éléments déjà protégés
+    (hybrides ou PQC) parmi ceux qui sont concernés, globalement et par actif."""
+    rows = list(
+        db.scalars(
+            select(CryptoAsset).where(
+                CryptoAsset.org_id == org_id, CryptoAsset.retired_at.is_(None)
+            )
+        )
+    )
+    per_asset: dict[object, dict[str, int]] = {}
+    totals = {"vulnerable": 0, "hybrid": 0, "pqc": 0, "not_applicable": 0}
+    for r in rows:
+        slot = per_asset.setdefault(r.asset_id, dict.fromkeys(totals, 0))
+        slot[r.pqc_status.value] += 1
+        totals[r.pqc_status.value] += 1
+
+    def ratio(c: dict[str, int]) -> float | None:
+        concerned = c["vulnerable"] + c["hybrid"] + c["pqc"]
+        return None if concerned == 0 else round((c["hybrid"] + c["pqc"]) / concerned, 3)
+
+    return {
+        "total": len(rows),
+        "counts": totals,
+        "readiness": ratio(totals),
+        "assets": [{"asset_id": a, **c, "readiness": ratio(c)} for a, c in per_asset.items()],
+    }
