@@ -48,6 +48,17 @@ def sample_z(rng: random.Random, points: list[tuple[float, float]]) -> float:
     return t0 + (u - p0) / (p1 - p0) * (t1 - t0)
 
 
+def cdf_at(points: list[tuple[float, float]], t: float) -> float:
+    """P(Z ≤ t) selon la CDF linéaire par morceaux (0 à t = 0, 1 à l'horizon)."""
+    knots = [(0.0, 0.0), *points, (max(TAIL_HORIZON, points[-1][0] + 1), 1.0)]
+    if t <= 0:
+        return 0.0
+    for (t0, p0), (t1, p1) in zip(knots, knots[1:], strict=False):
+        if t <= t1:
+            return p0 + (t - t0) / (t1 - t0) * (p1 - p0)
+    return 1.0
+
+
 def draw_samples(cdf: dict[float, float], runs: int, seed: int) -> list[float]:
     """`runs` tirages de Z, triés (la même série sert à tous les actifs : résultats comparables)."""
     points = validate_cdf(cdf)

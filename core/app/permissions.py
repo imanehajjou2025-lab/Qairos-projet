@@ -29,6 +29,8 @@ _CATALOG = [
     Permission("auditlog.read", "Consulter le journal d'audit"),
     Permission("access.read", "Consulter l'analyse et les revues d'accès"),
     Permission("access.review", "Mener les revues d'accès et traiter les anomalies d'accès"),
+    Permission("risk.write", "Créer et modifier les risques"),
+    Permission("compliance.write", "Gérer contrôles, correspondances et évaluations"),
     Permission("quantum.manage", "Modifier les hypothèses quantiques (CDF, seuil, graine)"),
     Permission("evidence.read", "Consulter et télécharger les preuves"),
     Permission("evidence.write", "Déposer des preuves et les rattacher"),
@@ -74,6 +76,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
         {
             "inventory.write",
             "quantum.manage",
+            "risk.write",
+            "compliance.write",
             "collection.run",
             "observations.review",
             "auditlog.read",
@@ -93,6 +97,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
     Role.ANALYST: frozenset(
         {
             "inventory.write",
+            "risk.write",
+            "compliance.write",
             "collection.run",
             "observations.review",
             "evidence.read",

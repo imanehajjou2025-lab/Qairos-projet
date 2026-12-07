@@ -144,8 +144,8 @@ def test_missing_file_and_unknown_tool_reported(client, env):
     data = b"d"
     manifest = _manifest(
         [
-            _entry("reports/nmap/x.xml", data, tool="nmap"),
-            _entry("reports/nmap/absent.xml", b"?", tool="nmap"),
+            _entry("reports/nmap/x.xml", data, tool="zap"),
+            _entry("reports/nmap/absent.xml", b"?", tool="zap"),
         ]
     )
     rep = _report(client, env, _send(client, env, _zip({"reports/nmap/x.xml": data}, manifest)))
@@ -162,7 +162,7 @@ def test_importer_failure_is_isolated(client, env):
     try:
         a, b = b"a", b"b"
         manifest = _manifest(
-            [_entry("reports/boom/a", a, tool="boom"), _entry("reports/nmap/b", b, tool="nmap")]
+            [_entry("reports/boom/a", a, tool="boom"), _entry("reports/nmap/b", b, tool="zap")]
         )
         rep = _report(
             client,

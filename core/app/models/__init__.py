@@ -54,6 +54,23 @@ from app.models.rbac import (
     UserRole,
     UserSession,
 )
+from app.models.risk import (  # noqa: E402
+    AssessmentStatus,
+    Control,
+    ControlAssessment,
+    ControlMapping,
+    Framework,
+    MappingRelation,
+    Requirement,
+    RequirementApplicability,
+    RequirementType,
+    Risk,
+    RiskLink,
+    RiskScenario,
+    RiskSettings,
+    RiskStatus,
+    RiskTreatment,
+)
 from app.models.threat import (  # noqa: E402
     Applicability,
     CveRecord,
@@ -65,6 +82,21 @@ from app.models.threat import (  # noqa: E402
 )
 
 __all__ = [
+    "AssessmentStatus",
+    "Control",
+    "ControlAssessment",
+    "ControlMapping",
+    "Framework",
+    "MappingRelation",
+    "Requirement",
+    "RequirementApplicability",
+    "RequirementType",
+    "Risk",
+    "RiskLink",
+    "RiskScenario",
+    "RiskSettings",
+    "RiskStatus",
+    "RiskTreatment",
     "MigrationEstimate",
     "QuantumAssessment",
     "QuantumParameters",

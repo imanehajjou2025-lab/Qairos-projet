@@ -53,6 +53,23 @@ def _load_reference(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_framework(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from app.services.compliance import load_framework
+    from app.services.threat_feeds import FeedError
+
+    with get_sessionmaker()() as db:
+        try:
+            fw, count = load_framework(db, Path(args.file).read_bytes())
+        except FeedError as exc:
+            print(f"Erreur : {exc}", file=sys.stderr)
+            return 1
+        db.commit()
+    print(f"Référentiel {fw.code} {fw.version} : {count} exigence(s)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="Administration QAIROS")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -72,6 +89,10 @@ def main(argv: list[str] | None = None) -> int:
     ref.add_argument("--version", required=True, help="version ou date du catalogue")
     ref.add_argument("--source-url", default=None)
     ref.set_defaults(func=_load_reference)
+
+    fw = sub.add_parser("load-framework", help="Charger un référentiel de conformité (JSON)")
+    fw.add_argument("--file", required=True)
+    fw.set_defaults(func=_load_framework)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

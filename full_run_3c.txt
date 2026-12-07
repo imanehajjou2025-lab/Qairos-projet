@@ -1,0 +1,88 @@
+........................................................................ [ 25%]
+........FF.....................................F........................ [ 50%]
+........................................................................ [ 75%]
+.......................................................................  [100%]
+================================== FAILURES ===================================
+_________________ test_missing_file_and_unknown_tool_reported _________________
+
+client = <starlette.testclient.TestClient object at 0x000001CD16B73050>
+env = {'admin': {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMWMwZmM0OC1lOTFlLTQ3YTMtODdkNy1hN...zIjoicWFpcm9zLWNvcmUifQ.tchOR4Mtwx8RnGGyN1pG5Ls7nddTKOgnu7Uu5wD9vG0'}, 'scope': 'b1ce10f2-92e6-49b6-b4ae-4cacb746d756'}
+
+    def test_missing_file_and_unknown_tool_reported(client, env):
+        data = b"d"
+        manifest = _manifest(
+            [
+                _entry("reports/nmap/x.xml", data, tool="nmap"),
+                _entry("reports/nmap/absent.xml", b"?", tool="nmap"),
+            ]
+        )
+        rep = _report(client, env, _send(client, env, _zip({"reports/nmap/x.xml": data}, manifest)))
+        outcomes = {r["path"]: r["outcome"] for r in rep["results"]}
+>       assert outcomes == {"reports/nmap/x.xml": "skipped", "reports/nmap/absent.xml": "rejected"}
+E       AssertionError: assert {'reports/nma...ml': 'failed'} == {'reports/nma...l': 'skipped'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'reports/nmap/x.xml': 'failed'} != {'reports/nmap/x.xml': 'skipped'}
+E         Use -v to get more diff
+
+tests\test_p2_imports.py:153: AssertionError
+______________________ test_importer_failure_is_isolated ______________________
+
+client = <starlette.testclient.TestClient object at 0x000001CD16B97B90>
+env = {'admin': {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MTJhNGE2YS1kYWYyLTQ1MmQtYTc3Yi00Y...zIjoicWFpcm9zLWNvcmUifQ.qSLzvkqyXzu-E30V7zhBx7V0Jqv1S-UTf-gCflYN8Zg'}, 'scope': 'dc0605c4-750b-4102-a83b-96ff4a6a94a3'}
+
+    def test_importer_failure_is_isolated(client, env):
+        def boom(ctx):
+            raise ValueError("format illisible")
+    
+        package_import.register_importer("boom", boom)
+        try:
+            a, b = b"a", b"b"
+            manifest = _manifest(
+                [_entry("reports/boom/a", a, tool="boom"), _entry("reports/nmap/b", b, tool="nmap")]
+            )
+            rep = _report(
+                client,
+                env,
+                _send(client, env, _zip({"reports/boom/a": a, "reports/nmap/b": b}, manifest)),
+            )
+        finally:
+            package_import.unregister_importer("boom")
+        outcomes = {r["path"]: r["outcome"] for r in rep["results"]}
+>       assert outcomes["reports/boom/a"] == "failed" and outcomes["reports/nmap/b"] == "skipped"
+E       AssertionError: assert ('failed' == 'failed'
+E         
+E           failed and 'failed' == 'skipped'
+E         
+E         - skipped
+E         + failed)
+
+tests\test_p2_imports.py:175: AssertionError
+_________ test_every_table_is_org_scoped_except_declared_global_ones __________
+
+    def test_every_table_is_org_scoped_except_declared_global_ones():
+        missing = []
+        for table in Base.metadata.sorted_tables:
+            if table.name in GLOBAL_TABLES:
+                continue
+            col = table.columns.get("org_id")
+            fks = {fk.column.table.name for fk in col.foreign_keys} if col is not None else set()
+            if col is None or col.nullable or "organizations" not in fks:
+                missing.append(table.name)
+>       assert not missing, f"tables sans org_id obligatoire : {missing}"
+E       AssertionError: tables sans org_id obligatoire : ['cve_records', 'epss_scores', 'kev_entries']
+E       assert not ['cve_records', 'epss_scores', 'kev_entries']
+
+tests\test_p2_structure.py:34: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\DELL\Documents\QAIROS projet\core\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_p2_imports.py::test_missing_file_and_unknown_tool_reported
+FAILED tests/test_p2_imports.py::test_importer_failure_is_isolated - Assertio...
+FAILED tests/test_p2_structure.py::test_every_table_is_org_scoped_except_declared_global_ones
+3 failed, 284 passed, 1 warning in 256.50s (0:04:16)

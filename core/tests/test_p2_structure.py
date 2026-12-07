@@ -19,7 +19,15 @@ CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
 API = "/api/v1"
 
 # Tables communes à toutes les organisations (référentiels) ou racine du cloisonnement.
-GLOBAL_TABLES = {"organizations", "reference_imports"}
+GLOBAL_TABLES = {
+    "organizations",
+    "reference_imports",
+    "cve_records",
+    "kev_entries",
+    "epss_scores",
+    "frameworks",
+    "requirements",
+}
 
 
 def test_every_table_is_org_scoped_except_declared_global_ones():
