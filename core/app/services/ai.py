@@ -9,6 +9,7 @@ import hashlib
 import json
 import time
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -75,6 +76,30 @@ def _finish(db: Session, user: User, row: AiRequest, status: AiRequestStatus, st
     db.commit()  # la trace est conservée même quand l'appel échoue
 
 
+def _begin(
+    db: Session, user: User, task: str, bundle: dict[str, Any], question: str | None,
+    request_id: uuid.UUID,
+) -> tuple[AiRequest, dict[str, Any], float]:  # fmt: skip
+    ctx.check_size(bundle, get_settings().ai_max_context_bytes)
+    # contrat v1.1 : l'identité de l'utilisateur sert aux quotas du service IA (par org et par user)
+    bundle = json.loads(json.dumps({**bundle, "user_id": str(user.id)}, default=str))
+    return _trace(db, user, task, question, bundle, request_id), bundle, time.monotonic()
+
+
+def _fail(db: Session, user: User, row: AiRequest, started: float, exc: Exception) -> AiFailedError:
+    """Trace l'échec d'un appel au service IA et renvoie l'erreur utilisateur correspondante."""
+    if isinstance(exc, gateway.AiUnavailableError):
+        _finish(
+            db, user, row, AiRequestStatus.UNAVAILABLE, started, code=exc.code, message=exc.message
+        )
+        return AiFailedError(503, f"Assistant IA indisponible : {exc.message}")
+    assert isinstance(exc, gateway.AiProtocolError)  # noqa: S101
+    _finish(db, user, row, AiRequestStatus.ERROR, started, code=exc.code, message=exc.message)
+    if exc.code == "quota_exceeded":  # limite de consommation du service IA (par org / user)
+        return AiFailedError(429, f"Quota IA atteint : {exc.message}")
+    return AiFailedError(502, f"Erreur du service IA : {exc.message}")
+
+
 def _call(
     db: Session,
     user: User,
@@ -84,23 +109,11 @@ def _call(
     question: str | None,
     request_id: uuid.UUID,
 ) -> tuple[AiRequest, dict[str, Any], float]:
-    ctx.check_size(bundle, get_settings().ai_max_context_bytes)
-    # contrat v1.1 : l'identité de l'utilisateur sert aux quotas du service IA (par org et par user)
-    bundle = json.loads(json.dumps({**bundle, "user_id": str(user.id)}, default=str))
-    row = _trace(db, user, task, question, bundle, request_id)
-    started = time.monotonic()
+    row, bundle, started = _begin(db, user, task, bundle, question, request_id)
     try:
         body = gateway.call(path, bundle)
-    except gateway.AiUnavailableError as exc:
-        _finish(
-            db, user, row, AiRequestStatus.UNAVAILABLE, started, code=exc.code, message=exc.message
-        )
-        raise AiFailedError(503, f"Assistant IA indisponible : {exc.message}") from exc
-    except gateway.AiProtocolError as exc:
-        _finish(db, user, row, AiRequestStatus.ERROR, started, code=exc.code, message=exc.message)
-        if exc.code == "quota_exceeded":  # limite de consommation du service IA (par org / user)
-            raise AiFailedError(429, f"Quota IA atteint : {exc.message}") from exc
-        raise AiFailedError(502, f"Erreur du service IA : {exc.message}") from exc
+    except (gateway.AiUnavailableError, gateway.AiProtocolError) as exc:
+        raise _fail(db, user, row, started, exc) from exc
     return row, body, started
 
 
@@ -131,6 +144,12 @@ def ask(db: Session, user: User, *, task: str, path: str, bundle: dict[str, Any]
     request_id = uuid.uuid4()
     bundle = {**bundle, "request_id": str(request_id)}
     row, body, started = _call(db, user, task, path, bundle, question, request_id)
+    return accept_answer(db, user, row, started, body, b, task)
+
+
+def accept_answer(db: Session, user: User, row: AiRequest, started: float, body: Any,
+                  b: ctx.Bundle, task: str) -> AiAnalysis:  # fmt: skip
+    """Validation par le Core de la sortie du service (schéma, références) puis brouillon."""
     try:
         answer = AiAnswer.model_validate(body)
     except ValidationError as exc:
@@ -176,6 +195,11 @@ def propose_plan(
     bundle = {**bundle, "request_id": str(request_id)}
     row, body, started = _call(db, user, "migration_plan", "/v1/migration-plan", bundle, None,
                                request_id)  # fmt: skip
+    return accept_plan(db, user, row, started, body, b)
+
+
+def accept_plan(db: Session, user: User, row: AiRequest, started: float, body: Any,
+                b: ctx.Bundle) -> MigrationPlan:  # fmt: skip
     try:
         answer = PlanAnswer.model_validate(body)
     except ValidationError as exc:
@@ -205,6 +229,58 @@ def propose_plan(
     db.add(plan)
     _finish(db, user, row, AiRequestStatus.OK, started, model=answer.model, body=body)
     return plan
+
+
+def stream(
+    db: Session, user: User, *, task: str, path: str, bundle: dict[str, Any], b: ctx.Bundle,
+    question: str | None, plan: bool = False,
+) -> Iterator[tuple[str, Any]]:  # fmt: skip
+    """Même chaîne que `ask` / `propose_plan`, avec relais des événements du service IA.
+
+    `result` n'est émis qu'**après** la validation et l'enregistrement du brouillon par le Core ;
+    le résultat brut du service n'est jamais relayé. Fermer ce générateur (client parti) ferme la
+    connexion amont : le service annule la génération. L'interaction est tracée dans tous les cas.
+    """
+    request_id = uuid.uuid4()
+    bundle = {**bundle, "request_id": str(request_id)}
+    row, bundle, started = _begin(db, user, task, bundle, question, request_id)
+    finished = False
+
+    def failed(exc: Exception) -> tuple[str, dict[str, Any]]:
+        err = exc if isinstance(exc, AiFailedError) else _fail(db, user, row, started, exc)
+        return "error", {"status": err.status, "message": err.message}
+
+    try:
+        for event, data in gateway.stream(path, bundle):
+            if event in ("start", "delta", "retry", "ping"):
+                yield event, data
+            elif event == "result":
+                try:
+                    obj = (accept_plan(db, user, row, started, data, b) if plan
+                           else accept_answer(db, user, row, started, data, b, task))  # fmt: skip
+                except AiFailedError as exc:  # sortie rejetée par le Core (déjà tracée)
+                    finished = True
+                    yield failed(exc)
+                    return
+                finished = True
+                yield "result", obj
+                return
+            elif event == "error":
+                finished = True
+                yield failed(gateway.error_for(
+                    int(data.get("status", 502)), str(data.get("code", "internal_error")),
+                    str(data.get("message", ""))))  # fmt: skip
+                return
+        raise gateway.AiProtocolError(
+            "invalid_response", "Le flux du service IA s'est terminé sans résultat."
+        )
+    except (gateway.AiUnavailableError, gateway.AiProtocolError) as exc:
+        finished = True
+        yield failed(exc)
+    finally:
+        if not finished:  # client parti (fermeture du générateur) : on garde la trace
+            _finish(db, user, row, AiRequestStatus.ERROR, started, code="cancelled",
+                    message="Flux interrompu avant la fin")  # fmt: skip
 
 
 def approve_plan(db: Session, user: User, plan: MigrationPlan, note: str | None) -> MigrationPlan:

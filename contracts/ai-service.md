@@ -143,3 +143,20 @@ Fermer la connexion = annuler : la génération est interrompue, le créneau lib
 | 504 | `timeout` | délai global ou d'inactivité dépassé | 503 |
 
 Le service ne modifie jamais les références (`refs`, `citations`) : leur vérification reste au Core.
+
+### 8.x Relais SSE côté Core (jusqu'au client)
+
+Le Core expose `POST /api/v1/ai/{analyze|chat|summary|migration-plan}/stream` (mêmes droits `ai.use`,
+mêmes entrées que les routes non diffusées). Réponse `text/event-stream` :
+
+| Événement | Contenu | Remarque |
+|---|---|---|
+| `start` | `{request_id, model, ...}` | relayé du service |
+| `delta` | `{text}` | aperçu uniquement, **ne fait pas foi** |
+| `retry` | `{attempt, reason}` | nouvel essai côté service ; l'aperçu précédent est à effacer |
+| `: ping` | commentaire SSE | battement (service : toutes les 10 s) ; permet de détecter le départ du client pendant le préremplissage |
+| `result` | `AnalysisOut` / `PlanOut` | émis **après** validation par le Core et enregistrement du brouillon |
+| `error` | `{status, message}` | aucun brouillon créé ; la requête est tracée |
+
+Départ du client : le générateur est fermé, la connexion amont se ferme, le service annule la
+génération (slot et quota libérés) et la requête est tracée avec le code `cancelled`.

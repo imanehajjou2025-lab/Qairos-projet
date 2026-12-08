@@ -5,14 +5,18 @@ humaine (`plan.approve`, refusée au compte de service) et n'exécute rien. Si l
 absent, seules ces routes répondent par une erreur claire (503) ; le reste de QAIROS est intact.
 """
 
+import json
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from app.db import get_sessionmaker
 from app.deps import CurrentOrg, DbSession, client_ip, get_in_org, require_permission
 from app.errors import conflict, unprocessable
 from app.models import AiAnalysis, AiDraftStatus, AiRequest, MigrationPlan, PlanStatus, User
@@ -26,6 +30,7 @@ Asker = Depends(require_permission("ai.use"))
 PlanApprover = Depends(require_permission("plan.approve"))
 LogReader = Depends(require_permission("auditlog.read"))
 
+NL = chr(10)
 EntityType = Literal["asset", "service", "technical_finding", "risk", "quantum_assessment",
                      "crypto_asset"]  # fmt: skip
 
@@ -126,29 +131,28 @@ def status(user: User = Asker) -> dict[str, Any]:
     return gateway.health()
 
 
-@router.post("/analyze", response_model=AnalysisOut, status_code=201)
-def analyze(body: AnalyzeIn, db: DbSession, user: User = Asker) -> AiAnalysis:
+Prepared = tuple[str, str, dict[str, Any], ctx.Bundle, str | None, bool]
+# (tâche, chemin du service, contenu envoyé, bundle, question, plan ?)
+
+
+def _prep_analyze(db: Any, user: User, body: AnalyzeIn) -> Prepared:
     b = ctx.Bundle()
     ctx.add_entity(db, user.org_id, b, body.type, body.id)
     bundle = b.build(organization_id=str(user.org_id), user_role=user.role.value, language="fr",
                      task="analyze", question=body.question)  # fmt: skip
-    return _run(svc.ask, db, user, task="analyze", path="/v1/analyze", bundle=bundle, b=b,
-                question=body.question)  # fmt: skip
+    return "analyze", "/v1/analyze", bundle, b, body.question, False
 
 
-@router.post("/chat", response_model=AnalysisOut, status_code=201)
-def chat(body: ChatIn, db: DbSession, user: User = Asker) -> AiAnalysis:
+def _prep_chat(db: Any, user: User, body: ChatIn) -> Prepared:
     b = ctx.Bundle()
     for e in body.entities:
         ctx.add_entity(db, user.org_id, b, e.type, e.id)
     bundle = b.build(organization_id=str(user.org_id), user_role=user.role.value, language="fr",
                      task="chat", question=body.question)  # fmt: skip
-    return _run(svc.ask, db, user, task="chat", path="/v1/chat", bundle=bundle, b=b,
-                question=body.question)  # fmt: skip
+    return "chat", "/v1/chat", bundle, b, body.question, False
 
 
-@router.post("/summary", response_model=AnalysisOut, status_code=201)
-def summary(body: SummaryIn, db: DbSession, user: User = Asker) -> AiAnalysis:
+def _prep_summary(db: Any, user: User, body: SummaryIn) -> Prepared:
     """Synthèse : les indicateurs viennent du Core (tableaux de bord), l'IA les met en mots."""
     b = ctx.Bundle()
     for name, section in dashboard.build(db, user.org_id, body.profile)["sections"].items():
@@ -156,20 +160,98 @@ def summary(body: SummaryIn, db: DbSession, user: User = Asker) -> AiAnalysis:
                                  "factors": section})  # fmt: skip
     bundle = b.build(organization_id=str(user.org_id), user_role=body.profile, language="fr",
                      task="summary", question=None)  # fmt: skip
-    return _run(svc.ask, db, user, task="summary", path="/v1/summary", bundle=bundle, b=b,
-                question=None)  # fmt: skip
+    return "summary", "/v1/summary", bundle, b, None, False
 
 
-@router.post("/migration-plan", response_model=PlanOut, status_code=201)
-def migration_plan(body: PlanIn, db: DbSession, user: User = Asker) -> MigrationPlan:
-    """Plan de migration PQC proposé par l'IA, validé par les règles du Core (brouillon)."""
+def _prep_plan(db: Any, user: User, body: PlanIn) -> Prepared:
     b = ctx.Bundle()
     ctx.migration_context(db, user.org_id, b, body.asset_ids)
     if not b.entities:
         raise unprocessable("Aucun actif vulnérable au quantique à planifier")
     bundle = b.build(organization_id=str(user.org_id), user_role=user.role.value, language="fr",
                      task="migration_plan", question=None)  # fmt: skip
-    return _run(svc.propose_plan, db, user, bundle=bundle, b=b)
+    return "migration_plan", "/v1/migration-plan", bundle, b, None, True
+
+
+def _ask(db: Any, user: User, p: Prepared) -> Any:
+    task, path, bundle, b, question, plan = p
+    if plan:
+        return _run(svc.propose_plan, db, user, bundle=bundle, b=b)
+    return _run(svc.ask, db, user, task=task, path=path, bundle=bundle, b=b, question=question)
+
+
+def _sse(event: str, data: Any) -> bytes:
+    payload = json.dumps(data, ensure_ascii=False, default=str)
+    return (f"event: {event}{NL}data: {payload}{NL}{NL}").encode()
+
+
+def _stream_response(db: Any, user: User, p: Prepared, out: type[BaseModel]) -> StreamingResponse:
+    """Relais SSE : start/delta/retry, puis `result` (brouillon validé par le Core) ou `error`.
+
+    Les jetons (`delta`) ne sont qu'un aperçu : seul `result` fait foi. Une session de base propre
+    au flux est utilisée (celle de la requête peut être fermée avant la fin du flux).
+    """
+    task, path, bundle, b, question, plan = p
+    db.close()  # la préparation est terminée ; le flux ouvre sa propre session
+
+    def events() -> Iterator[bytes]:
+        session = get_sessionmaker()()
+        gen = svc.stream(session, user, task=task, path=path, bundle=bundle, b=b,
+                         question=question, plan=plan)  # fmt: skip
+        try:
+            for event, data in gen:
+                if event == "result":
+                    data = out.model_validate(data, from_attributes=True).model_dump(mode="json")
+                yield _sse(event, data) if event != "ping" else b": ping" + NL.encode() * 2
+        except HTTPException as exc:  # ex. contexte trop volumineux, avant tout appel au service
+            yield _sse("error", {"status": exc.status_code, "message": str(exc.detail)})
+        finally:
+            gen.close()  # client parti : ferme le flux amont, le service annule la génération
+            session.close()
+
+    headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    return StreamingResponse(events(), media_type="text/event-stream", headers=headers)
+
+
+@router.post("/analyze", response_model=AnalysisOut, status_code=201)
+def analyze(body: AnalyzeIn, db: DbSession, user: User = Asker) -> AiAnalysis:
+    return _ask(db, user, _prep_analyze(db, user, body))
+
+
+@router.post("/chat", response_model=AnalysisOut, status_code=201)
+def chat(body: ChatIn, db: DbSession, user: User = Asker) -> AiAnalysis:
+    return _ask(db, user, _prep_chat(db, user, body))
+
+
+@router.post("/summary", response_model=AnalysisOut, status_code=201)
+def summary(body: SummaryIn, db: DbSession, user: User = Asker) -> AiAnalysis:
+    return _ask(db, user, _prep_summary(db, user, body))
+
+
+@router.post("/migration-plan", response_model=PlanOut, status_code=201)
+def migration_plan(body: PlanIn, db: DbSession, user: User = Asker) -> MigrationPlan:
+    """Plan de migration PQC proposé par l'IA, validé par les règles du Core (brouillon)."""
+    return _ask(db, user, _prep_plan(db, user, body))
+
+
+@router.post("/analyze/stream")
+def analyze_stream(body: AnalyzeIn, db: DbSession, user: User = Asker) -> StreamingResponse:
+    return _stream_response(db, user, _prep_analyze(db, user, body), AnalysisOut)
+
+
+@router.post("/chat/stream")
+def chat_stream(body: ChatIn, db: DbSession, user: User = Asker) -> StreamingResponse:
+    return _stream_response(db, user, _prep_chat(db, user, body), AnalysisOut)
+
+
+@router.post("/summary/stream")
+def summary_stream(body: SummaryIn, db: DbSession, user: User = Asker) -> StreamingResponse:
+    return _stream_response(db, user, _prep_summary(db, user, body), AnalysisOut)
+
+
+@router.post("/migration-plan/stream")
+def migration_plan_stream(body: PlanIn, db: DbSession, user: User = Asker) -> StreamingResponse:
+    return _stream_response(db, user, _prep_plan(db, user, body), PlanOut)
 
 
 @router.get("/analyses", response_model=list[AnalysisOut])

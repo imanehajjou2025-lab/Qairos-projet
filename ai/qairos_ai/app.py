@@ -1,5 +1,6 @@
 """API HTTP du service IA (contrat contracts/ai-service.md v1.1)."""
 
+import asyncio
 import hmac
 import json
 from collections.abc import AsyncIterator
@@ -16,6 +17,8 @@ from qairos_ai.pipeline import TASKS, Pipeline
 from qairos_ai.providers import build_provider
 from qairos_ai.providers.base import LLMProvider
 from qairos_ai.quota import QuotaStore, build_store
+
+HEARTBEAT_SECONDS = 10.0
 
 
 def create_app(
@@ -90,14 +93,37 @@ def create_app(
             raise AiError(404, "unsupported_task", f"Tâche non prise en charge : {task}")
         body = await _json(request)
 
-        async def events() -> AsyncIterator[bytes]:
+        async def pump(queue: asyncio.Queue[Any]) -> None:
             try:
                 async for ev in pipeline.run(task, body, request.is_disconnected):
-                    yield _sse(ev["event"], ev["data"])
+                    await queue.put(("ev", ev))
             except AiError as exc:
-                yield _sse(
-                    "error", {"code": exc.code, "message": exc.message, "status": exc.status}
-                )
+                await queue.put(("err", exc))
+            finally:
+                await queue.put(("end", None))
+
+        async def events() -> AsyncIterator[bytes]:
+            # Battement `: ping` toutes les HEARTBEAT_SECONDS : permet au relais de constater le
+            # départ du client même pendant un long préremplissage (aucun jeton émis).
+            queue: asyncio.Queue[Any] = asyncio.Queue()
+            task_ = asyncio.create_task(pump(queue))
+            try:
+                while True:
+                    try:
+                        kind, item = await asyncio.wait_for(queue.get(), HEARTBEAT_SECONDS)
+                    except TimeoutError:
+                        yield b": ping\n\n"
+                        continue
+                    if kind == "ev":
+                        yield _sse(item["event"], item["data"])
+                    elif kind == "err":
+                        yield _sse("error", {"code": item.code, "message": item.message,
+                                             "status": item.status})  # fmt: skip
+                    else:
+                        return
+            finally:  # client parti : on arrête la génération (le pipeline libère slot et flux)
+                task_.cancel()
+                await asyncio.gather(task_, return_exceptions=True)
 
         return StreamingResponse(
             events(),

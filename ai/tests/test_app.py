@@ -152,3 +152,18 @@ async def test_real_tcp_disconnect_cancels_generation(endpoint):
         assert stats["cancelled"] >= 1 and stats["active"] == 0 and stats["completed"] == 0
         assert prov.active == 0 and prov.closed_streams >= 1
         assert (await store.usage("x", "y")).active_slots == 0
+
+
+async def test_sse_heartbeat_during_silence(monkeypatch):
+    """Pendant un silence du modèle, le service émet des commentaires `: ping` (et le résultat suit)."""
+    import qairos_ai.app as appmod
+
+    monkeypatch.setattr(appmod, "HEARTBEAT_SECONDS", 0.05)
+    prov = MockProvider(mode="slow", delay=0.2, chunk_size=400)
+    app = create_app(make_settings(), prov, MemoryQuotaStore())
+    async with client(app) as c:
+        text = (await c.post("/v1/analyze/stream", json=make_bundle())).text
+    assert text.count(": ping") >= 2
+    evs = sse("\n\n".join(b for b in text.strip().split("\n\n") if not b.startswith(":")))
+    assert evs[0][0] == "start" and evs[-1][0] == "result"
+    assert prov.active == 0
