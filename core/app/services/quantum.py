@@ -17,6 +17,7 @@ from app.engines.quantum.risk_engine import (
     evaluate,
     validate_cdf,
 )
+from app.engines.quantum.risk_engine.portfolio import Job, simulate
 from app.engines.quantum.temporal_engine import clock_state, deadline_date
 from app.models import (
     Asset,
@@ -240,3 +241,60 @@ def what_if(
             if rows else 0.0,
         })  # fmt: skip
     return {"parameters_version": params["version"], "scenarios": out}
+
+
+def portfolio(
+    db: Session,
+    org_id: uuid.UUID,
+    asset_ids: list[uuid.UUID] | None,
+    *,
+    teams: int,
+    cdf_scale: dict[str, float] | None,
+    y_spread: float,
+) -> dict[str, Any]:
+    """Simulation du portefeuille de migrations (équipe partagée, Z unique, CDF incertaine)."""
+    params = parameters_view(db, org_id)
+    cdf = {float(k): v for k, v in params["z_cdf"].items()}
+    vulnerable_ids = set(
+        db.scalars(
+            select(CryptoAsset.asset_id).where(
+                CryptoAsset.org_id == org_id, CryptoAsset.quantum_vulnerable.is_(True),
+                CryptoAsset.usage != CryptoUsage.SIGNATURE, CryptoAsset.retired_at.is_(None),
+                CryptoAsset.asset_id.is_not(None),
+            )
+        )
+    )  # fmt: skip
+    stmt = select(Asset).where(Asset.org_id == org_id, Asset.id.in_(vulnerable_ids))
+    if asset_ids is not None:
+        stmt = stmt.where(Asset.id.in_(asset_ids))
+    assets = list(db.scalars(stmt))
+    estimates = {e.asset_id: e for e in db.scalars(
+        select(MigrationEstimate).where(MigrationEstimate.org_id == org_id))}  # fmt: skip
+    priority = {a.asset_id: a.priority_score for a in db.scalars(
+        select(QuantumAssessment).where(QuantumAssessment.org_id == org_id))}  # fmt: skip
+    x_by_asset = asset_x_years(db, org_id)
+    assets.sort(key=lambda a: (-(priority.get(a.id) or 0.0), a.name))
+    jobs = [
+        Job(key=str(a.id), x=float(x_by_asset.get(a.id, 0)),
+            y=migration_years(a, estimates)[0], y_spread=y_spread)
+        for a in assets
+    ]  # fmt: skip
+    scale = (Triangular(cdf_scale["low"], cdf_scale["mode"], cdf_scale["high"])
+             if cdf_scale else None)
+    result = simulate(cdf, jobs, teams=teams, cdf_scale=scale, runs=params["runs"],
+                      seed=params["seed"])  # fmt: skip
+    # comparaison avec le calcul actif par actif (équipes illimitées, Z non partagé non corrélé) :
+    unlimited = simulate(cdf, jobs, teams=len(jobs), cdf_scale=scale, runs=params["runs"],
+                         seed=params["seed"])  # fmt: skip
+    names = {str(a.id): a.name for a in assets}
+    for row in result["per_asset"]:  # type: ignore[attr-defined]
+        row["asset_name"] = names[row["key"]]
+        row["asset_id"] = row.pop("key")
+    result["baseline_unlimited_teams"] = {
+        "expected_exposed": unlimited["expected_exposed"],
+        "p_at_least_one_exposed": unlimited["p_at_least_one_exposed"],
+    }
+    result["parameters_version"] = params["version"]
+    result["assumptions"] = {"order": "priorité décroissante (priority_score)",
+                             "cdf_scale": cdf_scale, "y_spread": y_spread}  # fmt: skip
+    return result

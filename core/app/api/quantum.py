@@ -254,3 +254,33 @@ def what_if(body: WhatIfIn, db: DbSession, user: CartoWriter) -> dict[str, Any]:
         )
     except ParameterError as exc:
         raise unprocessable(str(exc)) from exc
+
+
+class ScaleIn(BaseModel):
+    min: float = Field(gt=0.1, le=5)
+    mode: float = Field(gt=0.1, le=5)
+    max: float = Field(gt=0.1, le=5)
+
+
+class PortfolioIn(BaseModel):
+    asset_ids: list[uuid.UUID] | None = Field(default=None, max_length=500)
+    teams: int = Field(default=1, ge=1, le=50)  # équipes de migration en parallèle
+    cdf_scale: ScaleIn | None = None  # incertitude sur la CDF de Z (facteur d'échelle)
+    y_spread: float = Field(default=0.0, ge=0, le=0.9)  # incertitude relative sur chaque Y
+
+
+@router.post("/portfolio")
+def portfolio(body: PortfolioIn, db: DbSession, user: CartoWriter) -> dict[str, Any]:
+    """Simulation du portefeuille : une équipe partagée traite les actifs par priorité, un seul Z
+    pour tous (exposition corrélée), CDF incertaine. Rien n'est enregistré."""
+    try:
+        return svc.portfolio(
+            db, user.org_id, body.asset_ids, teams=body.teams,
+            cdf_scale=(
+                {"low": body.cdf_scale.min, "mode": body.cdf_scale.mode, "high": body.cdf_scale.max}
+                if body.cdf_scale else None
+            ),
+            y_spread=body.y_spread,
+        )  # fmt: skip
+    except ParameterError as exc:
+        raise unprocessable(str(exc)) from exc
