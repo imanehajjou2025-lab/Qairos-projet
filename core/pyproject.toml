@@ -31,6 +31,7 @@ dependencies = [
 # `pqc-fallback` (Python pur, non audité) est réservé au développement et refusé quand ENVIRONMENT=prod.
 pqc = ["cryptography>=51"]
 pqc-fallback = ["dilithium-py>=1.4"]
+reports = ["weasyprint>=62"]  # export PDF (BSD) ; bibliothèques Pango dans l'image Docker
 scanners = [
     "sslyze>=7,<8",       # AGPL-3.0
     "ssh-audit>=3.3,<4",  # MIT

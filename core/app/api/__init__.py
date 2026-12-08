@@ -25,6 +25,7 @@ from app.api import (
     quantum,
     reference,
     remediations,
+    reports,
     risks,
     roles,
     scopes,
@@ -50,6 +51,7 @@ api_router.include_router(remediations.router)
 api_router.include_router(compliance.router)
 api_router.include_router(evidence.router)
 api_router.include_router(ledger.router)
+api_router.include_router(reports.router)
 api_router.include_router(audits.router)
 api_router.include_router(imports.router)
 api_router.include_router(reference.router)
