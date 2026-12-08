@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+tests/
+bench*.json
+.pytest_cache/
+.ruff_cache/

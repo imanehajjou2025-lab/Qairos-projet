@@ -10,7 +10,9 @@ x-core-env: &core-env
   VALKEY_URL: redis://valkey:6379/0
   JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
   CORE_URL: ${CORE_URL:-http://core:8000}
-  AI_URL: ${AI_URL:-http://ai:8001}
+  AI_URL: http://ai:8001
+  AI_ENABLED: ${AI_ENABLED:-false}
+  AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
   OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
   EVIDENCE_DIR: /data/evidence
   LEDGER_KEY_PATH: /data/ledger/ml-dsa-65.key
@@ -70,6 +72,26 @@ services:
       - core-data:/data
     healthcheck:
       disable: true
+
+  # --- Service IA (4A) : parle à Ollama (hôte par défaut) ; quotas et créneaux partagés dans Valkey.
+  ai:
+    build: ../ai
+    image: qairos-ai:dev
+    profiles: [ai, full]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-dev}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?AI_SERVICE_TOKEN manquant dans .env}
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      AI_MODEL: ${AI_MODEL:-qwen2.5:7b}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      VALKEY_URL: redis://valkey:6379/1
+      AI_QUOTA_BACKEND: valkey
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      valkey: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:${AI_HOST_PORT:-8001}:8001"
 
   # --- Cibles de démonstration (P14) : volontairement faibles, exposées sur 127.0.0.1 seulement.
   lab-legacy:
