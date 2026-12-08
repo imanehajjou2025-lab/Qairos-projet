@@ -286,3 +286,33 @@ def test_pqc_readiness_and_weaknesses(client, org_a, login, db):
     assert [x["algorithm"] for x in w] == ["AES-128"]
     r = client.get(f"{API}/crypto/pqc-readiness", headers=analyst).json()
     assert r["counts"]["vulnerable"] == 1 and r["readiness"] == 0.0
+
+
+def test_signature_only_vulnerability_is_not_a_confidentiality_exposure(client, org_a, login, db):
+    """Migrer l'échange de clés en hybride lève l'exposition « collecter maintenant » même si le
+    certificat reste ECDSA (constaté sur le lab réel) ; une vraie vulnérabilité d'échange de clés
+    reste, elle, évaluée."""
+    rssi, analyst, asset = _env(client, org_a, login, db, algo_vulnerable=False)
+    db.add(
+        CryptoAsset(
+            org_id=org_a.org.id, asset_id=asset["id"], target="10.0.0.9", port=443, protocol="tls",
+            algorithm="ECDSA", usage=CryptoUsage.SIGNATURE, quantum_vulnerable=True,
+            pqc_status=PqcStatus.VULNERABLE, first_seen=datetime.now(UTC),
+            last_seen=datetime.now(UTC),
+        )
+    )
+    db.commit()
+    client.post(f"{API}/quantum/assess", headers=analyst)
+    assert client.get(f"{API}/quantum/clock/{asset['id']}", headers=analyst).status_code == 404
+    # un échange de clés vulnérable redevient évalué
+    db.add(
+        CryptoAsset(
+            org_id=org_a.org.id, asset_id=asset["id"], target="10.0.0.9", port=22, protocol="ssh",
+            algorithm="ECDH", usage=CryptoUsage.KEY_EXCHANGE, quantum_vulnerable=True,
+            pqc_status=PqcStatus.VULNERABLE, first_seen=datetime.now(UTC),
+            last_seen=datetime.now(UTC),
+        )
+    )
+    db.commit()
+    client.post(f"{API}/quantum/assess", headers=analyst)
+    assert client.get(f"{API}/quantum/clock/{asset['id']}", headers=analyst).json()["late"]

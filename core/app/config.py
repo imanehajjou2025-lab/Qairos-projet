@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://qairos:qairos@localhost:5432/qairos"
     db_schema: str = "core"
     valkey_url: str = "redis://localhost:6379/0"
+    celery_visibility_timeout_seconds: int = Field(default=300, ge=10, le=3600)
     celery_eager: bool = False  # True dans les tests : tâches exécutées sans worker
 
     jwt_secret: str = Field(min_length=32)

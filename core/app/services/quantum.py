@@ -25,6 +25,7 @@ from app.models import (
     QuantumAssessment,
     QuantumParameters,
 )
+from app.services.crypto.classify import CryptoUsage
 from app.services.propagation import asset_x_years
 
 
@@ -105,6 +106,10 @@ def assess_org(db: Session, org_id: uuid.UUID, today: Any = None) -> dict[str, i
             select(CryptoAsset.asset_id).where(
                 CryptoAsset.org_id == org_id,
                 CryptoAsset.quantum_vulnerable.is_(True),
+                # Mosca = confidentialité (« collecter maintenant, déchiffrer plus tard ») : seuls
+                # l'échange de clés et le chiffrement comptent. Une signature vulnérable ne
+                # permet pas de lire un trafic passé ; elle relève des échéances NIST IR 8547.
+                CryptoAsset.usage != CryptoUsage.SIGNATURE,
                 CryptoAsset.retired_at.is_(None),
                 CryptoAsset.asset_id.is_not(None),
             )
@@ -189,6 +194,10 @@ def what_if(
             select(CryptoAsset.asset_id).where(
                 CryptoAsset.org_id == org_id,
                 CryptoAsset.quantum_vulnerable.is_(True),
+                # Mosca = confidentialité (« collecter maintenant, déchiffrer plus tard ») : seuls
+                # l'échange de clés et le chiffrement comptent. Une signature vulnérable ne
+                # permet pas de lire un trafic passé ; elle relève des échéances NIST IR 8547.
+                CryptoAsset.usage != CryptoUsage.SIGNATURE,
                 CryptoAsset.retired_at.is_(None),
                 CryptoAsset.asset_id.is_not(None),
             )
