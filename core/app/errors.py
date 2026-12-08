@@ -89,5 +89,6 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _signer(_: Request, exc: SignerUnavailableError) -> JSONResponse:
         # Clé du registre inutilisable (passphrase absente ou erronée, fichier altéré, moteur
         # interdit) : on refuse de signer avec un message exploitable, jamais un 500 opaque.
-        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                            content={"detail": str(exc)})
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": str(exc)}
+        )

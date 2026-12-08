@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import conflict, not_found
 from app.models import LedgerKey
+from app.services import events
 from app.services import ledger_signer as signer
 
 
@@ -42,6 +43,9 @@ def create_key(db: Session, org_id: uuid.UUID) -> LedgerKey:
     )
     db.add(key)
     db.flush()
+    events.emit(
+        db, org_id, "ledger.key", "ledger_key", key.id, {"event": "created", "key_id": key_id}
+    )
     return key
 
 
@@ -67,6 +71,8 @@ def rotate(db: Session, org_id: uuid.UUID) -> LedgerKey:
     if old is not None:
         old.status, old.retired_at = "retired", datetime.now(UTC)
         db.flush()
+        events.emit(db, org_id, "ledger.key", "ledger_key", old.id,
+                    {"event": "retired", "key_id": old.key_id})  # fmt: skip
     return create_key(db, org_id)
 
 
@@ -89,6 +95,8 @@ def revoke(
     key.revocation_reason = reason
     key.compromised_since = compromised_since or now
     db.flush()
+    events.emit(db, org_id, "ledger.key", "ledger_key", key.id,
+                {"event": "revoked", "key_id": key.key_id})  # fmt: skip
     if was_active:
         create_key(db, org_id)  # la signature reste possible avec une clé saine
     return key

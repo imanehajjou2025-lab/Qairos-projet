@@ -16,6 +16,12 @@ x-core-env: &core-env
   OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
   CELERY_VISIBILITY_TIMEOUT_SECONDS: ${CELERY_VISIBILITY_TIMEOUT_SECONDS:-300}
   EVIDENCE_DIR: /data/evidence
+  # Ancrage externe du registre (vide = désactivé) : ANCHOR_SINKS=git,tsa ; puits Git en ajout seul.
+  ANCHOR_SINKS: ${ANCHOR_SINKS:-}
+  ANCHOR_GIT_REMOTE: ${ANCHOR_GIT_REMOTE:-}
+  ANCHOR_GIT_DIR: /data/anchor/work
+  ANCHOR_TSA_URL: ${ANCHOR_TSA_URL:-}
+  LEDGER_KEY_PASSPHRASE: ${LEDGER_KEY_PASSPHRASE:-}
   LEDGER_KEY_PATH: /data/ledger/ml-dsa-65.key
 
 services:
@@ -59,18 +65,20 @@ services:
       valkey: { condition: service_healthy }
     volumes:
       - core-data:/data
+      - anchor-remote:/anchor-remote  # démo : dépôt Git local ; en production, un dépôt distant
     ports:
       - "127.0.0.1:${CORE_HOST_PORT:-8000}:8000"
 
   worker:
     image: qairos-core:dev
     profiles: [core, full]
-    command: ["celery", "-A", "app.tasks", "worker", "--loglevel=info", "--concurrency=2"]
+    command: ["celery", "-A", "app.tasks", "worker", "--loglevel=info", "--concurrency=2", "--beat", "--schedule=/tmp/celerybeat-schedule"]
     environment: *core-env
     depends_on:
       core: { condition: service_healthy }
     volumes:
       - core-data:/data
+      - anchor-remote:/anchor-remote
     healthcheck:
       disable: true
 
@@ -122,3 +130,4 @@ services:
 volumes:
   pgdata:
   core-data:
+  anchor-remote:

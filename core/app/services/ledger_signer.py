@@ -118,7 +118,8 @@ _kek_cache: dict[tuple[bytes, bytes], bytes] = {}
 
 def _passphrase() -> str | None:
     value = get_settings().ledger_key_passphrase
-    return value.get_secret_value() if value is not None else None
+    secret = value.get_secret_value() if value is not None else ""
+    return secret or None  # variable vide = non fournie
 
 
 def _kek(passphrase: str, salt: bytes) -> bytes:
