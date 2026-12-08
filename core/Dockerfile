@@ -8,7 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 # git : puits d'ancrage externe du registre (ANCHOR_SINKS=git).
-RUN apt-get update && apt-get install -y --no-install-recommends git \n    && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system qairos && useradd --system --gid qairos --home /app qairos
 

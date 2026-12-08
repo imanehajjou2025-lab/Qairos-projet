@@ -342,3 +342,12 @@ def test_standalone_verifier_without_database(client, org_a, login, db, remote, 
     forged["blocks"][1]["signature"] = ("00" if sig[:2] != "00" else "11") + sig[2:]
     res = run(forged)
     assert res.returncode == 1 and "signature" in res.stdout
+
+
+def test_celery_beat_schedules_events_and_anchoring():
+    """Sans planification, ni les événements ni l'ancrage ne seraient jamais traités."""
+    from app.tasks import celery_app
+
+    assert {v["task"] for v in celery_app.conf.beat_schedule.values()} == {
+        "qairos.process_events", "qairos.anchor_publish", "qairos.anchor_heartbeat"
+    }  # fmt: skip
