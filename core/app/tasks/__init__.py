@@ -33,6 +33,15 @@ celery_app.conf.update(
     # Tests : exécution immédiate dans le processus (CELERY_EAGER=1).
     task_always_eager=_settings.celery_eager,
     task_eager_propagates=True,
+    # Planification (worker lancé avec --beat) : événements, publication des ancrages, battement.
+    beat_schedule={
+        "process-events": {"task": "qairos.process_events", "schedule": 30.0},
+        "anchor-publish": {"task": "qairos.anchor_publish", "schedule": 60.0},
+        "anchor-heartbeat": {
+            "task": "qairos.anchor_heartbeat",
+            "schedule": _settings.anchor_heartbeat_hours * 3600.0,
+        },
+    },
 )
 
 
