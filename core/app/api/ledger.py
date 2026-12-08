@@ -74,7 +74,10 @@ def verify(
 
 
 def _key_view(k: LedgerKey) -> dict[str, Any]:
+    from app.config import get_settings
+
     return {
+        **keys_svc.rotation_status(k, get_settings().ledger_key_rotation_days),
         "key_id": k.key_id,
         "algorithm": k.algorithm,
         "backend": k.backend,
@@ -144,6 +147,23 @@ def revoke_key(
     )  # fmt: skip
     db.commit()
     return _key_view(key)
+
+
+@router.post("/keys/{key_id}/reattest", status_code=201)
+def reattest_key(
+    key_id: str, request: Request, db: DbSession, user: User = Sealer
+) -> dict[str, Any]:
+    """Reconfirme, par la clé saine actuelle, les blocs d'une clé retirée ou révoquée (avant la
+    compromission). Décision humaine (`ledger.seal`) ; l'historique n'est pas modifié."""
+    result = keys_svc.reattest(db, user.org_id, user.id, key_id)
+    audit.record(
+        db, org_id=user.org_id, user_id=user.id, action="ledger.key.reattest",
+        entity_type="ledger_key", entity_id=None,
+        payload={"key_id": key_id, "blocks": result["blocks_attested"]}, ip=client_ip(request),
+    )  # fmt: skip
+    events.emit(db, user.org_id, "ledger.sealed", "ledger_block", result["block_id"])
+    db.commit()
+    return result
 
 
 @router.get("/entries/{entry_id}/proof")

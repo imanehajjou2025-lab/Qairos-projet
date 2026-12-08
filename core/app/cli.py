@@ -96,6 +96,28 @@ def _key_restore(args: argparse.Namespace) -> int:
     return 0
 
 
+def _key_protect(args: argparse.Namespace) -> int:
+    """Chiffre au repos les graines en clair (passphrase : LEDGER_KEY_PASSPHRASE)."""
+    from sqlalchemy import select
+
+    from app.models import LedgerKey
+    from app.services import ledger_signer as signer
+
+    passphrase = os.environ.get("LEDGER_KEY_PASSPHRASE") or getpass.getpass("Passphrase : ")
+    done = {"protected": 0, "already": 0, "missing": 0}
+    with get_sessionmaker()() as db:
+        for key in db.scalars(select(LedgerKey)):
+            if not signer.key_file(key.org_id, key.key_id).exists():
+                done["missing"] += 1
+                continue
+            done[signer.protect_file(key.org_id, key.key_id, passphrase)] += 1
+    print(
+        f"Clés : {done['protected']} chiffrée(s), {done['already']} déjà protégée(s), "
+        f"{done['missing']} fichier(s) absent(s)"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="Administration QAIROS")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -119,6 +141,9 @@ def main(argv: list[str] | None = None) -> int:
     fw = sub.add_parser("load-framework", help="Charger un référentiel de conformité (JSON)")
     fw.add_argument("--file", required=True)
     fw.set_defaults(func=_load_framework)
+
+    kp = sub.add_parser("ledger-key-protect", help="Chiffre au repos les graines du registre")
+    kp.set_defaults(func=_key_protect)
 
     kb = sub.add_parser("ledger-key-backup", help="Sauvegarde chiffrée d'une clé du registre")
     kb.add_argument("--org-id", required=True)

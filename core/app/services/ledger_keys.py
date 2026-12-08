@@ -144,3 +144,107 @@ def restore(doc: dict[str, Any], passphrase: str) -> tuple[uuid.UUID, str]:
 
 def dumps(doc: dict[str, Any]) -> str:
     return json.dumps(doc, indent=2)
+
+
+# --- Réattestation et alerte de rotation ------------------------------------------------------
+
+ATTESTATION_TYPE = "qairos.key_reattestation.v1"
+
+
+def _signed_by(db: Session, org_id: uuid.UUID, key: LedgerKey) -> list[Any]:
+    from app.models import LedgerBlock
+
+    blocks = list(
+        db.scalars(
+            select(LedgerBlock)
+            .where(LedgerBlock.org_id == org_id, LedgerBlock.key_id == key.key_id)
+            .order_by(LedgerBlock.index)
+        )
+    )
+    if key.status == "revoked":  # blocs postérieurs à la compromission : invalides, non attestables
+        since = key.compromised_since or key.revoked_at
+        blocks = [b for b in blocks if since is None or b.created_at < since]
+    return blocks
+
+
+def reattest(db: Session, org_id: uuid.UUID, user_id: uuid.UUID, key_id: str) -> dict[str, Any]:
+    """Les blocs signés par une clé retirée ou révoquée (avant la compromission) sont reconfirmés
+    par la clé saine actuelle : un document d'attestation (indices et empreintes des blocs) devient
+    une preuve du registre, scellée aussitôt. Aucun bloc existant n'est modifié."""
+    from app.models import EvidenceKind, EvidenceSource
+    from app.services import evidence as evidence_svc
+    from app.services import ledger
+
+    key = db.scalar(select(LedgerKey).where(LedgerKey.org_id == org_id, LedgerKey.key_id == key_id))
+    if key is None:
+        raise not_found()
+    if key.status == "active":
+        raise conflict("Cette clé est active : rien à réattester (la réattestation sert après une "
+                       "rotation ou une révocation).")  # fmt: skip
+    blocks = _signed_by(db, org_id, key)
+    if not blocks:
+        raise conflict("Aucun bloc attestable pour cette clé")
+    already = attested_block_hashes(db, org_id).get(key_id, set())
+    todo = [b for b in blocks if b.block_hash not in already]
+    if not todo:
+        raise conflict("Tous les blocs de cette clé sont déjà réattestés")
+    new_key = signing_key(db, org_id)  # clé saine qui signera l'attestation
+    doc = json.dumps(
+        {"type": ATTESTATION_TYPE, "org_id": str(org_id), "attested_key_id": key_id,
+         "attested_key_status": key.status, "attested_by_key_id": new_key.key_id,
+         "attested_at": datetime.now(UTC).isoformat(),
+         "blocks": [{"index": b.index, "block_hash": b.block_hash} for b in todo]},
+        sort_keys=True, ensure_ascii=False,
+    ).encode()  # fmt: skip
+    import io
+
+    user = None
+    ev = evidence_svc.create_evidence(
+        db, user, org_id, io.BytesIO(doc), filename=f"reattestation-{key_id[:16]}.json",
+        mime="application/json", title=f"Réattestation des blocs de la clé {key_id[:16]}",
+        kind=EvidenceKind.ATTESTATION, source=EvidenceSource.GENERATED,
+    )  # fmt: skip
+    db.flush()  # l'entrée d'attestation doit être visible pour le scellement
+    block = ledger.seal(db, org_id, user_id)
+    return {
+        "evidence_id": ev.id, "block_id": block.id, "sealed_block_index": block.index,
+        "blocks_attested": len(todo), "attested_by_key_id": new_key.key_id,
+    }  # fmt: skip
+
+
+def attested_block_hashes(db: Session, org_id: uuid.UUID) -> dict[str, set[str]]:
+    """Empreintes de blocs réattestées, par clé : seules comptent les attestations déjà scellées
+    dans un bloc signé par une clé non révoquée, dont le contenu correspond au fichier stocké."""
+    from app.models import Evidence, EvidenceKind, LedgerBlock, LedgerEntry
+    from app.services import evidence as evidence_svc
+
+    out: dict[str, set[str]] = {}
+    rows = db.execute(
+        select(Evidence, LedgerBlock)
+        .join(LedgerEntry, LedgerEntry.evidence_id == Evidence.id)
+        .join(LedgerBlock, LedgerBlock.id == LedgerEntry.block_id)
+        .where(Evidence.org_id == org_id, Evidence.kind == EvidenceKind.ATTESTATION)
+    ).all()
+    keys = {k.key_id: k for k in db.scalars(select(LedgerKey).where(LedgerKey.org_id == org_id))}
+    for ev, block in rows:
+        signer_key = keys.get(block.key_id)
+        if signer_key is None or signer_key.status == "revoked":
+            continue
+        try:
+            raw = b"".join(evidence_svc.iter_file(ev))
+            doc = json.loads(raw)
+        except Exception:  # noqa: BLE001, S112 - fichier absent ou illisible : non comptée
+            continue
+        if doc.get("type") != ATTESTATION_TYPE or hashlib.sha256(raw).hexdigest() != ev.sha256:
+            continue
+        out.setdefault(str(doc.get("attested_key_id")), set()).update(
+            str(b.get("block_hash")) for b in doc.get("blocks", [])
+        )
+    return out
+
+
+def rotation_status(key: LedgerKey, max_age_days: int) -> dict[str, Any]:
+    """Alerte de rotation : la clé active dépasse l'âge recommandé."""
+    age = (datetime.now(UTC) - key.created_at).days
+    return {"age_days": age, "rotation_due": key.status == "active" and age >= max_age_days,
+            "max_age_days": max_age_days}  # fmt: skip
