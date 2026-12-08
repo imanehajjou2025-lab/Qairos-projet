@@ -16,7 +16,9 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import subprocess
+import tempfile
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -191,8 +193,8 @@ def tsa_request(digest: bytes, nonce: int) -> bytes:
 
 
 def tsa_check_response(response: bytes, digest: bytes) -> None:
-    """Contrôle minimal : statut « granted », empreinte présente. La signature CMS et la chaîne de
-    certificats de la TSA ne sont PAS validées ici : `openssl ts -verify` (voir qairos-verify)."""
+    """Contrôle de forme : statut « granted », empreinte présente. La signature CMS et la chaîne sont
+    validées par `tsa_verify` (openssl ts -verify) dès que ANCHOR_TSA_CA_FILE est configuré."""
     if len(response) < 10 or response[0] != 0x30:
         raise SinkError("réponse TSA illisible")
     # SEQUENCE { SEQUENCE { INTEGER status ... } ... } : on lit le premier INTEGER
@@ -207,6 +209,31 @@ def tsa_check_response(response: bytes, digest: bytes) -> None:
         raise SinkError(f"TSA : horodatage refusé (statut {status})")
     if b"\x04\x20" + digest not in response:
         raise SinkError("TSA : l'empreinte horodatée ne correspond pas")
+
+
+def tsa_verify(token: bytes, digest: bytes, *, ca_file: str, untrusted_file: str = "",
+               attime: int | None = None) -> None:
+    """Validation cryptographique réelle d'une réponse RFC 3161 via `openssl ts -verify` :
+    signature CMS, chaîne jusqu'à `ca_file`, usage « timeStamping » du certificat TSA,
+    empreinte horodatée. Lève SinkError au moindre défaut (jamais de « valide par défaut »)."""
+    if not ca_file or not Path(ca_file).is_file():
+        raise SinkError("TSA : fichier d'autorités de confiance absent (ANCHOR_TSA_CA_FILE)")
+    if shutil.which("openssl") is None:
+        raise SinkError("TSA : binaire openssl introuvable, validation impossible")
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "r.tsr"
+        f.write_bytes(token)
+        cmd = ["openssl", "ts", "-verify", "-digest", digest.hex(), "-in", str(f), "-CAfile", ca_file]
+        if untrusted_file:
+            cmd += ["-untrusted", untrusted_file]
+        if attime is not None:
+            cmd += ["-attime", str(attime)]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)  # noqa: S603
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            raise SinkError(f"TSA : openssl inutilisable ({type(exc).__name__})") from exc
+    if r.returncode != 0:
+        raise SinkError("TSA : signature ou chaîne invalide (" + (r.stderr or r.stdout).strip()[-160:] + ")")
 
 
 def tsa_publish(record_sha256: str) -> tuple[str, bytes]:
@@ -225,6 +252,9 @@ def tsa_publish(record_sha256: str) -> tuple[str, bytes]:
     if resp.status_code != 200:
         raise SinkError(f"TSA : HTTP {resp.status_code}")
     tsa_check_response(resp.content, digest)
+    if s.anchor_tsa_ca_file:
+        tsa_verify(resp.content, digest, ca_file=s.anchor_tsa_ca_file,
+                   untrusted_file=s.anchor_tsa_untrusted_file)
     return hashlib.sha256(resp.content).hexdigest(), resp.content
 
 
@@ -315,7 +345,19 @@ def verify_external(db: Session, org_id: uuid.UUID) -> dict[str, Any]:
                 bad += 1
                 alerts.append({"type": "jeton_tsa", "anchor_id": str(a.id),
                                "reason": "jeton d'horodatage incohérent avec l'enregistrement"})  # fmt: skip
-        sink_state["tsa"] = f"{len(tokens)} jeton(s), {bad} incohérent(s)"
+        crypto = "non vérifiés cryptographiquement"
+        if s.anchor_tsa_ca_file:
+            crypto = "signature et chaîne vérifiées"
+            for a in tokens:
+                try:
+                    tsa_verify(a.token or b"", bytes.fromhex(a.record_sha256),
+                               ca_file=s.anchor_tsa_ca_file, untrusted_file=s.anchor_tsa_untrusted_file)
+                except SinkError as exc:
+                    bad += 1
+                    alerts.append({"type": "jeton_tsa", "anchor_id": str(a.id), "reason": str(exc)})
+        elif tokens:
+            warnings.append("ANCHOR_TSA_CA_FILE absent : la signature des jetons RFC 3161 n'est pas validée")
+        sink_state["tsa"] = f"{len(tokens)} jeton(s), {bad} incohérent(s), {crypto}"
         if "git" not in sinks:  # sans Git, les enregistrements viennent de l'index (moins fiable)
             records = [a.record for a in tokens]
     late = db.scalar(select(LedgerAnchor.id).where(
