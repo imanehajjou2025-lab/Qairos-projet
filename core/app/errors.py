@@ -7,6 +7,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.services.ledger_signer import SignerUnavailableError
+
 
 def not_found() -> HTTPException:
     # Même réponse qu'un objet inexistant : on ne révèle pas l'existence hors organisation.
@@ -82,3 +84,10 @@ def install_error_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content=jsonable_encoder({"detail": "Données invalides", "erreurs": errors}),
         )
+
+    @app.exception_handler(SignerUnavailableError)
+    async def _signer(_: Request, exc: SignerUnavailableError) -> JSONResponse:
+        # Clé du registre inutilisable (passphrase absente ou erronée, fichier altéré, moteur
+        # interdit) : on refuse de signer avec un message exploitable, jamais un 500 opaque.
+        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            content={"detail": str(exc)})

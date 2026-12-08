@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=50, ge=1, le=500)
     max_package_mb: int = Field(default=200, ge=1, le=2000)
     ledger_key_path: Path = Path("./data/ledger/ml-dsa-65.key")
+    # Chiffre les graines du registre au repos (obligatoire en production) ; fournie hors du volume.
+    ledger_key_passphrase: SecretStr | None = None
+    # Alerte « rotation due » sur la clé active (voir GET /ledger/keys).
+    ledger_key_rotation_days: int = Field(default=365, ge=1, le=3650)
 
     cors_origins: list[str] = ["http://localhost:5173"]
 

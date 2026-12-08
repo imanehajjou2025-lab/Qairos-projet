@@ -117,6 +117,7 @@ def verify(db: Session, org_id: uuid.UUID, expected_head: str | None = None) -> 
     checked_entries = 0
     warnings: list[str] = []
     warned: set[str] = set()
+    attested: dict[str, set[str]] | None = None
     prev = GENESIS
     for expected_index, block in enumerate(blocks):
         checked_blocks = expected_index
@@ -190,10 +191,15 @@ def verify(db: Session, org_id: uuid.UUID, expected_head: str | None = None) -> 
                 return _fail(block, checked_blocks, checked_entries, problem)
             if key.status == "revoked" and key.key_id not in warned:
                 warned.add(key.key_id)
-                warnings.append(
+                if attested is None:
+                    attested = keys_svc.attested_block_hashes(db, org_id)
+            if key.status == "revoked" and block.block_hash not in attested.get(key.key_id, set()):
+                warning = (
                     f"clé {key.key_id[:12]} révoquée : blocs antérieurs au "
                     f"{key.compromised_since:%Y-%m-%d %H:%M} conservés mais à réattester"
                 )
+                if warning not in warnings:
+                    warnings.append(warning)
         if key is None or not signer.verify(
             key.public_key, bytes.fromhex(block.block_hash), block.signature
         ):
