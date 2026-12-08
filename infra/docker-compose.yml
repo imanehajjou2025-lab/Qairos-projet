@@ -14,6 +14,7 @@ x-core-env: &core-env
   AI_ENABLED: ${AI_ENABLED:-false}
   AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
   OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+  CELERY_VISIBILITY_TIMEOUT_SECONDS: ${CELERY_VISIBILITY_TIMEOUT_SECONDS:-300}
   EVIDENCE_DIR: /data/evidence
   LEDGER_KEY_PATH: /data/ledger/ml-dsa-65.key
 

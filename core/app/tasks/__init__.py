@@ -19,6 +19,10 @@ celery_app.conf.update(
     timezone="UTC",
     task_track_started=True,
     task_acks_late=True,
+    # Worker tué en cours de tâche : le message non acquitté est remis en file après ce délai (les
+    # tâches sont rejouables) au lieu de rester « en cours » pendant 1 h (défaut du transport).
+    task_reject_on_worker_lost=True,
+    broker_transport_options={"visibility_timeout": _settings.celery_visibility_timeout_seconds},
     worker_prefetch_multiplier=1,
     # Tests : exécution immédiate dans le processus (CELERY_EAGER=1).
     task_always_eager=_settings.celery_eager,
