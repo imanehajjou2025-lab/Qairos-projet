@@ -88,3 +88,14 @@ Validés étape par étape par l'utilisatrice (« Oui, lance Px »). Détail : `
 | P4 | scopes, observations (déduplication, provenance, rattachement), contrat `observation.schema.json` v1.0 (130 tests) | `a8d7f48` |
 | P14 | labs `lab-legacy` (RSA-2048, TLS 1.2) et `lab-pqc` (X25519MLKEM768, SSH hybride) | `b7f18c9` |
 | P5 | classification crypto (règle 7.3), connecteurs sslyze / ssh-audit / code, `crypto_assets`, tâche Celery, CBOM CycloneDX 1.6 validé (175 tests) | `b4f24af` |
+
+
+---
+
+## 2026-12-08 — Compléments Phases 1–4A avant 4B
+
+- **Objectif** : terminer les éléments annoncés mais non réalisés (S1–S9) sans démarrer 4B.
+- **Modifications** : relais SSE Core ↔ service IA (+ ping, annulation) ; Dockerfile du service IA ; ancrage externe du registre, export et vérificateur autonome ; graines chiffrées, réattestation, rotation ; Celery beat, reprise sur perte de worker ; importeur Trivy corrigé ; portefeuille Monte Carlo ; instantanés, comparaison, changements, criticité, rapports HTML/PDF (migrations p5a1, p5b1).
+- **Tests** : Core suite complète verte (452 collectés, 2 ignorés), IA 83 collectés sans échec, ruff propre ; scénarios réels sur pile Docker (`scripts/e2e_*.py`, `load_*.py`).
+- **Limites** : pas de frontend ; 6 importeurs non validés sur rapports réels ; CMS RFC 3161 non validé en code ; Ollama CPU lent.
+- **Non fait volontairement** : 4B, BGE-M3, ingestion des documents NIST/ISO.
