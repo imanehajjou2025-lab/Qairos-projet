@@ -5,10 +5,11 @@ FROM python:3.11-slim-trixie AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    XDG_CACHE_HOME=/tmp/.cache
 
 # git : puits d'ancrage externe du registre (ANCHOR_SINKS=git).
-RUN apt-get update && apt-get install -y --no-install-recommends git \
+RUN apt-get update && apt-get install -y --no-install-recommends git libpango-1.0-0 libpangoft2-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system qairos && useradd --system --gid qairos --home /app qairos
@@ -16,7 +17,7 @@ RUN groupadd --system qairos && useradd --system --gid qairos --home /app qairos
 WORKDIR /app
 COPY pyproject.toml ./
 COPY app ./app
-RUN pip install --upgrade pip && pip install ".[scanners,pqc]"
+RUN pip install --upgrade pip && pip install ".[scanners,pqc,reports]"
 
 COPY alembic.ini ./
 COPY alembic ./alembic

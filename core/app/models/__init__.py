@@ -76,6 +76,7 @@ from app.models.rbac import (
     UserRole,
     UserSession,
 )
+from app.models.reporting import Snapshot
 from app.models.risk import (  # noqa: E402
     AssessmentStatus,
     Control,
@@ -114,6 +115,7 @@ __all__ = [
     "AuditMission",
     "AuditTest",
     "LedgerAnchor",
+    "Snapshot",
     "LedgerBlock",
     "LedgerEntry",
     "LedgerKey",
