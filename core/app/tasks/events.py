@@ -1,7 +1,10 @@
 """Tâche Celery : traitement périodique des événements en attente (toutes organisations)."""
 
 from app.db import get_sessionmaker
-from app.services import events
+from app.services import (
+    anchoring,  # noqa: F401  (abonnements aux événements du registre)
+    events,
+)
 from app.tasks import celery_app
 
 

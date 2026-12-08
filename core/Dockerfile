@@ -7,6 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
+# git : puits d'ancrage externe du registre (ANCHOR_SINKS=git).
+RUN apt-get update && apt-get install -y --no-install-recommends git \n    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system qairos && useradd --system --gid qairos --home /app qairos
 
 WORKDIR /app
@@ -17,7 +20,7 @@ RUN pip install --upgrade pip && pip install ".[scanners,pqc]"
 COPY alembic.ini ./
 COPY alembic ./alembic
 
-RUN mkdir -p /data/evidence /data/ledger && chown -R qairos:qairos /data
+RUN mkdir -p /data/evidence /data/ledger /data/anchor /anchor-remote && chown -R qairos:qairos /data /anchor-remote
 USER qairos
 
 EXPOSE 8000

@@ -41,6 +41,16 @@ class Settings(BaseSettings):
     # Chiffre les graines du registre au repos (obligatoire en production) ; fournie hors du volume.
     ledger_key_passphrase: SecretStr | None = None
     # Alerte « rotation due » sur la clé active (voir GET /ledger/keys).
+    # Ancrage externe du registre (opt-in) : puits « git » et/ou « tsa »
+    anchor_sinks: str = ""  # liste séparée par des virgules : « git », « tsa »
+    anchor_git_remote: str = ""  # dépôt distant en ajout seul (URL ou chemin), push-only
+    anchor_git_dir: Path = Path("./data/anchor-git")  # copie de travail locale
+    anchor_git_branch: str = "main"
+    anchor_tsa_url: str = ""  # autorité d'horodatage RFC 3161
+    anchor_tsa_timeout_seconds: int = Field(default=15, ge=1, le=120)
+    anchor_heartbeat_hours: int = Field(default=24, ge=1, le=168)
+    anchor_heartbeat_max_age_hours: int = Field(default=48, ge=1, le=720)
+    anchor_max_attempts: int = Field(default=50, ge=1, le=1000)
     ledger_key_rotation_days: int = Field(default=365, ge=1, le=3650)
 
     cors_origins: list[str] = ["http://localhost:5173"]

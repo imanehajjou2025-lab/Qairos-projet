@@ -6,7 +6,10 @@ from sqlalchemy import select
 from app.deps import DbSession, require_permission
 from app.models import DomainEvent, User
 from app.schemas.rbac import DomainEventOut, EventStatsOut, ProcessResultOut
-from app.services import events
+from app.services import (
+    anchoring,  # noqa: F401  (abonnements aux événements du registre)
+    events,
+)
 
 router = APIRouter(prefix="/events", tags=["événements"])
 

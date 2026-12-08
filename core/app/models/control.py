@@ -215,3 +215,27 @@ class LedgerEntry(IdMixin, OrgScopedMixin, Base):
     )
     position: Mapped[int | None] = mapped_column(Integer)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class LedgerAnchor(IdMixin, TimestampMixin, OrgScopedMixin, Base):
+    """Index de confort des ancrages externes du registre (jamais source de vérité : un attaquant
+    maître de la base peut le modifier ; la vérité est lue dans les puits externes)."""
+
+    __tablename__ = "ledger_anchors"
+
+    # block (tête de chaîne à chaque scellement) | key (création/rotation/révocation) | heartbeat
+    kind: Mapped[str] = mapped_column(String(12))
+    block_index: Mapped[int | None] = mapped_column(Integer)
+    head_hash: Mapped[str | None] = mapped_column(String(64))
+    merkle_root: Mapped[str | None] = mapped_column(String(64))
+    key_id: Mapped[str | None] = mapped_column(String(64))
+    event: Mapped[str | None] = mapped_column(String(20))
+    record: Mapped[dict[str, Any]] = mapped_column(JSONB)  # enregistrement publié, tel quel
+    record_sha256: Mapped[str] = mapped_column(String(64))
+    sink: Mapped[str] = mapped_column(String(12))  # git | tsa
+    status: Mapped[str] = mapped_column(String(10), default="pending", server_default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reference: Mapped[str | None] = mapped_column(String(500))  # commit Git, empreinte du jeton TSA
+    token: Mapped[bytes | None] = mapped_column(LargeBinary)  # jeton RFC 3161 (réponse de la TSA)
+    error: Mapped[str | None] = mapped_column(String(500))
+    anchored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
