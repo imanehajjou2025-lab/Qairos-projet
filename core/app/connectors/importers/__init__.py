@@ -1,6 +1,16 @@
 """Importeurs de rapports d'outils (un module par outil), enregistrés au chargement."""
 
-from app.connectors.importers import checkov, gitleaks, lynis, nmap, openscap, openvas, trivy, zap
+from app.connectors.importers import (
+    checkov,
+    gitleaks,
+    lynis,
+    nmap,
+    openscap,
+    openvas,
+    sarif_generic,
+    trivy,
+    zap,
+)
 from app.services.package_import import register_importer
 
 for _name, _module in (
@@ -12,5 +22,6 @@ for _name, _module in (
     ("zap", zap),
     ("gitleaks", gitleaks),
     ("checkov", checkov),
+    ("sarif", sarif_generic),
 ):
     register_importer(_name, _module.parse)

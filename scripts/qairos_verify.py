@@ -74,13 +74,13 @@ def check_tsa(doc: dict, ca: str | None, cert: str | None) -> list[str]:
         if pure.record_sha256(t["record"]) != t["record_sha256"] or b"\x04\x20" + digest not in token:
             problems.append(f"jeton TSA incohérent pour {t['record'].get('kind')}")
             continue
-        if ca and cert:
+        if ca:
             with tempfile.TemporaryDirectory() as tmp:
                 (Path(tmp) / "r.tsr").write_bytes(token)
                 (Path(tmp) / "d.bin").write_bytes(digest)
                 r = subprocess.run(  # noqa: S603
                     ["openssl", "ts", "-verify", "-digest", digest.hex(), "-in", str(Path(tmp) / "r.tsr"),  # noqa: S607
-                     "-CAfile", ca, "-untrusted", cert],
+                     "-CAfile", ca] + (["-untrusted", cert] if cert else []),
                     capture_output=True, text=True,
                 )  # fmt: skip
                 if r.returncode != 0:
