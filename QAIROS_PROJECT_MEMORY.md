@@ -105,3 +105,8 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 - sslyze 7 : option `--supported_groups` (ex-`--elliptic_curves`) ; erreurs DNS à encapsuler (`ScanError`).
 - `curl` sous Git Bash mal encodé pour le JSON accentué → tests manuels en Python (httpx).
 - Les tests utilisent la base `<db>_test` dérivée de `.env`, TRUNCATE après chaque test.
+
+
+### Mise à jour 2026-12-08
+Compléments S1–S9 réalisés (détail : `docs/STABILISATION_PLAN.md` § État d'exécution). Variables d'exploitation : `ANCHOR_*`, `LEDGER_KEY_PASSPHRASE` (obligatoire en production), `CELERY_VISIBILITY`, worker lancé avec `--beat`. Pièges : fichiers CRLF (`str.replace` silencieux), échappement `
+` en heredoc. Toujours interdit sans accord : 4B, BGE-M3, ingestion de documents.
