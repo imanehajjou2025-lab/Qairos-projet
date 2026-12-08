@@ -1,5 +1,6 @@
 """Importeur Trivy (`trivy ... -f json`) : paquets installés et vulnérabilités."""
 
+import hashlib
 import json
 
 from app.schemas.collect import ObservationIn
@@ -48,6 +49,42 @@ def parse(ctx: FileContext) -> list[ObservationIn]:
                                 "installed_version": vuln.get("InstalledVersion"),
                                 "fixed_version": vuln.get("FixedVersion"),
                                 "evidence": "package-manager"},
+                    raw_ref=ctx.spec.path, sha256=ctx.spec.sha256.lower(),
+                )
+            )  # fmt: skip
+        for mis in result.get("Misconfigurations") or []:
+            if str(mis.get("Status", "FAIL")).upper() != "FAIL" or not mis.get("ID"):
+                continue  # les contrôles réussis ne sont pas des observations
+            cause = mis.get("CauseMetadata") or {}
+            out.append(
+                ObservationIn(
+                    source_tool="trivy", connector_version=VERSION, type="configuration",
+                    target=target, identifier=f"{mis['ID']}:{result.get('Target', '')}",
+                    title=(mis.get("Title") or mis["ID"])[:300],
+                    severity=SEVERITY.get(str(mis.get("Severity", "")).upper(), "info"),
+                    confidence="high",
+                    normalized={"rule": mis["ID"], "file": result.get("Target"),
+                                "line": cause.get("StartLine"), "message": mis.get("Message"),
+                                "resolution": mis.get("Resolution"), "iac_type": result.get("Type"),
+                                "evidence": "iac-scan"},
+                    raw_ref=ctx.spec.path, sha256=ctx.spec.sha256.lower(),
+                )
+            )  # fmt: skip
+        for sec in result.get("Secrets") or []:
+            rule = sec.get("RuleID")
+            if not rule:
+                continue
+            line = sec.get("StartLine")
+            key = hashlib.sha256(f"{rule}|{result.get('Target')}|{line}".encode()).hexdigest()[:16]
+            out.append(  # la valeur du secret n'est jamais conservée
+                ObservationIn(
+                    source_tool="trivy", connector_version=VERSION, type="secret",
+                    target=target, identifier=f"{rule}:{key}",
+                    title=(sec.get("Title") or rule)[:300],
+                    severity=SEVERITY.get(str(sec.get("Severity", "")).upper(), "high"),
+                    confidence="medium",
+                    normalized={"rule": rule, "file": result.get("Target"), "line": line,
+                                "evidence": "secret-scan"},
                     raw_ref=ctx.spec.path, sha256=ctx.spec.sha256.lower(),
                 )
             )  # fmt: skip

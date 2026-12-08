@@ -37,3 +37,20 @@ anonymisé comme échantillon de test**, relancer toute la suite.
 ## 4. Résultats à consigner
 Par outil : version, nombre d'éléments dans le rapport source, nombre d'observations importées,
 écarts expliqués. Toute divergence non expliquée bloque la validation de l'importeur concerné.
+
+## 5. Résultats de validation sur rapports RÉELS (2026-12-08)
+Le laboratoire MAROCOMMERCE n'est toujours pas fourni. En attendant, les outils disponibles
+localement (images Docker déjà présentes) ont été **exécutés réellement** sur des cibles construites
+pour l'occasion ; leurs sorties brutes sont dans `core/tests/fixtures/real/` (seules les valeurs de
+secrets sont masquées) et testées par `core/tests/test_s2_real_reports.py`.
+
+| Outil | Version | Exécution | Résultat |
+|---|---|---|---|
+| Gitleaks | 8.x (image `zricethezav/gitleaks`) | `detect --no-git -f json` sur un dossier contenant un faux jeton | importé tel quel ; **valeur du secret absente** de la base et du rapport d'import |
+| Trivy `config` | 0.70.0 | dossier avec un Dockerfile non sûr | **écart trouvé** : l'importeur ignorait `Misconfigurations` / `Secrets` ; corrigé ; 4 échecs source = 4 observations `configuration` |
+| Scanners TLS / SSH | sslyze, ssh-audit (déjà en P5) | labs Docker `lab-legacy` / `lab-pqc` | validés en pile Docker réelle (`scripts/e2e_stack.py`) |
+
+**Non validés sur rapports réels** (outils non disponibles localement ; leur téléchargement n'a pas
+été autorisé) : Lynis, OpenSCAP, Nmap, OpenVAS/Greenbone, ZAP, Checkov, et Trivy en mode
+`image`/vulnérabilités (base de vulnérabilités à télécharger). Leur statut reste « validé sur
+échantillons uniquement ». Le plan des §2–§4 reste à dérouler sur le laboratoire MAROCOMMERCE.
