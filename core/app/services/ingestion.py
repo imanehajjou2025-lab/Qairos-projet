@@ -124,25 +124,48 @@ class StoreResult:
     items: list[tuple[int, Observation, str]] = field(default_factory=list)
 
 
+CHUNK = 500  # taille des lots pour les requêtes IN (volumes : milliers d'observations)
+
+
+def _batched(values: list, size: int = CHUNK):
+    for start in range(0, len(values), size):
+        yield values[start : start + size]
+
+
 def store_observations(
     db: Session, user: User, items: list[ObservationIn], scope_id: uuid.UUID | None
 ) -> StoreResult:
-    """Déduplication, provenance et rattachement automatique (le périmètre est vérifié avant)."""
+    """Déduplication, provenance et rattachement automatique (le périmètre est vérifié avant).
+
+    Traitement par lots : observations et rattachements existants lus en quelques requêtes, un seul
+    `flush` à la fin, identifiants attribués côté application, candidats mémorisés par cible.
+    Le comportement est identique à un traitement ligne à ligne."""
     now = datetime.now(UTC)
     assets = active_assets(db, user.org_id)
+    keys = [dedup_key(item) for item in items]
     seen: dict[str, Observation] = {}
+    for chunk in _batched(sorted(set(keys))):
+        for found in db.scalars(
+            select(Observation).where(
+                Observation.org_id == user.org_id, Observation.dedup_key.in_(chunk)
+            )
+        ):
+            seen[found.dedup_key] = found
+    known_matches: dict[uuid.UUID, dict[uuid.UUID, ObservationMatch]] = {}
+    for chunk in _batched([o.id for o in seen.values()]):
+        for m in db.scalars(
+            select(ObservationMatch).where(ObservationMatch.observation_id.in_(chunk))
+        ):
+            known_matches.setdefault(m.observation_id, {})[m.asset_id] = m
+    candidates: dict[str, list] = {}
     result = StoreResult()
 
-    for index, item in enumerate(items):
-        key = dedup_key(item)
+    for index, (item, key) in enumerate(zip(items, keys, strict=True)):
         observed = item.observed_at or now
-        obs = seen.get(key) or db.scalar(
-            select(Observation).where(
-                Observation.org_id == user.org_id, Observation.dedup_key == key
-            )
-        )
+        obs = seen.get(key)
         if obs is None:
             obs = Observation(
+                id=uuid.uuid4(),
                 org_id=user.org_id,
                 dedup_key=key,
                 source_tool=item.source_tool,
@@ -181,7 +204,6 @@ def store_observations(
                 obs.scope_id = scope_id
                 if obs.status == ObservationStatus.RESOLVED:
                     obs.status = ObservationStatus.OPEN  # revue après correction : régression
-        db.flush()
         seen[key] = obs
         # Provenance : chaque réception est conservée, jamais écrasée.
         db.add(
@@ -197,9 +219,26 @@ def store_observations(
                 ingested_by=user.id,
             )
         )
-        auto_match(db, obs, assets)
-        db.flush()
+        existing = known_matches.setdefault(obs.id, {})
+        if obs.target not in candidates:
+            candidates[obs.target] = find_candidates(obs.target, assets)
+        has_confirmed = any(m.match_type == MatchType.CONFIRMED for m in existing.values())
+        for candidate in candidates[obs.target]:
+            if candidate.asset_id in existing:
+                continue  # déjà rattaché, incertain ou rejeté par un analyste
+            if has_confirmed and candidate.match_type == MatchType.UNCERTAIN:
+                continue
+            match = ObservationMatch(
+                org_id=obs.org_id,
+                observation_id=obs.id,
+                asset_id=candidate.asset_id,
+                match_type=candidate.match_type,
+                reason=candidate.reason,
+            )
+            db.add(match)
+            existing[candidate.asset_id] = match
         result.items.append((index, obs, outcome))
+    db.flush()
     return result
 
 
