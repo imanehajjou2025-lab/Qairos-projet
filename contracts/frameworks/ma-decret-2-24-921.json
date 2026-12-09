@@ -1,0 +1,131 @@
+{
+ "code": "MA-DECRET-2-24-921",
+ "name": "Décret n° 2-24-921 — Recours aux prestataires Cloud (entités et IIV)",
+ "version": "2024-10-22",
+ "source": "Bulletin officiel n° 7380 (20-2-2025)",
+ "license_note": "Texte officiel marocain : identifiants d'articles et titres de chapitres uniquement. À confronter au BO avant source_verified.",
+ "published_on": "2024-10-22",
+ "source_document_sha256": "9d7489130040cc477943bf6b9b8cac0f4adebf017e661503c7ba2cbfcc738c17",
+ "requirements": [
+  {
+   "ref": "D2-24-921/Art.1",
+   "title": "Décret 2-24-921, art. 1 — Chapitre premier — Dispositions générales",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.2",
+   "title": "Décret 2-24-921, art. 2 — Chapitre premier — Dispositions générales",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.3",
+   "title": "Décret 2-24-921, art. 3 — Section première — – Exigences de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.4",
+   "title": "Décret 2-24-921, art. 4 — Section première — – Exigences de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.5",
+   "title": "Décret 2-24-921, art. 5 — Section première — – Exigences de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.6",
+   "title": "Décret 2-24-921, art. 6 — Section 2 — – Procédure de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.7",
+   "title": "Décret 2-24-921, art. 7 — Section 2 — – Procédure de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.8",
+   "title": "Décret 2-24-921, art. 8 — Section 2 — – Procédure de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.9",
+   "title": "Décret 2-24-921, art. 9 — Section 2 — – Procédure de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.10",
+   "title": "Décret 2-24-921, art. 10 — Section 2 — – Procédure de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.11",
+   "title": "Décret 2-24-921, art. 11 — Section 2 — – Procédure de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.12",
+   "title": "Décret 2-24-921, art. 12 — Section 2 — – Procédure de qualification",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.13",
+   "title": "Décret 2-24-921, art. 13 — Section 3 — – Engagements du prestataire de services Cloud et son audit",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.14",
+   "title": "Décret 2-24-921, art. 14 — Section 3 — – Engagements du prestataire de services Cloud et son audit",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.15",
+   "title": "Décret 2-24-921, art. 15 — Section 4 — – Cessation de fournir des prestations de services Cloud et retrait de la qualif…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.16",
+   "title": "Décret 2-24-921, art. 16 — Section 4 — – Cessation de fournir des prestations de services Cloud et retrait de la qualif…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.17",
+   "title": "Décret 2-24-921, art. 17 — Chapitre III — Dispositions diverses et transitoires",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.18",
+   "title": "Décret 2-24-921, art. 18 — Chapitre III — Dispositions diverses et transitoires",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.19",
+   "title": "Décret 2-24-921, art. 19 — Chapitre III — Dispositions diverses et transitoires",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "D2-24-921/Art.20",
+   "title": "Décret 2-24-921, art. 20 — Chapitre III — Dispositions diverses et transitoires",
+   "type": "regulatory",
+   "source_verified": false
+  }
+ ]
+}

@@ -1,0 +1,413 @@
+{
+ "code": "MA-LOI-09-08",
+ "name": "Loi marocaine n° 09-08 — Protection des données à caractère personnel",
+ "version": "2009-02-18",
+ "source": "Bulletin officiel (texte de loi)",
+ "license_note": "Texte officiel marocain : identifiants d'articles et titres de chapitres/sections uniquement. À confronter au BO avant source_verified.",
+ "published_on": "2009-02-18",
+ "source_document_sha256": "4b5e910545336cc9d66e0a4f9af648f1b10f1c9dfb97059e610751783d2ad7ed",
+ "requirements": [
+  {
+   "ref": "L09-08/Art.1",
+   "title": "Loi 09-08, art. 1 — Chapitre premier — DISPOSITIONS GENERALES Section première. – Définitions et champ d’application",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.2",
+   "title": "Loi 09-08, art. 2 — Chapitre premier — DISPOSITIONS GENERALES Section première. – Définitions et champ d’application",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.3",
+   "title": "Loi 09-08, art. 3 — Section 2 — – Qualité des données et consentement préalable de la personne concernée",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.4",
+   "title": "Loi 09-08, art. 4 — Section 2 — – Qualité des données et consentement préalable de la personne concernée",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.5",
+   "title": "Loi 09-08, art. 5 — Chapitre II — DES DROITS DE LA PERSONNE CONCERNEE",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.6",
+   "title": "Loi 09-08, art. 6 — Chapitre II — DES DROITS DE LA PERSONNE CONCERNEE",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.7",
+   "title": "Loi 09-08, art. 7 — Chapitre II — DES DROITS DE LA PERSONNE CONCERNEE",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.8",
+   "title": "Loi 09-08, art. 8 — Chapitre II — DES DROITS DE LA PERSONNE CONCERNEE",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.9",
+   "title": "Loi 09-08, art. 9 — Chapitre II — DES DROITS DE LA PERSONNE CONCERNEE",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.10",
+   "title": "Loi 09-08, art. 10 — Chapitre II — DES DROITS DE LA PERSONNE CONCERNEE",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.11",
+   "title": "Loi 09-08, art. 11 — Chapitre II — DES DROITS DE LA PERSONNE CONCERNEE",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.12",
+   "title": "Loi 09-08, art. 12 — Chapitre III — DES OBLIGATIONS DES RESPONSABLES DU",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.13",
+   "title": "Loi 09-08, art. 13 — Section première — – Déclaration préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.14",
+   "title": "Loi 09-08, art. 14 — Section première — – Déclaration préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.15",
+   "title": "Loi 09-08, art. 15 — Section première — – Déclaration préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.16",
+   "title": "Loi 09-08, art. 16 — Section première — – Déclaration préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.17",
+   "title": "Loi 09-08, art. 17 — Section première — – Déclaration préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.18",
+   "title": "Loi 09-08, art. 18 — Section première — – Déclaration préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.19",
+   "title": "Loi 09-08, art. 19 — Section première — – Déclaration préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.20",
+   "title": "Loi 09-08, art. 20 — Section première — – Déclaration préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.21",
+   "title": "Loi 09-08, art. 21 — Section 2 — – Autorisation préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.22",
+   "title": "Loi 09-08, art. 22 — Section 2 — – Autorisation préalable",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.23",
+   "title": "Loi 09-08, art. 23 — Section 3 — – Des obligations de confidentialité et de sécurité des traitements et de secret profe…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.24",
+   "title": "Loi 09-08, art. 24 — Section 3 — – Des obligations de confidentialité et de sécurité des traitements et de secret profe…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.25",
+   "title": "Loi 09-08, art. 25 — Section 3 — – Des obligations de confidentialité et de sécurité des traitements et de secret profe…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.26",
+   "title": "Loi 09-08, art. 26 — Section 3 — – Des obligations de confidentialité et de sécurité des traitements et de secret profe…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.27",
+   "title": "Loi 09-08, art. 27 — Section première — – Institution, pouvoirs et attributions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.28",
+   "title": "Loi 09-08, art. 28 — Section première — – Institution, pouvoirs et attributions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.29",
+   "title": "Loi 09-08, art. 29 — Section première — – Institution, pouvoirs et attributions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.30",
+   "title": "Loi 09-08, art. 30 — Section première — – Institution, pouvoirs et attributions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.31",
+   "title": "Loi 09-08, art. 31 — Section première — – Institution, pouvoirs et attributions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.32",
+   "title": "Loi 09-08, art. 32 — Section 2 — – Composition de la commission nationale",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.33",
+   "title": "Loi 09-08, art. 33 — Section 3 — – Organisation et fonctionnement de la Commission nationale",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.34",
+   "title": "Loi 09-08, art. 34 — Section 3 — – Organisation et fonctionnement de la Commission nationale",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.35",
+   "title": "Loi 09-08, art. 35 — Section 4 — – Statut des membres",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.36",
+   "title": "Loi 09-08, art. 36 — Section 4 — – Statut des membres",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.37",
+   "title": "Loi 09-08, art. 37 — Section 4 — – Statut des membres",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.38",
+   "title": "Loi 09-08, art. 38 — Section 4 — – Statut des membres",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.39",
+   "title": "Loi 09-08, art. 39 — Section 4 — – Statut des membres",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.40",
+   "title": "Loi 09-08, art. 40 — Section 5 — – Administration",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.41",
+   "title": "Loi 09-08, art. 41 — Section 5 — – Administration",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.42",
+   "title": "Loi 09-08, art. 42 — Section 5 — – Administration",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.43",
+   "title": "Loi 09-08, art. 43 — Chapitre V — Du transfert de données vers un pays étranger",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.44",
+   "title": "Loi 09-08, art. 44 — Chapitre V — Du transfert de données vers un pays étranger",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.45",
+   "title": "Loi 09-08, art. 45 — Chapitre VI — Du registre national de la protection des données à caractère personnel et des limit…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.46",
+   "title": "Loi 09-08, art. 46 — Chapitre VI — Du registre national de la protection des données à caractère personnel et des limit…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.47",
+   "title": "Loi 09-08, art. 47 — Chapitre VI — Du registre national de la protection des données à caractère personnel et des limit…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.48",
+   "title": "Loi 09-08, art. 48 — Chapitre VI — Du registre national de la protection des données à caractère personnel et des limit…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.49",
+   "title": "Loi 09-08, art. 49 — Chapitre VI — Du registre national de la protection des données à caractère personnel et des limit…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.50",
+   "title": "Loi 09-08, art. 50 — Chapitre VI — Du registre national de la protection des données à caractère personnel et des limit…",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.51",
+   "title": "Loi 09-08, art. 51 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.52",
+   "title": "Loi 09-08, art. 52 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.53",
+   "title": "Loi 09-08, art. 53 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.54",
+   "title": "Loi 09-08, art. 54 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.55",
+   "title": "Loi 09-08, art. 55 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.56",
+   "title": "Loi 09-08, art. 56 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.57",
+   "title": "Loi 09-08, art. 57 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.58",
+   "title": "Loi 09-08, art. 58 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.59",
+   "title": "Loi 09-08, art. 59 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.60",
+   "title": "Loi 09-08, art. 60 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.61",
+   "title": "Loi 09-08, art. 61 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.62",
+   "title": "Loi 09-08, art. 62 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.63",
+   "title": "Loi 09-08, art. 63 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.64",
+   "title": "Loi 09-08, art. 64 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.65",
+   "title": "Loi 09-08, art. 65 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.66",
+   "title": "Loi 09-08, art. 66 — Chapitre VII — Des sanctions",
+   "type": "regulatory",
+   "source_verified": false
+  },
+  {
+   "ref": "L09-08/Art.67",
+   "title": "Loi 09-08, art. 67 — Chapitre VIII — Dispositions transitoires",
+   "type": "regulatory",
+   "source_verified": false
+  }
+ ]
+}
