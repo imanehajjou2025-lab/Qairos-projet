@@ -42,6 +42,10 @@ def _load_reference(args: argparse.Namespace) -> int:
     from app.services.threat_feeds import LOADERS, FeedError
 
     content = Path(args.file).read_bytes()
+    if content[:2] == bytes([0x1F, 0x8B]):  # flux officiels distribués compressés (EPSS : .csv.gz)
+        import gzip
+
+        content = gzip.decompress(content)
     with get_sessionmaker()() as db:
         try:
             count = LOADERS[args.kind](db, content, args.version, args.source_url)
