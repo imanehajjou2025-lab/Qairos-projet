@@ -102,7 +102,7 @@ Les points « Reste à faire » des §4 et §5 qui dépendent de **vos rapports 
 | Décrets 2-21-406, 2-08-518, 2-09-165 | **Non ingérés** : PDF scannés, OCR requis | Limite |
 | Gitleaks, Trivy (configs + secrets) | Docker épinglé par empreinte → paquet → import → rattachement ; secret absent des observations | **Réel** (`scripts/e2e_tools_import.py`) |
 | Trivy (CVE) | Base déjà présente sur le PC (volume Docker `trivy-cache`, **datée du 2026-07-17**, donc ancienne) utilisée hors ligne (`QAIROS_TRIVY_CACHE`, `QAIROS_TRIVY_OFFLINE=1`) : 9 CVE détectées sur un `requirements.txt` volontairement vulnérable, importées et rattachées | **Réel** (base ancienne : à rafraîchir) |
-| Checkov, ZAP | Exécuteurs écrits ; images **non téléchargeables** (réseau), aucun outil installé sur le PC (vérifié : ni checkov, ni ZAP, ni nmap, ni semgrep) | **Non validé** (téléchargement relancé demain) |
+| Checkov 3.2.510, ZAP 2.16.1 (Docker, versions épinglées) | Checkov : 10 non-conformités IaC importées ; ZAP baseline **passif** sur `lab-legacy` (lab autorisé, HTTPS) : 6 alertes importées. Le rattachement à un actif n'a pas été vérifié pour ZAP (pas d'actif `lab-legacy` créé dans ce scénario) | **Réel** (`scripts/e2e_tools_import.py --tools checkov zap-baseline`) |
 | SonarCloud | Importeur + exécuteur API (jeton en variable d'environnement) | Échantillon au format de l'API ; **appel réel non validé** (pas de jeton) |
 | Agent de scan (Core) | 37 tests + passerelle limitée à `/agent` | Tests (nmap simulé) |
 | Agent de scan (Linux, nmap réel, Core réel) | job → refus sans approbation → auto-approbation refusée → approbation RSSI → scan réel du lab → import → rattachement ; cible hors périmètre refusée | **Réel** (`scripts/e2e_agent.py`, HTTP en réseau Docker de test) |
