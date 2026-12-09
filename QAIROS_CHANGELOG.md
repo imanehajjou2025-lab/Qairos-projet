@@ -99,3 +99,8 @@ Validés étape par étape par l'utilisatrice (« Oui, lance Px »). Détail : `
 - **Tests** : Core suite complète verte (452 collectés, 2 ignorés), IA 83 collectés sans échec, ruff propre ; scénarios réels sur pile Docker (`scripts/e2e_*.py`, `load_*.py`).
 - **Limites** : pas de frontend ; 6 importeurs non validés sur rapports réels ; CMS RFC 3161 non validé en code ; Ollama CPU lent.
 - **Non fait volontairement** : 4B, BGE-M3, ingestion des documents NIST/ISO.
+
+## 2026-12-09 — Finalisation des restes phases 1–4A
+Flux officiels, import par lots, exercice clés réel, jetons RFC 3161 réels (DigiCert/Sectigo), évaluation Qwen, résilience IA réelle,
+index de référentiels traçables, exécuteurs Gitleaks/Trivy/Checkov/ZAP/SonarCloud, importeur SonarCloud, agent de scan + passerelle,
+scripts Kali. Détail et niveau de preuve : docs/RAPPORT_VALIDATION_PHASES_1_4A.md (addendum). Phase 4B NON commencée.

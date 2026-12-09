@@ -84,3 +84,25 @@ Outils présents : images Docker `aquasec/trivy:0.70.0` et `zricethezav/gitleaks
 
 ## 8. Condition avant la 4B
 Les points « Reste à faire » des §4 et §5 qui dépendent de **vos rapports réels** (Lynis, OpenSCAP, Nmap, OpenVAS, ZAP, Checkov) et de **votre VM Kali** ne peuvent pas être clos sans vous. Je n'ai pas commencé la 4B.
+
+---
+
+## Addendum du 2026-12-09 — éléments restants traités (preuves)
+
+| Élément | Résultat | Nature de la preuve |
+|---|---|---|
+| Flux officiels KEV / EPSS / NVD | Chargés (1815 KEV, 421 025 EPSS, 200 CVE NVD), recoupés | **Réel** (flux officiels du 2026-12-09) |
+| Import de milliers de résultats | 5000 obs. : nmap 87→6,7 s, openvas 47→3,8 s, trivy 37→2,9 s | Mesure sur rapports **générés** (synthétiques) |
+| Rotation / perte / restauration des clés | Scellement refusé sans clé (409 explicite), vérification sans clé OK, restauration OK | **Réel** (pile Docker, `scripts/e2e_key_restore.py`) |
+| Jeton RFC 3161 d'une TSA publique | DigiCert et Sectigo : signature + chaîne vérifiées (`tsa_verify`) ; jeton altéré / mauvaise empreinte / expiré refusés | **Réel** (FreeTSA a répondu HTTP 500 : non utilisée) |
+| Qualité rédactionnelle Qwen2.5-7B | 6 cas : schéma 100 %, français 100 %, références valides 100 %, rappel des faits 0,86, **1 échec** (cas injection : le jeton piégé est recopié comme un fait, sans obéissance) ; erreurs factuelles relevées (« 4 sur 5 ») | **Réel** (`docs/bench/eval-qwen2.5-7b.json`) |
+| 2 processus IA simultanés | Créneau partagé : le 2ᵉ reçoit 503 ; quota partagé : 429 quel que soit le processus | **Réel** (uvicorn ×2 + Valkey) ; note : les 2 premières requêtes du test de quota sont tronquées (502) par conception |
+| Arrêt brutal d'Ollama pendant la génération | 503 immédiat, créneau libéré, reprise OK après redémarrage | **Réel** (`scripts/e2e_ai_resilience.py --kill-ollama`) |
+| Référentiels ISO 27001/27002/27005, lois 05-20 / 09-08, décret 2-24-921 | 93+93+28+22+67+53+20 entrées (identifiants + intitulés ≤ 120 car.), `source_verified=false`, INVENTORY.csv rempli (10 documents) | Extraction réelle des PDF locaux ; **aucun texte de norme** |
+| Décrets 2-21-406, 2-08-518, 2-09-165 | **Non ingérés** : PDF scannés, OCR requis | Limite |
+| Gitleaks, Trivy (configs + secrets) | Docker épinglé par empreinte → paquet → import → rattachement ; secret absent des observations | **Réel** (`scripts/e2e_tools_import.py`) |
+| Trivy (CVE), Checkov, ZAP | Exécuteurs écrits ; images/base **non téléchargeables** (réseau) | **Non validé** |
+| SonarCloud | Importeur + exécuteur API (jeton en variable d'environnement) | Échantillon au format de l'API ; **appel réel non validé** (pas de jeton) |
+| Agent de scan (Core) | 37 tests + passerelle limitée à `/agent` | Tests (nmap simulé) |
+| Agent de scan (Linux, nmap réel, Core réel) | job → refus sans approbation → auto-approbation refusée → approbation RSSI → scan réel du lab → import → rattachement ; cible hors périmètre refusée | **Réel** (`scripts/e2e_agent.py`, HTTP en réseau Docker de test) |
+| Agent sur Kali, OpenVAS, Lynis, OpenSCAP, liaison VirtualBox, HTTPS + pare-feu Windows | Scripts et guide prêts (`scanner-agent/install`, `docs/KALI_AGENT_GUIDE.md`) | **Non validé : dépend de la VM de l'utilisatrice** |
