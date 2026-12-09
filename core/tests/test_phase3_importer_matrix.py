@@ -1,4 +1,4 @@
-"""Phase 3 — matrice commune aux 9 importeurs : fichier vide, tronqué, binaire, réimport, SARIF.
+"""Phase 3 — matrice commune aux 10 importeurs : fichier vide, tronqué, binaire, réimport, SARIF.
 
 Complète les tests par outil (test_p3a_importers, test_s2_real_reports) sans les répéter.
 Les fichiers valides utilisés pour le réimport sont des ÉCHANTILLONS (voir ces modules)."""
@@ -9,7 +9,7 @@ from tests.test_p3a_importers import NMAP, SARIF, _run, env  # noqa: F401
 
 TOOLS = {
     "nmap": "x.xml", "trivy": "x.json", "lynis": "x.dat", "openvas": "x.xml", "openscap": "x.xml",
-    "zap": "x.json", "gitleaks": "x.json", "checkov": "x.json", "sarif": "x.sarif",
+    "zap": "x.json", "gitleaks": "x.json", "checkov": "x.json", "sarif": "x.sarif", "sonarcloud": "x.json",
 }  # fmt: skip
 
 

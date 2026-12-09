@@ -8,6 +8,7 @@ from app.connectors.importers import (
     openscap,
     openvas,
     sarif_generic,
+    sonarcloud,
     trivy,
     zap,
 )
@@ -23,5 +24,6 @@ for _name, _module in (
     ("gitleaks", gitleaks),
     ("checkov", checkov),
     ("sarif", sarif_generic),
+    ("sonarcloud", sonarcloud),
 ):
     register_importer(_name, _module.parse)
