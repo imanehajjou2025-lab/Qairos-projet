@@ -82,6 +82,22 @@ services:
     healthcheck:
       disable: true
 
+  # --- Passerelle HTTPS des agents scanners (Kali) : profil `kali`, n'expose que /api/v1/agent/* et /health,
+  # sur l'IP Host-only de Windows (KALI_HOST_IP ; 127.0.0.1 par défaut). Postgres et Valkey ne sont jamais publiés.
+  agent-gateway:
+    image: qairos-core:dev
+    profiles: [kali]
+    command: ["uvicorn", "app.agent_gateway:app", "--host", "0.0.0.0", "--port", "8443",
+              "--ssl-keyfile", "/certs/gateway.key", "--ssl-certfile", "/certs/gateway.crt"]
+    environment: *core-env
+    depends_on:
+      core: { condition: service_healthy }
+    volumes:
+      - core-data:/data
+      - ./gateway-certs:/certs:ro
+    ports:
+      - "${KALI_HOST_IP:-127.0.0.1}:8443:8443"
+
   # --- Service IA (4A) : parle à Ollama (hôte par défaut) ; quotas et créneaux partagés dans Valkey.
   ai:
     build: ../ai

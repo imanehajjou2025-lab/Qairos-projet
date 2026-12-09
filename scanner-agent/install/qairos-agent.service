@@ -1,0 +1,23 @@
+[Unit]
+Description=QAIROS Scanner Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=qairos-agent
+Group=qairos-agent
+ExecStart=/opt/qairos-agent/venv/bin/python -m qairos_scanner_agent.cli --config /etc/qairos-agent/agent.toml
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/qairos-agent
+# nmap : SYN scan sans root via capacités ciblées (sinon -sT) ; aucune autre capacité
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+SupplementaryGroups=_gvm
+
+[Install]
+WantedBy=multi-user.target

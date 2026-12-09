@@ -1,0 +1,16 @@
+# /etc/qairos-agent/agent.toml  (propriétaire qairos-agent, mode 0640)
+core_url = "https://192.168.56.1:8443"          # IP Host-only de Windows + port de la passerelle (HTTPS obligatoire)
+token_file = "/etc/qairos-agent/token"          # mode 0600 ; jamais le jeton dans ce fichier ni en argument
+ca_file = "/etc/qairos-agent/core-ca.pem"       # certificat de la passerelle (copié depuis Windows)
+# client_cert = "/etc/qairos-agent/client.pem"  # mTLS facultatif
+# client_key  = "/etc/qairos-agent/client.key"
+allowed_targets = ["192.168.56.0/24"]            # second verrou : l'agent refuse tout le reste, quoi que dise le Core
+enabled_tools = ["nmap_scan", "lynis_audit", "openscap_scan", "openvas_scan"]
+self_addresses = ["192.168.56.101"]              # adresse(s) de CETTE VM Kali : seules cibles de lynis/openscap
+work_dir = "/var/lib/qairos-agent/work"
+poll_seconds = 15
+[timeouts]
+nmap_scan = 1800
+openvas_scan = 14400
+lynis_audit = 900
+openscap_scan = 1800
