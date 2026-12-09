@@ -1,0 +1,22 @@
+[project]
+name = "qairos-scanner-agent"
+version = "0.1.0"
+description = "Agent de scan QAIROS (Kali) : récupère des tâches approuvées, exécute une liste blanche d'outils, transmet les rapports."
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.27"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+qairos-scanner-agent = "qairos_scanner_agent.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["qairos_scanner_agent*"]
+
+[tool.ruff]
+line-length = 110

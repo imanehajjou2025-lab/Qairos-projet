@@ -1,0 +1,9 @@
+# Environnement Linux de test de l'agent : nmap RÉEL + pytest (Kali/Debian-like).
+FROM python:3.11-slim-trixie
+RUN apt-get update && apt-get install -y --no-install-recommends nmap iproute2 && rm -rf /var/lib/apt/lists/*
+WORKDIR /agent
+COPY pyproject.toml ./
+COPY qairos_scanner_agent ./qairos_scanner_agent
+RUN pip install --no-cache-dir -e ".[dev]"
+COPY tests ./tests
+CMD ["pytest", "-q", "-p", "no:cacheprovider"]
