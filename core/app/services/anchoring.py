@@ -233,7 +233,8 @@ def tsa_verify(token: bytes, digest: bytes, *, ca_file: str, untrusted_file: str
         except (subprocess.TimeoutExpired, OSError) as exc:
             raise SinkError(f"TSA : openssl inutilisable ({type(exc).__name__})") from exc
     if r.returncode != 0:
-        raise SinkError("TSA : signature ou chaîne invalide (" + (r.stderr or r.stdout).strip()[-160:] + ")")
+        detail = " ".join(ln for ln in (r.stderr or r.stdout).splitlines() if not ln.startswith("Using configuration"))
+        raise SinkError("TSA : signature ou chaîne invalide (" + detail.strip()[-200:] + ")")
 
 
 def tsa_publish(record_sha256: str) -> tuple[str, bytes]:
