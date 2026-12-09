@@ -11,7 +11,7 @@ MAX_RESULTS = 20000
 def parse(ctx: FileContext) -> list[ObservationIn]:
     doc = sarif.load(ctx.content)
     if doc is None:
-        raise ValueError("Ce fichier n'est pas un document SARIF (« version » et « runs » attendus)")
+        raise ValueError("Ce fichier n'est pas un document SARIF (version et runs attendus)")
     driver = ""
     for run in doc.get("runs", []):
         driver = str(((run.get("tool") or {}).get("driver") or {}).get("name") or driver)[:80]

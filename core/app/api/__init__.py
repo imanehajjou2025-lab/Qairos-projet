@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api import (
     access,
+    agent,
     ai,
     assets,
     audit_log,
@@ -28,6 +29,7 @@ from app.api import (
     reports,
     risks,
     roles,
+    scans,
     scopes,
     tasks,
     users,
@@ -52,6 +54,8 @@ api_router.include_router(compliance.router)
 api_router.include_router(evidence.router)
 api_router.include_router(ledger.router)
 api_router.include_router(reports.router)
+api_router.include_router(scans.router)
+api_router.include_router(agent.router)
 api_router.include_router(audits.router)
 api_router.include_router(imports.router)
 api_router.include_router(reference.router)
