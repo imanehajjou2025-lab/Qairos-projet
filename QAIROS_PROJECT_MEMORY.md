@@ -83,7 +83,7 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 | 4 IA | passerelle, contexte, validateur déterministe de plans, brouillons tracés, mock `ai/mock/` (détail : `docs/PHASE4_AI_INTEGRATION.md`) | `COMPLETED_PENDING_VALIDATION` (aucun test avec un vrai modèle) |
 | 4A Moteur IA réel | service `ai/qairos_ai/` (Ollama + Mock, prompts versionnés, JSON contraint, quotas Valkey partagés, flux SSE, annulation, délais, garde-fous), passerelle Core adaptée, testé avec Qwen2.5-7B (détail : `docs/PHASE4A_BILAN.md`) | `COMPLETED_PENDING_VALIDATION` |
 | 4B–4F RAG, assistants, conversation, évaluation | voir `docs/PHASE4_REAL_AI_ARCHITECTURE.md` | `NOT_STARTED` (4B attend la validation du bilan 4A) |
-| 5 Stabilisation | | `NOT_STARTED` |
+| 5 Stabilisation | dont sous-lot « preuves de conformité vérifiables » (ancrage OpenTimestamps, certificat signé, vérificateur autonome) : `docs/PHASE5_PREUVES_VERIFIABLES.md` | `NOT_STARTED` |
 | 6–8 Frontend, validation globale | | `NOT_STARTED` |
 
 État réel par module (✅ / 🟡 / ⬜) : `docs/PHASE1_ARCHITECTURE.md` § 1.1. En résumé : M1–M5 partiels, M7 presque complet, M6 et M8–M14, Q-THREAT, Q-CONTROL absents.
