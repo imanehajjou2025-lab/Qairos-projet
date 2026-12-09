@@ -23,7 +23,7 @@ asset = c.post("/api/v1/assets", headers=h, json={"name": "app-demo", "type": "a
 env = {**os.environ, "QAIROS_EMAIL": email, "QAIROS_PASSWORD": pw}
 for tool in a.tools:
     p = subprocess.run([sys.executable, "scripts/qairos_tools.py", tool, "--path", a.path, "--target", "app-demo", "--scope-id", scope["id"],
-                        "--core", a.core], env=env, capture_output=True, text=True, check=False, timeout=1800)
+                        "--core", a.core, *(["--vuln"] if tool == "trivy-fs" and os.environ.get("QAIROS_TRIVY_OFFLINE") == "1" else [])], env=env, capture_output=True, text=True, check=False, timeout=1800)
     print("   ", (p.stdout or p.stderr).strip().replace("\n", " | ")[:300])
     check(f"{tool} : exécution + import", p.returncode == 0, (p.stderr or p.stdout)[-300:])
 obs = c.get("/api/v1/observations", headers=h, params={"limit": 200}).json()

@@ -49,7 +49,9 @@ def run_tool(a, work: Path) -> tuple[str, str, str, str]:
     if a.cmd in ("trivy-fs", "trivy-config"):
         mode = "fs" if a.cmd == "trivy-fs" else "config"
         extra = ["--scanners", "vuln,secret,misconfig" if a.vuln else "secret,misconfig"] if mode == "fs" else []
-        cache = ["-v", "qairos-trivy-cache:/root/.cache"]
+        cache = ["-v", f"{os.environ.get('QAIROS_TRIVY_CACHE', 'qairos-trivy-cache')}:/root/.cache"]
+        if os.environ.get("QAIROS_TRIVY_OFFLINE") == "1":  # base déjà en cache (aucun téléchargement) : peut être ancienne, voir metadata.json
+            extra += ["--skip-db-update", "--skip-java-db-update"]
         r = docker(["run", "--rm", *mount, *out, *cache, IMAGES["trivy"], mode, "--format", "json", "-o", "/out/report.json", *extra, "/src"])
         return "trivy", "report.json", VERSIONS["trivy"], f"trivy {mode} --format json" if r.returncode == 0 else fail(r)
     if a.cmd == "checkov":

@@ -101,7 +101,8 @@ Les points « Reste à faire » des §4 et §5 qui dépendent de **vos rapports 
 | Référentiels ISO 27001/27002/27005, lois 05-20 / 09-08, décret 2-24-921 | 93+93+28+22+67+53+20 entrées (identifiants + intitulés ≤ 120 car.), `source_verified=false`, INVENTORY.csv rempli (10 documents) | Extraction réelle des PDF locaux ; **aucun texte de norme** |
 | Décrets 2-21-406, 2-08-518, 2-09-165 | **Non ingérés** : PDF scannés, OCR requis | Limite |
 | Gitleaks, Trivy (configs + secrets) | Docker épinglé par empreinte → paquet → import → rattachement ; secret absent des observations | **Réel** (`scripts/e2e_tools_import.py`) |
-| Trivy (CVE), Checkov, ZAP | Exécuteurs écrits ; images/base **non téléchargeables** (réseau) | **Non validé** |
+| Trivy (CVE) | Base déjà présente sur le PC (volume Docker `trivy-cache`, **datée du 2026-07-17**, donc ancienne) utilisée hors ligne (`QAIROS_TRIVY_CACHE`, `QAIROS_TRIVY_OFFLINE=1`) : 9 CVE détectées sur un `requirements.txt` volontairement vulnérable, importées et rattachées | **Réel** (base ancienne : à rafraîchir) |
+| Checkov, ZAP | Exécuteurs écrits ; images **non téléchargeables** (réseau), aucun outil installé sur le PC (vérifié : ni checkov, ni ZAP, ni nmap, ni semgrep) | **Non validé** (téléchargement relancé demain) |
 | SonarCloud | Importeur + exécuteur API (jeton en variable d'environnement) | Échantillon au format de l'API ; **appel réel non validé** (pas de jeton) |
 | Agent de scan (Core) | 37 tests + passerelle limitée à `/agent` | Tests (nmap simulé) |
 | Agent de scan (Linux, nmap réel, Core réel) | job → refus sans approbation → auto-approbation refusée → approbation RSSI → scan réel du lab → import → rattachement ; cible hors périmètre refusée | **Réel** (`scripts/e2e_agent.py`, HTTP en réseau Docker de test) |
