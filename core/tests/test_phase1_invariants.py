@@ -74,8 +74,9 @@ def test_knowledge_sources_excluded_from_docker_contexts():
 
 def test_inventory_keeps_three_distinct_statuses_and_no_unauthorised_ingestion():
     with (ROOT / "knowledge_sources" / "INVENTORY.csv").open(encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
-        fields = set(csv.DictReader(open(ROOT / "knowledge_sources" / "INVENTORY.csv", encoding="utf-8")).fieldnames or [])
+        reader = csv.DictReader(fh)
+        fields = set(reader.fieldnames or [])
+        rows = list(reader)
     assert {"source_verified", "rights_verified", "ingestion_approved", "ingestion_approved_by"} <= fields
     for r in rows:  # aucune ingestion approuvée sans droits vérifiés et approbateur nommé
         if r["ingestion_approved"].strip().lower() in ("true", "1", "yes", "oui"):

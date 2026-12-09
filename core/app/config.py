@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     evidence_dir: Path = Path("./data/evidence")
     max_upload_mb: int = Field(default=50, ge=1, le=500)
     max_package_mb: int = Field(default=200, ge=1, le=2000)
+    # Agent scanner (Kali) : bail d'un job, taille max d'un rapport, tolérance d'horloge anti-rejeu
+    scan_lease_seconds: int = Field(default=900, ge=30, le=86400)
+    scan_report_max_mb: int = Field(default=50, ge=1, le=500)
+    scan_clock_skew_seconds: int = Field(default=120, ge=5, le=900)
+    scan_max_attempts: int = Field(default=3, ge=1, le=10)
     ledger_key_path: Path = Path("./data/ledger/ml-dsa-65.key")
     # Chiffre les graines du registre au repos (obligatoire en production) ; fournie hors du volume.
     ledger_key_passphrase: SecretStr | None = None
@@ -47,6 +52,8 @@ class Settings(BaseSettings):
     anchor_git_dir: Path = Path("./data/anchor-git")  # copie de travail locale
     anchor_git_branch: str = "main"
     anchor_tsa_url: str = ""  # autorité d'horodatage RFC 3161
+    anchor_tsa_ca_file: str = ""  # PEM des autorités de confiance : active la validation CMS réelle
+    anchor_tsa_untrusted_file: str = ""  # certificats intermédiaires / TSA (PEM), facultatif
     anchor_tsa_timeout_seconds: int = Field(default=15, ge=1, le=120)
     anchor_heartbeat_hours: int = Field(default=24, ge=1, le=168)
     anchor_heartbeat_max_age_hours: int = Field(default=48, ge=1, le=720)
