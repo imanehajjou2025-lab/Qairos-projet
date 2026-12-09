@@ -1,7 +1,7 @@
 """Exécute un outil de sécurité (Docker, version ÉPINGLÉE) → paquet ZIP + manifeste → import dans Core.
 
   python scripts/qairos_tools.py gitleaks      --path DOSSIER --target HOTE --scope-id ID
-  python scripts/qairos_tools.py trivy-fs      --path DOSSIER ...   (vulnérabilités + secrets + configs)
+  python scripts/qairos_tools.py trivy-fs      --path DOSSIER ...   (secrets + configs ; --vuln ajoute les CVE)
   python scripts/qairos_tools.py trivy-config  --path DOSSIER ...   (IaC)
   python scripts/qairos_tools.py checkov       --path DOSSIER ...
   python scripts/qairos_tools.py zap-baseline  --url http://hote --target HOTE [--network RESEAU_DOCKER] ...
@@ -48,7 +48,7 @@ def run_tool(a, work: Path) -> tuple[str, str, str, str]:
         return "gitleaks", "report.json", VERSIONS["gitleaks"], "gitleaks detect --no-git --redact -f json" if r.returncode == 0 else fail(r)
     if a.cmd in ("trivy-fs", "trivy-config"):
         mode = "fs" if a.cmd == "trivy-fs" else "config"
-        extra = ["--scanners", "vuln,secret,misconfig"] if mode == "fs" else []
+        extra = ["--scanners", "vuln,secret,misconfig" if a.vuln else "secret,misconfig"] if mode == "fs" else []
         cache = ["-v", "qairos-trivy-cache:/root/.cache"]
         r = docker(["run", "--rm", *mount, *out, *cache, IMAGES["trivy"], mode, "--format", "json", "-o", "/out/report.json", *extra, "/src"])
         return "trivy", "report.json", VERSIONS["trivy"], f"trivy {mode} --format json" if r.returncode == 0 else fail(r)
@@ -134,6 +134,7 @@ def main() -> int:
     ap.add_argument("--project-key"); ap.add_argument("--organization")
     ap.add_argument("--target", required=True, help="hôte du périmètre auquel rattacher les observations")
     ap.add_argument("--scope-id"); ap.add_argument("--core", default=os.environ.get("QAIROS_CORE_URL", "http://127.0.0.1:8100"))
+    ap.add_argument("--vuln", action="store_true", help="trivy-fs : active la base de vulnérabilités (téléchargement ~150 Mo)")
     ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--out", help="écrit le ZIP ici")
     a = ap.parse_args()
     if a.cmd in ("gitleaks", "trivy-fs", "trivy-config", "checkov") and not a.path:
