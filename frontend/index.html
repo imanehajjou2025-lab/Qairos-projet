@@ -6,6 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light" />
     <title>QAIROS</title>
+    <script>
+      // Applique le thème enregistré avant le premier affichage (évite le flash clair).
+      try {
+        var t = localStorage.getItem('qairos.theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.dataset.theme = t;
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

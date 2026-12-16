@@ -36,7 +36,7 @@ const NODES: Pt[] = (() => {
     x: Math.round(r() * 1200),
     y: Math.round(r() * 800),
     r: 2 + r() * 3.2,
-    color: i % 5 === 0 ? '#159A91' : i % 7 === 0 ? '#26364B' : '#173B70',
+    color: i % 5 === 0 ? '#159A91' : i % 7 === 0 ? '#7F8EA6' : '#4F7CB8',
     delay: r() * 6,
   }));
 })();
@@ -72,7 +72,7 @@ function Backdrop() {
         className="absolute inset-0 opacity-[0.07]"
         style={{
           backgroundImage:
-            'linear-gradient(#26364B 1px, transparent 1px), linear-gradient(90deg, #26364B 1px, transparent 1px)',
+            'linear-gradient(var(--qairos-fg) 1px, transparent 1px), linear-gradient(90deg, var(--qairos-fg) 1px, transparent 1px)',
           backgroundSize: '56px 56px',
           maskImage: 'radial-gradient(ellipse at center, #000 30%, transparent 75%)',
         }}

@@ -1,6 +1,6 @@
 # Frontend QAIROS (React) — socle et modules livrés
 
-Statut : **socle initial + 11 écrans branchés sur le Core** (2026-12-16). Référence de design : le frontend ARGYX (archive déposée dans `reference/`, jamais commitée) sert **uniquement d'inspiration** ; QAIROS garde son architecture, son API, son RBAC et ses données.
+Statut : **socle initial + 17 écrans branchés sur le Core, mode jour / nuit** (2026-12-16). Référence de design : le frontend ARGYX (archive déposée dans `reference/`, jamais commitée) sert **uniquement d'inspiration** ; QAIROS garde son architecture, son API, son RBAC et ses données.
 
 ## Stack et conventions
 React 19 + TypeScript strict + Vite + Tailwind 4 + React Router + Recharts + Lucide ; tests Vitest + Testing Library. Même organisation qu'ARGYX : `layout/` (sidebar, topbar, recherche Ctrl K), `components/ui` (Button, Card, Badge, Form, Overlay, Table, Toast, States), `components/blocks` (DataTable, KpiCard, Drawer, Tabs), `features/` par domaine, `hooks/useApi` (états chargement / erreur / « dernières valeurs connues »).
@@ -14,6 +14,12 @@ Jeton JWT du Core gardé en `sessionStorage` (effacé à la fermeture de l'ongle
 
 ## Écrans livrés (back-end terminé, données réelles)
 Tableau de bord par rôle · Actifs · Services métier · Cartographie (React Flow : services, actifs, dépendances, calque quantique rouge / orange / vert / gris, filtre par service, fiche détaillée) · Horloge quantique · Cryptographie (CBOM) · Gestion des risques · Conformité · Audits · Registre signé (vérification d'intégrité, scellement) · Preuves vérifiables (émission, consultation, téléchargement des certificats). La cloche d'alertes est **déduite des données réelles** du tableau de bord (aucune notification simulée).
+
+## Section Plateforme (permissions requises, données réelles)
+Journal d'audit (`auditlog.read`) · Agents de scan (`agents.manage`) · Imports et tâches (`collection.run`) · Utilisateurs (`users.manage`) · Rôles et permissions, matrice (`roles.manage`) · Notifications = événements métier et leur traitement (`events.manage`). Ces entrées n'apparaissent que si le rôle a la permission.
+
+## Mode nuit
+Bouton soleil / lune dans la barre du haut ; choix mémorisé (`localStorage`, clé `qairos.theme`) et appliqué avant le premier affichage (pas de flash). Thème de référence : clair. Le thème sombre garde l'identité (bleu roi, turquoise) sur fonds bleu nuit ; tout passe par les jetons de `src/styles/index.css`.
 
 ## Modules « à venir » (page d'information honnête, aucune donnée simulée)
 Q-THREAT · Q-CONTROL · Reporting · Assistants IA (phases 4B à 4F non commencées).

@@ -8,15 +8,30 @@ import { AuditsPage, CompliancePage, RisksPage } from './features/pages/GrcPages
 import { CertificatesPage, LedgerPage } from './features/pages/LedgerPages';
 import { DashboardPage } from './features/pages/DashboardPage';
 import { MapPage } from './features/pages/MapPage';
+import {
+  AgentsPage,
+  AuditLogPage,
+  ImportsPage,
+  NotificationsPage,
+  RolesPage,
+  UsersPage,
+} from './features/pages/PlatformPages';
 import { ModulePage } from './features/pages/ModulePage';
 import { CryptoPage, QuantumPage } from './features/pages/QuantumPages';
 import { AppLayout } from './layout/AppLayout';
 import { allItems } from './layout/navigation';
+import { ThemeProvider } from './features/theme/ThemeContext';
 import { ToastProvider } from './components/ui/Toast';
 
 const PAGES: Record<string, ReactElement> = {
   dashboard: <DashboardPage />,
   map: <MapPage />,
+  auditlog: <AuditLogPage />,
+  agents: <AgentsPage />,
+  imports: <ImportsPage />,
+  users: <UsersPage />,
+  roles: <RolesPage />,
+  notifications: <NotificationsPage />,
   assets: <AssetsPage />,
   services: <ServicesPage />,
   clock: <QuantumPage />,
@@ -59,10 +74,12 @@ const router = createBrowserRouter([
 
 export default function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }
