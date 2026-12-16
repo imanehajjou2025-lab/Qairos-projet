@@ -7,7 +7,7 @@ Toute modification de ce dossier passe par une **pull request relue par les deux
 | `observation.schema.json` | Lot d'observations envoyé à `POST /api/v1/observations` | v1.1 — types `configuration`, `software`, `secret` ajoutés (rétrocompatible) |
 | `examples/observations.openvas.json` | Exemple valide (OpenVAS + Amass) | v1.0 |
 | `ai_answer.schema.json` | Réponse de l'assistant `{answer, citations[], missing_info[], confidence}` | à écrire (P13) |
-| `openapi-core.yaml` | OpenAPI de qairos-core (exporté de FastAPI) | à générer (P13) |
+| `openapi-core.yaml` | OpenAPI de qairos-core (généré par `scripts/export_contracts.py`, vérifié par test) | généré |
 | `openapi-ai.yaml` | OpenAPI de qairos-ai | M2 |
 | `demo/` | Jeu de démo (2 organisations, ~15 actifs, 3 services…) | à écrire (P13) |
 
