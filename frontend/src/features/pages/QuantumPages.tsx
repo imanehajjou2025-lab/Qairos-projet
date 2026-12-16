@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Clock3, KeyRound } from 'lucide-react';
-import { DataTable, type Column } from '../../components/data/DataTable';
-import { Drawer } from '../../components/data/Drawer';
-import { KpiCard } from '../../components/data/KpiCard';
+import { DataTable, type Column } from '../../components/blocks/DataTable';
+import { Drawer } from '../../components/blocks/Drawer';
+import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
 import { Badge, PqcBadge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';

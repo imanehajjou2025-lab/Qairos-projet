@@ -7,6 +7,7 @@ import { AssetsPage, ServicesPage } from './features/pages/InventoryPages';
 import { AuditsPage, CompliancePage, RisksPage } from './features/pages/GrcPages';
 import { CertificatesPage, LedgerPage } from './features/pages/LedgerPages';
 import { DashboardPage } from './features/pages/DashboardPage';
+import { MapPage } from './features/pages/MapPage';
 import { ModulePage } from './features/pages/ModulePage';
 import { CryptoPage, QuantumPage } from './features/pages/QuantumPages';
 import { AppLayout } from './layout/AppLayout';
@@ -15,6 +16,7 @@ import { ToastProvider } from './components/ui/Toast';
 
 const PAGES: Record<string, ReactElement> = {
   dashboard: <DashboardPage />,
+  map: <MapPage />,
   assets: <AssetsPage />,
   services: <ServicesPage />,
   clock: <QuantumPage />,
@@ -27,8 +29,7 @@ const PAGES: Record<string, ReactElement> = {
 };
 
 const routes = allItems.map((item) => {
-  const page =
-    item.status === 'soon' ? <ModulePage item={item} /> : (PAGES[item.key] ?? <ModulePage item={item} />);
+  const page = PAGES[item.key] ?? <ModulePage item={item} />;
   return {
     path: item.path.slice(1),
     element: item.permission ? (

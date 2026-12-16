@@ -9,7 +9,7 @@ import {
   ClipboardCheck,
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from 'recharts';
-import { KpiCard } from '../../components/data/KpiCard';
+import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
 import { BAND_LABEL, Badge, bandKey, type BandKey } from '../../components/ui/Badge';
 import { Card, CardHeader } from '../../components/ui/Card';

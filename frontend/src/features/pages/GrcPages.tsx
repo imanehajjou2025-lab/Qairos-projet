@@ -1,6 +1,6 @@
 import { BadgeCheck, ClipboardCheck, ShieldAlert } from 'lucide-react';
-import { DataTable, type Column } from '../../components/data/DataTable';
-import { KpiCard } from '../../components/data/KpiCard';
+import { DataTable, type Column } from '../../components/blocks/DataTable';
+import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
 import { Badge, BandBadge, bandKey, type Tone } from '../../components/ui/Badge';
 import { Card, CardHeader } from '../../components/ui/Card';

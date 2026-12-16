@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Download, FilePlus2, ScrollText, ShieldCheck, ShieldX } from 'lucide-react';
-import { DataTable, type Column } from '../../components/data/DataTable';
-import { Drawer } from '../../components/data/Drawer';
-import { KpiCard } from '../../components/data/KpiCard';
+import { DataTable, type Column } from '../../components/blocks/DataTable';
+import { Drawer } from '../../components/blocks/Drawer';
+import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';

@@ -1,5 +1,5 @@
 import { Boxes, Globe, Layers } from 'lucide-react';
-import { DataTable, type Column } from '../../components/data/DataTable';
+import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { Async } from '../../components/ui/Async';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
