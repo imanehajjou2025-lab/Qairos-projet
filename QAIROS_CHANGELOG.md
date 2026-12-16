@@ -104,3 +104,9 @@ Validés étape par étape par l'utilisatrice (« Oui, lance Px »). Détail : `
 Flux officiels, import par lots, exercice clés réel, jetons RFC 3161 réels (DigiCert/Sectigo), évaluation Qwen, résilience IA réelle,
 index de référentiels traçables, exécuteurs Gitleaks/Trivy/Checkov/ZAP/SonarCloud, importeur SonarCloud, agent de scan + passerelle,
 scripts Kali. Détail et niveau de preuve : docs/RAPPORT_VALIDATION_PHASES_1_4A.md (addendum). Phase 4B NON commencée.
+
+## 2026-12-16 — Frontend initial (React) et phase 5A
+- Socle React 19 / TypeScript / Vite / Tailwind inspiré du frontend ARGYX (sidebar repliable, topbar, Ctrl K, composants, états chargement / erreur / « dernières valeurs connues »), palette QAIROS fournie (bleu roi, beige, turquoise, ardoise). Détail : `docs/FRONTEND.md`.
+- 10 écrans branchés sur le Core (tableau de bord par rôle, actifs, services, horloge quantique, CBOM, risques, conformité, audits, registre signé, preuves vérifiables) ; modules non terminés = pages « bientôt » sans données simulées.
+- `scripts/seed_demo.py` (organisation de démonstration via l’API), 16 tests Vitest, build et lint propres.
+- Phase 5A : certificats de conformité ML-DSA, vérificateur autonome, ancrage OpenTimestamps, matrice routes x rôles, contrat OpenAPI généré.

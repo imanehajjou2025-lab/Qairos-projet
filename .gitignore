@@ -30,3 +30,11 @@ knowledge_sources/**
 !knowledge_sources/README.md
 !knowledge_sources/INVENTORY.csv
 !knowledge_sources/*/.gitkeep
+
+# Références de design externes (ARGYX) : jamais commitées
+reference/*
+!reference/DEPOSER_ICI.md
+ARGYX_FRONTEND_COMPLET.tar.gz
+
+# Identifiants de démonstration générés (jamais commités)
+*.local

@@ -1,0 +1,42 @@
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+
+const control =
+  'h-10 w-full rounded-[var(--radius-control)] border border-line bg-canvas/60 px-3 text-sm text-fg placeholder:text-fg-subtle transition-colors hover:border-line-strong focus:border-primary focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50';
+
+export function Field({
+  label,
+  htmlFor,
+  error,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className="block text-xs font-semibold text-fg-muted">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p className="text-xs text-danger" role="alert">
+          {error}
+        </p>
+      ) : (
+        hint && <p className="text-xs text-fg-subtle">{hint}</p>
+      )}
+    </div>
+  );
+}
+
+export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={`${control} ${props.className ?? ''}`} />;
+}
+
+export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={`${control} pr-8 ${props.className ?? ''}`} />;
+}
