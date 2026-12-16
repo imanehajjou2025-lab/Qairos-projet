@@ -12,8 +12,17 @@ from sqlalchemy import select
 
 from app.deps import DbSession, client_ip, get_in_org, require_permission
 from app.errors import not_found
-from app.models import LedgerAnchor, LedgerBlock, LedgerEntry, LedgerKey, User
-from app.services import anchoring, audit, events, ledger
+from app.models import (
+    Evidence,
+    EvidenceKind,
+    EvidenceSource,
+    LedgerAnchor,
+    LedgerBlock,
+    LedgerEntry,
+    LedgerKey,
+    User,
+)
+from app.services import anchoring, audit, certificates, events, ledger
 from app.services import ledger_keys as keys_svc
 from app.services import ledger_signer as signer
 
@@ -271,3 +280,35 @@ def entries(
         }
         for e in db.scalars(stmt.order_by(LedgerEntry.added_at, LedgerEntry.id))
     ]
+
+
+# --- Certificats de conformité vérifiables par un tiers (phase 5A) ------------------------------
+
+
+class CertificateIn(BaseModel):
+    title: str = Field(min_length=3, max_length=200)
+    statement: str = Field(min_length=3, max_length=2000)
+    evidence_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+@router.post("/certificates", status_code=201)
+def issue_certificate(body: CertificateIn, request: Request, db: DbSession, user: User = Sealer) -> dict[str, Any]:
+    """Émet un certificat signé ML-DSA-65 (décision humaine) ; il est lui-même scellé au prochain bloc."""
+    cert, ev = certificates.issue(db, user, title=body.title, statement=body.statement, evidence_ids=body.evidence_ids)
+    audit.record(db, org_id=user.org_id, user_id=user.id, action="ledger.certificate", entity_type="evidence",
+                 entity_id=ev.id, payload={"title": body.title, "evidence": len(body.evidence_ids)}, ip=client_ip(request))
+    db.commit()
+    return {"evidence_id": str(ev.id), "certificate": cert}
+
+
+@router.get("/certificates")
+def list_certificates(db: DbSession, user: User = Verifier) -> list[dict[str, Any]]:
+    rows = db.scalars(select(Evidence).where(
+        Evidence.org_id == user.org_id, Evidence.kind == EvidenceKind.ATTESTATION,
+        Evidence.source == EvidenceSource.GENERATED).order_by(Evidence.created_at.desc()))
+    return [{"evidence_id": str(e.id), "title": e.title, "sha256": e.sha256, "created_at": e.created_at.isoformat()} for e in rows]
+
+
+@router.get("/certificates/{evidence_id}")
+def get_certificate(evidence_id: uuid.UUID, db: DbSession, user: User = Verifier) -> dict[str, Any]:
+    return certificates.load(db, user.org_id, evidence_id)
