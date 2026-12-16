@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { Boxes } from 'lucide-react';
-import { KpiCard } from './data/KpiCard';
+import { KpiCard } from './blocks/KpiCard';
 import { Async } from './ui/Async';
 import { BandBadge, PqcBadge, bandKey } from './ui/Badge';
 import { ApiError } from '../services/api';

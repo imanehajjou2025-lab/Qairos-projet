@@ -55,20 +55,7 @@ export const navigation: NavSection[] = [
     items: [
       { key: 'assets', label: 'Actifs', path: '/assets', icon: Boxes, status: 'available' },
       { key: 'services', label: 'Services métier', path: '/services', icon: Layers, status: 'available' },
-      {
-        key: 'map',
-        label: 'Cartographie',
-        path: '/map',
-        icon: Network,
-        status: 'soon',
-        summary: 'Graphe des actifs, flux et dépendances avec calque quantique.',
-        features: [
-          'Graphe interactif (React Flow)',
-          'Couleur quantique des flux',
-          'Chemins d’attaque et simulation « et si »',
-        ],
-        blocker: 'Le back-end (/graph) est terminé ; l’écran interactif est le prochain lot du frontend.',
-      },
+      { key: 'map', label: 'Cartographie', path: '/map', icon: Network, status: 'available' },
     ],
   },
   {

@@ -1,9 +1,9 @@
 # Frontend QAIROS (React) — socle et modules livrés
 
-Statut : **socle initial + 10 écrans branchés sur le Core** (2026-12-16). Référence de design : le frontend ARGYX (archive déposée dans `reference/`, jamais commitée) sert **uniquement d'inspiration** ; QAIROS garde son architecture, son API, son RBAC et ses données.
+Statut : **socle initial + 11 écrans branchés sur le Core** (2026-12-16). Référence de design : le frontend ARGYX (archive déposée dans `reference/`, jamais commitée) sert **uniquement d'inspiration** ; QAIROS garde son architecture, son API, son RBAC et ses données.
 
 ## Stack et conventions
-React 19 + TypeScript strict + Vite + Tailwind 4 + React Router + Recharts + Lucide ; tests Vitest + Testing Library. Même organisation qu'ARGYX : `layout/` (sidebar, topbar, recherche Ctrl K), `components/ui` (Button, Card, Badge, Form, Overlay, Table, Toast, States), `components/data` (DataTable, KpiCard, Drawer, Tabs), `features/` par domaine, `hooks/useApi` (états chargement / erreur / « dernières valeurs connues »).
+React 19 + TypeScript strict + Vite + Tailwind 4 + React Router + Recharts + Lucide ; tests Vitest + Testing Library. Même organisation qu'ARGYX : `layout/` (sidebar, topbar, recherche Ctrl K), `components/ui` (Button, Card, Badge, Form, Overlay, Table, Toast, States), `components/blocks` (DataTable, KpiCard, Drawer, Tabs), `features/` par domaine, `hooks/useApi` (états chargement / erreur / « dernières valeurs connues »).
 Le frontend ne connaît pas l'URL du Core : tout passe par `/api` (proxy Vite → `QAIROS_API_TARGET`, défaut `http://127.0.0.1:8100`).
 
 ## Palette (fournie par l'utilisatrice)
@@ -13,10 +13,10 @@ Bleu roi `#173B70` (principal) · beige clair `#F5F1E8` (fonds) · turquoise `#1
 Jeton JWT du Core gardé en `sessionStorage` (effacé à la fermeture de l'onglet), 401 → déconnexion locale. Les entrées de menu et boutons sensibles dépendent des permissions renvoyées par `/auth/me` : **confort d'affichage uniquement**, le Core refuse de toute façon (403) et cloisonne par `org_id` (404). Aucun secret dans le code.
 
 ## Écrans livrés (back-end terminé, données réelles)
-Tableau de bord par rôle · Actifs · Services métier · Horloge quantique · Cryptographie (CBOM) · Gestion des risques · Conformité · Audits · Registre signé (vérification d'intégrité, scellement) · Preuves vérifiables (émission, consultation, téléchargement des certificats). La cloche d'alertes est **déduite des données réelles** du tableau de bord (aucune notification simulée).
+Tableau de bord par rôle · Actifs · Services métier · Cartographie (React Flow : services, actifs, dépendances, calque quantique rouge / orange / vert / gris, filtre par service, fiche détaillée) · Horloge quantique · Cryptographie (CBOM) · Gestion des risques · Conformité · Audits · Registre signé (vérification d'intégrité, scellement) · Preuves vérifiables (émission, consultation, téléchargement des certificats). La cloche d'alertes est **déduite des données réelles** du tableau de bord (aucune notification simulée).
 
 ## Modules « à venir » (page d'information honnête, aucune donnée simulée)
-Cartographie (back-end `/graph` prêt, écran React Flow = prochain lot) · Q-THREAT · Q-CONTROL · Reporting · Assistants IA (phases 4B à 4F non commencées).
+Q-THREAT · Q-CONTROL · Reporting · Assistants IA (phases 4B à 4F non commencées).
 
 ## Lancer
 ```powershell
@@ -28,4 +28,4 @@ npm run typecheck; npm run lint; npm test; npm run build
 `scripts/seed_demo.py` crée via l'API une organisation « MAROCOMMERCE (démo) » (8 actifs, 3 services, risques, audits, scan crypto réel du lab, preuves scellées, certificat). Données fictives dans leur contenu, réelles dans le Core. Identifiants générés dans `frontend/.demo-credentials.local` (ignoré par Git).
 
 ## Limites connues
-Responsive vérifié à l'écran sur une largeur d'environ 800 px et en test de navigation ; pas encore de test de bout en bout navigateur automatisé (Playwright) ; Cartographie interactive à faire ; pas de thème sombre.
+Responsive vérifié à l'écran sur une largeur d'environ 800 px et en test de navigation ; pas encore de test de bout en bout navigateur automatisé (Playwright) ; la cartographie n’affiche que services, actifs et dépendances (pas encore les flux ni les chemins d’attaque ni le « et si ») ; pas de thème sombre. Piège évité : la règle `data/` du `.gitignore` ignorait un dossier `components/data` (d’où `components/blocks`).
