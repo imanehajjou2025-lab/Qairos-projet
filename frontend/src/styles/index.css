@@ -1,0 +1,166 @@
+/*
+ * Design system QAIROS — palette officielle du projet, langage visuel inspiré d'ARGYX (React + Tailwind).
+ *
+ * Deux niveaux :
+ *  1. Palette de MARQUE (constantes) : bleu roi, beige clair, turquoise, bleu ardoise.
+ *  2. Jetons SÉMANTIQUES (surfaces, textes, bordures, états) en variables CSS ; un futur thème sombre = un
+ *     bloc [data-theme='dark'], sans toucher aux composants.
+ * Les composants n'utilisent QUE les utilitaires Tailwind générés à partir de ces jetons.
+ */
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  /* Palette de marque */
+  --color-brand-royal: #173b70; /* bleu roi : couleur principale */
+  --color-brand-beige: #f5f1e8; /* beige clair : arrière-plans doux */
+  --color-brand-teal: #159a91; /* turquoise : accent technologique */
+  --color-brand-slate: #26364b; /* bleu ardoise : textes et contrastes */
+
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+
+  --animate-pulse-dot: pulse-dot 1.8s ease-in-out infinite;
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.4;
+      transform: scale(1.5);
+    }
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--qairos-canvas);
+  --color-sidebar: var(--qairos-sidebar);
+  --color-surface: var(--qairos-surface);
+  --color-surface-2: var(--qairos-surface-2);
+  --color-surface-3: var(--qairos-surface-3);
+  --color-line: var(--qairos-line);
+  --color-line-strong: var(--qairos-line-strong);
+  --color-fg: var(--qairos-fg);
+  --color-fg-muted: var(--qairos-fg-muted);
+  --color-fg-subtle: var(--qairos-fg-subtle);
+
+  --color-primary: var(--qairos-primary);
+  --color-primary-strong: var(--qairos-primary-strong);
+  --color-accent: var(--qairos-accent);
+  --color-success: var(--qairos-success);
+  --color-warning: var(--qairos-warning);
+  --color-danger: var(--qairos-danger);
+  --color-neutral: var(--qairos-neutral);
+
+  /* Sévérités — identiques d'un module à l'autre */
+  --color-sev-critical: var(--qairos-sev-critical);
+  --color-sev-high: var(--qairos-sev-high);
+  --color-sev-medium: var(--qairos-sev-medium);
+  --color-sev-low: var(--qairos-sev-low);
+  --color-sev-info: var(--qairos-sev-info);
+
+  --shadow-card: var(--qairos-shadow-card);
+  --shadow-pop: var(--qairos-shadow-pop);
+}
+
+/* ----- Thème clair (thème initial) ----- */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --qairos-canvas: #f5f1e8; /* beige clair */
+  --qairos-sidebar: #ffffff;
+  --qairos-surface: #ffffff;
+  --qairos-surface-2: #faf7f0;
+  --qairos-surface-3: #efe9db;
+  --qairos-line: #e4ddcc;
+  --qairos-line-strong: #cfc6b1;
+  --qairos-fg: #26364b; /* bleu ardoise */
+  --qairos-fg-muted: #4d5d73;
+  --qairos-fg-subtle: #718096; /* gris */
+
+  --qairos-primary: #173b70; /* bleu roi : actions principales, éléments actifs */
+  --qairos-primary-strong: #1f4d91;
+  --qairos-accent: #159a91; /* turquoise : activité technique, Q-CLOCK */
+  --qairos-danger: #d94b50; /* rouge : critique, non-conformité, incident */
+  --qairos-success: #27845b; /* vert : conforme, validé, risque maîtrisé */
+  --qairos-warning: #d99a32; /* ambre : attention, action requise */
+  --qairos-neutral: #718096; /* gris : informations secondaires */
+
+  --qairos-sev-critical: #d94b50;
+  --qairos-sev-high: #d9743a;
+  --qairos-sev-medium: #d99a32;
+  --qairos-sev-low: #4f7cb8;
+  --qairos-sev-info: #159a91;
+
+  --qairos-shadow-card: 0 1px 2px rgb(38 54 75 / 0.06), 0 6px 18px -10px rgb(38 54 75 / 0.18);
+  --qairos-shadow-pop: 0 18px 44px -12px rgb(38 54 75 / 0.35);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-canvas text-fg font-sans antialiased;
+    font-size: 14px;
+  }
+  /* Accessibilité : anneau de focus visible au clavier uniquement (WCAG 2.4.7) */
+  :focus-visible {
+    outline: 2px solid var(--qairos-accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: rgb(21 154 145 / 0.3);
+  }
+}
+
+/* Barres de défilement fines, discrètes, visibles au survol — CSS natif uniquement */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+*:hover {
+  scrollbar-color: var(--qairos-line-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*:hover::-webkit-scrollbar-thumb {
+  background-color: var(--qairos-line-strong);
+}
+
+@utility bg-signature {
+  /* Dégradé signature : bleu roi → turquoise */
+  background-image: linear-gradient(90deg, var(--color-brand-royal), var(--color-brand-teal));
+}
+@utility text-signature {
+  background-image: linear-gradient(90deg, var(--color-brand-royal), var(--color-brand-teal));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

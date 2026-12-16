@@ -1,0 +1,294 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, ChevronRight, LogOut, Search, ShieldCheck } from 'lucide-react';
+import { useAuth } from '../features/auth/AuthContext';
+import { useApi } from '../hooks/useApi';
+import { formatDate } from '../services/format';
+import { ROLE_LABEL, type Dashboard } from '../types/api';
+import { Badge } from '../components/ui/Badge';
+import { findNav } from './navigation';
+import { GlobalSearch } from './GlobalSearch';
+
+function Breadcrumbs() {
+  const { pathname } = useLocation();
+  const found = findNav(pathname);
+  return (
+    <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
+      <Link to="/dashboard" className="hover:text-fg">
+        QAIROS
+      </Link>
+      {found && (
+        <>
+          <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+          <span className="hidden sm:inline">{found.section.title}</span>
+          <ChevronRight className="hidden size-3.5 shrink-0 sm:inline" aria-hidden />
+          <span className="truncate font-semibold text-fg" aria-current="page">
+            {found.item.label}
+          </span>
+        </>
+      )}
+    </nav>
+  );
+}
+
+/** État RÉEL du Core (GET /health), rafraîchi toutes les 20 s. */
+function CoreIndicator() {
+  const { data, error, updatedAt } = useApi<{ status?: string; version?: string }>('/health', {
+    pollMs: 20000,
+  });
+  const [open, setOpen] = useState(false);
+  const ok = !error && data !== undefined;
+  const label = error
+    ? error.isUnreachable
+      ? 'Core indisponible'
+      : 'État indisponible'
+    : data
+      ? 'Core opérationnel'
+      : 'Vérification…';
+  const dot = error ? 'bg-danger' : ok ? 'bg-success' : 'bg-warning';
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface-2/60 px-3 text-xs text-fg-muted hover:border-line-strong hover:text-fg"
+      >
+        <span className={`size-2 rounded-full ${dot} ${ok ? 'animate-pulse-dot' : ''}`} aria-hidden />
+        <span className="hidden xl:inline">{label}</span>
+        <span className="sr-only xl:hidden">{label}</span>
+      </button>
+      {open && (
+        <div className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-line-strong bg-surface p-3 text-xs shadow-[var(--shadow-pop)]">
+          <p className="mb-2 font-semibold text-fg">QAIROS Core</p>
+          {error ? (
+            <p className="text-fg-muted">{error.detail}</p>
+          ) : (
+            <div className="flex items-center justify-between">
+              <span className="text-fg-muted">API</span>
+              <Badge tone="success" dot>
+                {data?.status ?? 'ok'}
+                {data?.version ? ` · v${data.version}` : ''}
+              </Badge>
+            </div>
+          )}
+          <p className="mt-2 text-fg-subtle">
+            Dernière vérification : {updatedAt ? formatDate(updatedAt.toISOString()) : 'aucune'}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface Alert {
+  key: string;
+  level: 'critical' | 'warning' | 'info';
+  text: string;
+  to: string;
+}
+
+/** Alertes DÉDUITES des données réelles du tableau de bord (aucune notification simulée). */
+function useAlerts(role: string | undefined): Alert[] {
+  const { data } = useApi<Dashboard>(role && role !== 'ai_service' ? `/dashboard/${role}` : null, {
+    pollMs: 60000,
+  });
+  const s = data?.sections ?? {};
+  const out: Alert[] = [];
+  const q = s.quantum as { late_assets?: number } | undefined;
+  const f = s.findings as { open_kev?: number } | undefined;
+  const r = s.remediations as { overdue?: number; awaiting_validation?: number } | undefined;
+  const l = s.ledger as { pending_entries?: number } | undefined;
+  if (q?.late_assets)
+    out.push({
+      key: 'late',
+      level: 'critical',
+      text: `${q.late_assets} actif(s) « en retard » pour la migration post-quantique`,
+      to: '/quantum',
+    });
+  if (f?.open_kev)
+    out.push({
+      key: 'kev',
+      level: 'critical',
+      text: `${f.open_kev} vulnérabilité(s) ouverte(s) exploitée(s) activement (KEV)`,
+      to: '/dashboard',
+    });
+  if (r?.overdue)
+    out.push({
+      key: 'overdue',
+      level: 'warning',
+      text: `${r.overdue} remédiation(s) en retard`,
+      to: '/dashboard',
+    });
+  if (r?.awaiting_validation)
+    out.push({
+      key: 'val',
+      level: 'info',
+      text: `${r.awaiting_validation} remédiation(s) à valider`,
+      to: '/dashboard',
+    });
+  if (l?.pending_entries)
+    out.push({
+      key: 'pend',
+      level: 'info',
+      text: `${l.pending_entries} preuve(s) en attente de scellement`,
+      to: '/ledger',
+    });
+  return out;
+}
+
+function AlertsBell() {
+  const { user } = useAuth();
+  const alerts = useAlerts(user?.role);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, []);
+  const tone = { critical: 'critical', warning: 'warning', info: 'info' } as const;
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label={`Alertes (${alerts.length})`}
+        className="relative flex size-9 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg"
+      >
+        <Bell className="size-[18px]" />
+        {alerts.length > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
+            {alerts.length}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div className="absolute right-0 z-40 mt-2 w-96 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--shadow-pop)]">
+          <p className="border-b border-line px-4 py-2.5 text-xs font-semibold text-fg">Alertes</p>
+          <ul className="max-h-96 overflow-y-auto">
+            {alerts.length ? (
+              alerts.map((a) => (
+                <li key={a.key} className="border-b border-line/60 last:border-0">
+                  <Link
+                    to={a.to}
+                    onClick={() => setOpen(false)}
+                    className="block px-4 py-3 hover:bg-surface-2"
+                  >
+                    <Badge tone={tone[a.level]}>
+                      {a.level === 'critical' ? 'critique' : a.level === 'warning' ? 'attention' : 'info'}
+                    </Badge>
+                    <p className="mt-1.5 text-sm text-fg">{a.text}</p>
+                  </Link>
+                </li>
+              ))
+            ) : (
+              <li className="px-4 py-6 text-center text-xs text-fg-muted">Aucune alerte.</li>
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UserMenu() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, []);
+  if (!user) return null;
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label="Menu utilisateur"
+        className="flex h-9 items-center gap-2 rounded-lg pr-2 pl-1 hover:bg-surface-2"
+      >
+        <span className="bg-signature flex size-7 items-center justify-center rounded-full text-xs font-bold text-white">
+          {user.full_name.slice(0, 1).toUpperCase()}
+        </span>
+        <span className="hidden text-left leading-tight xl:block">
+          <span className="block text-xs font-semibold text-fg">{user.full_name}</span>
+          <span className="block text-[10px] text-fg-subtle">
+            {ROLE_LABEL[user.role]} · {user.organization.name}
+          </span>
+        </span>
+      </button>
+      {open && (
+        <div className="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-line-strong bg-surface p-1.5 shadow-[var(--shadow-pop)]">
+          <div className="px-3 py-2">
+            <p className="text-sm font-semibold text-fg">{user.full_name}</p>
+            <p className="text-xs text-fg-muted">{user.email}</p>
+            <p className="mt-1 text-xs text-fg-subtle">
+              <ShieldCheck className="mr-1 inline size-3" />
+              {user.permissions.length} permissions ·{' '}
+              <span data-testid="current-role">{ROLE_LABEL[user.role]}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              await logout();
+              navigate('/login');
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <LogOut className="size-4" /> Se déconnecter
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Topbar({ left }: { left: number }) {
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <header
+      style={{ left }}
+      className="fixed top-0 right-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-5 backdrop-blur-md transition-[left] duration-200"
+    >
+      <div className="min-w-0 flex-1">
+        <Breadcrumbs />
+      </div>
+      <button
+        type="button"
+        onClick={() => setSearchOpen(true)}
+        className="hidden h-9 w-44 items-center xl:w-64 gap-2 rounded-lg border border-line bg-surface-2/60 px-3 text-xs text-fg-subtle hover:border-line-strong md:flex"
+      >
+        <Search className="size-4" /> Rechercher…
+        <kbd className="ml-auto rounded border border-line px-1.5 font-mono text-[10px]">Ctrl K</kbd>
+      </button>
+      <button
+        type="button"
+        onClick={() => setSearchOpen(true)}
+        aria-label="Rechercher"
+        className="flex size-9 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 md:hidden"
+      >
+        <Search className="size-[18px]" />
+      </button>
+      <CoreIndicator />
+      <AlertsBell />
+      <UserMenu />
+      {searchOpen && <GlobalSearch onClose={() => setSearchOpen(false)} />}
+    </header>
+  );
+}

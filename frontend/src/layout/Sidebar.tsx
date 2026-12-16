@@ -1,0 +1,130 @@
+import { useState } from 'react';
+import { NavLink } from 'react-router-dom';
+import { ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { useAuth } from '../features/auth/AuthContext';
+import { Logo } from './Logo';
+import { visibleSections, type NavItem } from './navigation';
+
+export const SIDEBAR_EXPANDED = 272;
+export const SIDEBAR_COLLAPSED = 76;
+
+/** Info-bulle à position fixe : jamais coupée par le défilement de la sidebar. */
+function useFloatingTip() {
+  const [tip, setTip] = useState<{ label: string; top: number; left: number } | null>(null);
+  const show = (label: string, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    setTip({ label, top: r.top + r.height / 2, left: r.right + 10 });
+  };
+  return { tip, show, hide: () => setTip(null) };
+}
+
+function NavEntry({
+  item,
+  collapsed,
+  onTip,
+  onHide,
+}: {
+  item: NavItem;
+  collapsed: boolean;
+  onTip: (l: string, el: HTMLElement) => void;
+  onHide: () => void;
+}) {
+  const Icon = item.icon;
+  const tipLabel = `${item.label}${item.status === 'soon' ? ' — bientôt' : ''}`;
+  return (
+    <NavLink
+      to={item.path}
+      aria-label={collapsed ? tipLabel : undefined}
+      onMouseEnter={(e) => collapsed && onTip(tipLabel, e.currentTarget)}
+      onMouseLeave={onHide}
+      onFocus={(e) => collapsed && onTip(tipLabel, e.currentTarget)}
+      onBlur={onHide}
+      className={({ isActive }) =>
+        `group relative mx-2 flex items-center gap-3 rounded-lg py-2 text-[13px] transition-colors ${collapsed ? 'justify-center px-0' : 'px-2.5'} ${isActive ? 'bg-primary/16 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <span
+              className="bg-signature absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-full"
+              aria-hidden
+            />
+          )}
+          <Icon className={`size-[18px] shrink-0 ${isActive ? 'text-primary-strong' : ''}`} aria-hidden />
+          {!collapsed && (
+            <>
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {item.status === 'soon' && (
+                <span
+                  className="rounded border border-line-strong px-1 text-[9px] font-semibold tracking-wide text-fg-subtle uppercase"
+                  title="Module non terminé"
+                >
+                  à venir
+                </span>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </NavLink>
+  );
+}
+
+export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const { user } = useAuth();
+  const sections = visibleSections(user?.permissions ?? []);
+  const { tip, show, hide } = useFloatingTip();
+  return (
+    <aside
+      aria-label="Barre latérale"
+      style={{ width: collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED }}
+      className="fixed inset-y-0 left-0 z-30 flex flex-col border-r border-line bg-sidebar transition-[width] duration-200"
+    >
+      <div
+        className={`flex shrink-0 items-center justify-center border-b border-line ${collapsed ? 'h-[76px] px-1' : 'h-[110px] px-4'}`}
+      >
+        <Logo compact={collapsed} size={collapsed ? 44 : 52} />
+      </div>
+      <nav
+        aria-label="Navigation principale"
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-3"
+      >
+        {sections.map((section) => (
+          <div key={section.title} className="mb-3">
+            {collapsed ? (
+              <div className="mx-4 mb-1.5 h-px bg-line" aria-hidden />
+            ) : (
+              <div className="mb-1 px-5 text-[10px] font-semibold tracking-[0.16em] text-fg-subtle uppercase">
+                {section.title}
+              </div>
+            )}
+            <div className="space-y-0.5">
+              {section.items.map((item) => (
+                <NavEntry key={item.key} item={item} collapsed={collapsed} onTip={show} onHide={hide} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}
+        className="flex h-11 shrink-0 items-center justify-center gap-2 border-t border-line text-xs text-fg-muted hover:bg-surface-2 hover:text-fg"
+      >
+        {collapsed ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}
+        {!collapsed && 'Replier'}
+      </button>
+      {tip && (
+        <div
+          role="tooltip"
+          style={{ top: tip.top, left: tip.left }}
+          className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs whitespace-nowrap text-fg shadow-[var(--shadow-pop)]"
+        >
+          {tip.label}
+        </div>
+      )}
+    </aside>
+  );
+}

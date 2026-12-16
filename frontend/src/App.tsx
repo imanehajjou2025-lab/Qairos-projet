@@ -1,0 +1,67 @@
+import type { ReactElement } from 'react';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { AuthProvider } from './features/auth/AuthContext';
+import { RequireAuth, RequirePermission } from './features/auth/guards';
+import { LoginPage } from './features/auth/LoginPage';
+import { AssetsPage, ServicesPage } from './features/pages/InventoryPages';
+import { AuditsPage, CompliancePage, RisksPage } from './features/pages/GrcPages';
+import { CertificatesPage, LedgerPage } from './features/pages/LedgerPages';
+import { DashboardPage } from './features/pages/DashboardPage';
+import { ModulePage } from './features/pages/ModulePage';
+import { CryptoPage, QuantumPage } from './features/pages/QuantumPages';
+import { AppLayout } from './layout/AppLayout';
+import { allItems } from './layout/navigation';
+import { ToastProvider } from './components/ui/Toast';
+
+const PAGES: Record<string, ReactElement> = {
+  dashboard: <DashboardPage />,
+  assets: <AssetsPage />,
+  services: <ServicesPage />,
+  clock: <QuantumPage />,
+  crypto: <CryptoPage />,
+  risks: <RisksPage />,
+  compliance: <CompliancePage />,
+  audits: <AuditsPage />,
+  ledger: <LedgerPage />,
+  certificates: <CertificatesPage />,
+};
+
+const routes = allItems.map((item) => {
+  const page =
+    item.status === 'soon' ? <ModulePage item={item} /> : (PAGES[item.key] ?? <ModulePage item={item} />);
+  return {
+    path: item.path.slice(1),
+    element: item.permission ? (
+      <RequirePermission permission={item.permission}>{page}</RequirePermission>
+    ) : (
+      page
+    ),
+  };
+});
+
+const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <Navigate to="/dashboard" replace /> },
+          ...routes,
+          { path: '*', element: <Navigate to="/dashboard" replace /> },
+        ],
+      },
+    ],
+  },
+]);
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </ToastProvider>
+  );
+}
