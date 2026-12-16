@@ -13,6 +13,7 @@ de clés) : jamais de contenu de preuve ni de donnée personnelle.
 """
 
 import hashlib
+import io
 import json
 import logging
 import os
@@ -68,7 +69,7 @@ def heartbeat_record(db: Session, org_id: uuid.UUID) -> dict[str, Any] | None:
 
 def sinks_enabled() -> list[str]:
     wanted = [s.strip() for s in get_settings().anchor_sinks.split(",")]
-    return [s for s in wanted if s in ("git", "tsa")]
+    return [s for s in wanted if s in ("git", "tsa", "ots")]
 
 
 def enqueue(db: Session, org_id: uuid.UUID, record: dict[str, Any]) -> list[LedgerAnchor]:
@@ -259,6 +260,108 @@ def tsa_publish(record_sha256: str) -> tuple[str, bytes]:
     return hashlib.sha256(resp.content).hexdigest(), resp.content
 
 
+# --- Puits OpenTimestamps (Bitcoin) --------------------------------------------------------------
+# Seule l'empreinte de l'enregistrement quitte le serveur. Le jeton est un fichier `.ots` standard :
+# « en attente » (calendriers) puis « confirmé » (bloc Bitcoin) après mise à niveau. La vérification
+# complète contre un nœud Bitcoin se fait hors QAIROS avec `ots verify` (voir le vérificateur autonome).
+
+
+def _ots_modules() -> Any:
+    try:
+        from opentimestamps import calendar as ots_calendar
+        from opentimestamps.core import serialize as ots_serialize
+        from opentimestamps.core import timestamp as ots_timestamp
+        from opentimestamps.core.notary import BitcoinBlockHeaderAttestation
+        from opentimestamps.core.op import OpSHA256
+    except ImportError as exc:  # pragma: no cover - dépendance déclarée
+        raise SinkError("bibliothèque opentimestamps absente") from exc
+    return ots_calendar, ots_serialize, ots_timestamp, BitcoinBlockHeaderAttestation, OpSHA256
+
+
+def ots_serialize_file(detached: Any) -> bytes:
+    _, ser, *_ = _ots_modules()
+    out = io.BytesIO()
+    detached.serialize(ser.StreamSerializationContext(out))
+    return out.getvalue()
+
+
+def ots_load(token: bytes) -> Any:
+    _, ser, ts_mod, *_ = _ots_modules()
+    try:
+        return ts_mod.DetachedTimestampFile.deserialize(ser.StreamDeserializationContext(io.BytesIO(token)))
+    except Exception as exc:  # noqa: BLE001 - toute corruption = jeton invalide
+        raise SinkError(f"jeton OpenTimestamps illisible : {type(exc).__name__}") from exc
+
+
+def ots_publish(record_sha256: str) -> tuple[str, bytes]:
+    cal_mod, _, ts_mod, _, op_sha256 = _ots_modules()
+    s = get_settings()
+    digest = bytes.fromhex(record_sha256)
+    root = ts_mod.Timestamp(digest)
+    errors: list[str] = []
+    for url in [u.strip() for u in s.anchor_ots_calendars.split(",") if u.strip()]:
+        try:
+            root.merge(cal_mod.RemoteCalendar(url).submit(digest, timeout=s.anchor_tsa_timeout_seconds))
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{url} : {type(exc).__name__}")
+    if not any(True for _ in root.all_attestations()):
+        raise SinkError("OpenTimestamps : aucun calendrier n'a répondu (" + "; ".join(errors)[:300] + ")")
+    token = ots_serialize_file(ts_mod.DetachedTimestampFile(op_sha256(), root))
+    return "ots:pending:" + hashlib.sha256(token).hexdigest()[:24], token
+
+
+def ots_status(token: bytes, record_sha256: str) -> dict[str, Any]:
+    """Structure du jeton, lien avec l'enregistrement, et blocs Bitcoin déjà attestés."""
+    _, _, _, bitcoin_att, _ = _ots_modules()
+    detached = ots_load(token)
+    if detached.timestamp.msg != bytes.fromhex(record_sha256):
+        raise SinkError("jeton OpenTimestamps incohérent avec l'enregistrement")
+    heights = sorted(a.height for _, a in detached.timestamp.all_attestations() if isinstance(a, bitcoin_att))
+    return {"confirmed": bool(heights), "bitcoin_heights": heights}
+
+
+def _ots_walk(ts: Any) -> Any:
+    yield ts
+    for child in list(ts.ops.values()):
+        yield from _ots_walk(child)
+
+
+def ots_upgrade(token: bytes) -> tuple[bytes, list[int]]:
+    """Interroge les calendriers : remplace les attestations « en attente » par celles de Bitcoin."""
+    cal_mod, _, _, bitcoin_att, _ = _ots_modules()
+    s = get_settings()
+    detached = ots_load(token)
+    for sub in list(_ots_walk(detached.timestamp)):
+        for att in list(sub.attestations):
+            uri = getattr(att, "uri", None)
+            if uri is None:
+                continue
+            try:
+                sub.merge(cal_mod.RemoteCalendar(uri).get_timestamp(sub.msg, timeout=s.anchor_tsa_timeout_seconds))
+            except Exception as exc:  # noqa: BLE001 - pas encore confirmé : réessayé plus tard
+                log.info("OpenTimestamps : %s pas encore confirmé (%s)", uri, type(exc).__name__)
+    heights = sorted(a.height for _, a in detached.timestamp.all_attestations() if isinstance(a, bitcoin_att))
+    return ots_serialize_file(detached), heights
+
+
+def ots_upgrade_pending(db: Session, limit: int = 50) -> dict[str, int]:
+    rows = list(db.scalars(select(LedgerAnchor).where(
+        LedgerAnchor.sink == "ots", LedgerAnchor.status == "anchored",
+        LedgerAnchor.reference.like("ots:pending:%")).order_by(LedgerAnchor.created_at).limit(limit)))
+    upgraded = 0
+    for a in rows:
+        try:
+            token, heights = ots_upgrade(a.token or b"")
+        except SinkError as exc:
+            a.error = str(exc)[:500]
+            continue
+        if heights:
+            a.token, a.reference = token, f"ots:bitcoin:{heights[0]}"
+            upgraded += 1
+    db.commit()
+    return {"confirmed": upgraded, "still_pending": len(rows) - upgraded}
+
+
 # --- Publication et reprise --------------------------------------------------------------------
 
 
@@ -279,6 +382,8 @@ def publish_pending(db: Session, limit: int = 50) -> dict[str, int]:
         try:
             if a.sink == "git":
                 a.reference = git_publish(a.record)
+            elif a.sink == "ots":
+                a.reference, a.token = ots_publish(a.record_sha256)
             else:
                 a.reference, a.token = tsa_publish(a.record_sha256)
             a.status, a.anchored_at, a.error = "anchored", datetime.now(UTC), None
@@ -361,6 +466,21 @@ def verify_external(db: Session, org_id: uuid.UUID) -> dict[str, Any]:
         sink_state["tsa"] = f"{len(tokens)} jeton(s), {bad} incohérent(s), {crypto}"
         if "git" not in sinks:  # sans Git, les enregistrements viennent de l'index (moins fiable)
             records = [a.record for a in tokens]
+    if "ots" in sinks:
+        otoks = list(db.scalars(select(LedgerAnchor).where(
+            LedgerAnchor.org_id == org_id, LedgerAnchor.sink == "ots", LedgerAnchor.token.is_not(None))))
+        bad = confirmed = 0
+        for a in otoks:
+            try:
+                if pure.record_sha256(a.record) != a.record_sha256:
+                    raise SinkError("enregistrement modifié")
+                confirmed += ots_status(a.token or b"", a.record_sha256)["confirmed"]
+            except SinkError as exc:
+                bad += 1
+                alerts.append({"type": "jeton_ots", "anchor_id": str(a.id), "reason": str(exc)})
+        sink_state["ots"] = f"{len(otoks)} jeton(s), {confirmed} confirmé(s) Bitcoin, {bad} incohérent(s)"
+        if "git" not in sinks and "tsa" not in sinks:
+            records = [a.record for a in otoks]
     late = db.scalar(select(LedgerAnchor.id).where(
         LedgerAnchor.org_id == org_id, LedgerAnchor.status == "pending",
         LedgerAnchor.created_at < datetime.now(UTC) - timedelta(hours=1)).limit(1))  # fmt: skip
