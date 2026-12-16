@@ -102,6 +102,38 @@
   --qairos-shadow-pop: 0 18px 44px -12px rgb(38 54 75 / 0.35);
 }
 
+/* ----- Thème sombre : même identité (bleu roi, turquoise), fonds bleu nuit, contrastes relevés ----- */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --qairos-canvas: #0d1524;
+  --qairos-sidebar: #0a111e;
+  --qairos-surface: #131d31;
+  --qairos-surface-2: #192640;
+  --qairos-surface-3: #22324f;
+  --qairos-line: #25344f;
+  --qairos-line-strong: #37496b;
+  --qairos-fg: #e8ecf3;
+  --qairos-fg-muted: #a9b6ca;
+  --qairos-fg-subtle: #7f8ea6;
+
+  --qairos-primary: #2f67b3; /* boutons : texte blanc lisible */
+  --qairos-primary-strong: #78a9ee; /* icônes et éléments actifs */
+  --qairos-accent: #2cbdb2;
+  --qairos-danger: #ea6d72;
+  --qairos-success: #3fb785;
+  --qairos-warning: #e5b04f;
+  --qairos-neutral: #8a99b0;
+
+  --qairos-sev-critical: #ea6d72;
+  --qairos-sev-high: #ec8a55;
+  --qairos-sev-medium: #e5b04f;
+  --qairos-sev-low: #6f9fdc;
+  --qairos-sev-info: #2cbdb2;
+
+  --qairos-shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -14px rgb(0 0 0 / 0.65);
+  --qairos-shadow-pop: 0 18px 48px -12px rgb(0 0 0 / 0.75);
+}
+
 @layer base {
   html,
   body,
@@ -120,6 +152,10 @@
   }
   ::selection {
     background: rgb(21 154 145 / 0.3);
+  }
+  [data-theme='dark'] select option {
+    background: #131d31;
+    color: #e8ecf3;
   }
 }
 
@@ -163,4 +199,16 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* React Flow : contrôles et fond suivent le thème */
+.react-flow {
+  --xy-controls-button-background-color-default: var(--qairos-surface);
+  --xy-controls-button-background-color-hover-default: var(--qairos-surface-2);
+  --xy-controls-button-color-default: var(--qairos-fg);
+  --xy-controls-button-border-color-default: var(--qairos-line);
+  --xy-background-color-default: transparent;
+}
+.react-flow__controls-button svg {
+  fill: currentColor;
 }

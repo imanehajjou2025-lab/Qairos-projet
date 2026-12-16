@@ -106,3 +106,23 @@ describe('composants', () => {
     expect(screen.queryByText('secret')).toBeNull();
   });
 });
+
+describe('mode nuit', () => {
+  it('bascule le thème, le mémorise et l’applique sur <html>', async () => {
+    const { ThemeProvider, useTheme } = await import('../features/theme/ThemeContext');
+    const { fireEvent } = await import('@testing-library/react');
+    function Probe() {
+      const { theme, toggle } = useTheme();
+      return <button onClick={toggle}>{theme}</button>;
+    }
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+    expect(document.documentElement.dataset.theme).toBe('light');
+    fireEvent.click(screen.getByRole('button'));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('qairos.theme')).toBe('dark');
+  });
+});

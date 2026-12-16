@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, LogOut, Search, ShieldCheck } from 'lucide-react';
+import { Bell, ChevronRight, LogOut, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
 import { useApi } from '../hooks/useApi';
 import { formatDate } from '../services/format';
 import { ROLE_LABEL, type Dashboard } from '../types/api';
 import { Badge } from '../components/ui/Badge';
+import { useTheme } from '../features/theme/ThemeContext';
 import { findNav } from './navigation';
 import { GlobalSearch } from './GlobalSearch';
 
@@ -249,6 +250,22 @@ function UserMenu() {
   );
 }
 
+function ThemeToggle() {
+  const { theme, toggle } = useTheme();
+  const dark = theme === 'dark';
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={dark ? 'Passer au mode jour' : 'Passer au mode nuit'}
+      title={dark ? 'Mode jour' : 'Mode nuit'}
+      className="flex size-9 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg"
+    >
+      {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+    </button>
+  );
+}
+
 export function Topbar({ left }: { left: number }) {
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
@@ -286,6 +303,7 @@ export function Topbar({ left }: { left: number }) {
         <Search className="size-[18px]" />
       </button>
       <CoreIndicator />
+      <ThemeToggle />
       <AlertsBell />
       <UserMenu />
       {searchOpen && <GlobalSearch onClose={() => setSearchOpen(false)} />}

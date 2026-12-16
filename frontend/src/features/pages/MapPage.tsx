@@ -80,9 +80,9 @@ export function layout(g: Graph): Node[] {
           borderRadius: 12,
           fontSize: 12,
           fontWeight: 600,
-          color: '#26364B',
-          background: isSvc ? '#E8EEF7' : '#FFFFFF',
-          border: isSvc ? '2px solid #173B70' : `3px solid ${q.color}`,
+          color: 'var(--qairos-fg)',
+          background: isSvc ? 'var(--qairos-surface-3)' : 'var(--qairos-surface)',
+          border: isSvc ? '2px solid var(--qairos-primary-strong)' : `3px solid ${q.color}`,
           boxShadow: '0 6px 16px -10px rgba(38,54,75,.4)',
         },
       });
@@ -145,9 +145,9 @@ function GraphView({ graph, onSelect }: { graph: Graph; onSelect: (n: GNode) => 
         animated: false,
         style:
           e.kind === 'supports'
-            ? { stroke: '#9AA7B8', strokeDasharray: '5 4' }
-            : { stroke: '#173B70', strokeWidth: 2 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: e.kind === 'supports' ? '#9AA7B8' : '#173B70' },
+            ? { stroke: '#8A99B0', strokeDasharray: '5 4' }
+            : { stroke: '#4F7CB8', strokeWidth: 2 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: e.kind === 'supports' ? '#8A99B0' : '#4F7CB8' },
       })),
     [graph],
   );
@@ -183,7 +183,7 @@ function GraphView({ graph, onSelect }: { graph: Graph; onSelect: (n: GNode) => 
           }}
           proOptions={{ hideAttribution: true }}
         >
-          <Background color="#CFC6B1" gap={22} />
+          <Background color="var(--qairos-line-strong)" gap={22} />
           <Controls showInteractive={false} />
         </ReactFlow>
       </div>
