@@ -47,13 +47,17 @@ class Settings(BaseSettings):
     ledger_key_passphrase: SecretStr | None = None
     # Alerte « rotation due » sur la clé active (voir GET /ledger/keys).
     # Ancrage externe du registre (opt-in) : puits « git » et/ou « tsa »
-    anchor_sinks: str = ""  # liste séparée par des virgules : « git », « tsa »
+    anchor_sinks: str = ""  # liste séparée par des virgules : « git », « tsa », « ots »
     anchor_git_remote: str = ""  # dépôt distant en ajout seul (URL ou chemin), push-only
     anchor_git_dir: Path = Path("./data/anchor-git")  # copie de travail locale
     anchor_git_branch: str = "main"
     anchor_tsa_url: str = ""  # autorité d'horodatage RFC 3161
     anchor_tsa_ca_file: str = ""  # PEM des autorités de confiance : active la validation CMS réelle
     anchor_tsa_untrusted_file: str = ""  # certificats intermédiaires / TSA (PEM), facultatif
+    # OpenTimestamps (Bitcoin) : calendriers publics (virgules) ; un seul suffit
+    anchor_ots_calendars: str = (
+        "https://alice.btc.calendar.opentimestamps.org,https://bob.btc.calendar.opentimestamps.org"
+    )
     anchor_tsa_timeout_seconds: int = Field(default=15, ge=1, le=120)
     anchor_heartbeat_hours: int = Field(default=24, ge=1, le=168)
     anchor_heartbeat_max_age_hours: int = Field(default=48, ge=1, le=720)
