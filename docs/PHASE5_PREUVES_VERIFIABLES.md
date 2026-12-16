@@ -1,6 +1,6 @@
 # Phase 5 (sous-lot) — Registre de preuves de conformité vérifiables par un tiers
 
-**Statut** : idée validée en discussion le 2026-12-09, **NON commencée**. À réaliser en phase 5 (stabilisation), après la validation du bilan 4A ; indépendante de la phase 4B (RAG).
+**Statut (2026-12-16)** : lots V1 à V4 **réalisés et testés** (voir « Avancement » en fin de document) ; V5 (écran) en phases 6–8. À réaliser en phase 5 (stabilisation), après la validation du bilan 4A ; indépendante de la phase 4B (RAG).
 **Contexte GRC** : la blockchain n'est pas un moyen de paiement ni un cœur métier. Elle sert uniquement d'**horodatage public** pour rendre les preuves de conformité inaltérables et vérifiables hors de QAIROS.
 
 ## 1. Problème
@@ -36,3 +36,12 @@ Reste l'organisation de démonstration (lab, failles volontaires, journal signé
 | 5-V5 | Écran (phases 6–8) | affichage, téléchargement, état d'ancrage | frontend |
 
 Règles : tests réels distincts des tests simulés (jamais présenter une simulation comme validation) ; aucun secret en journal ; seules des empreintes quittent l'organisation.
+
+## 6. Avancement (2026-12-16)
+| Lot | Résultat | Preuve |
+|---|---|---|
+| 5-V1 OpenTimestamps | Puits `ots` (`ANCHOR_SINKS=git,tsa,ots`) : jeton `.ots` standard, mise à niveau « en attente » → « Bitcoin », vérification de structure et de lien avec l'enregistrement ; panne de calendrier sans blocage du scellement | 6 tests avec **calendrier simulé** + 1 test avec le **calendrier public réel** (`QAIROS_NET_TESTS=1`, réussi : le calendrier a accepté et renvoyé une attestation en attente). **Non testable en automatique** : la confirmation Bitcoin réelle (plusieurs heures) |
+| 5-V2 Certificat | `POST /ledger/certificates` : instantané signé ML-DSA-65 (preuves + chemins de Merkle + blocs + clés + ancrages), scellé à son tour comme preuve `attestation` | `tests/test_s1e_certificates.py` (altérations détectées, preuve non scellée ou d'une autre organisation refusée) |
+| 5-V3 Vérificateur | `scripts/qairos_verify_certificate.py` : exige la clé publique **hors bande** pour prouver l'origine (sinon avertissement explicite) ; jetons RFC 3161 (`--tsa-ca`) ; OpenTimestamps (`--ots-verify` appelle le client officiel s'il est installé) | CLI exécutée dans un test (conforme / falsifié) |
+| 5-V4 API | `GET /ledger/certificates`, `GET /ledger/certificates/{id}` ; émission : `ledger.seal` (humaine : admin, rssi) ; lecture : `ledger.verify` ; journal d'audit | rôles et cloisonnement testés |
+**Reste** : confirmation Bitcoin réelle à observer plusieurs heures après un ancrage (non faite) ; vérification `ots verify` contre un nœud Bitcoin non faite ; écran (V5).
