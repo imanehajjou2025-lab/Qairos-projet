@@ -83,7 +83,7 @@ services:
       disable: true
 
   # --- Passerelle HTTPS des agents scanners (Kali) : profil `kali`, n'expose que /api/v1/agent/* et /health,
-  # sur l'IP Host-only de Windows (KALI_HOST_IP ; 127.0.0.1 par défaut). Postgres et Valkey ne sont jamais publiés.
+  # sur l'IP de Windows sur le réseau local, mode pont (KALI_HOST_IP ; 127.0.0.1 par défaut). Postgres et Valkey ne sont jamais publiés.
   agent-gateway:
     image: qairos-core:dev
     profiles: [kali]

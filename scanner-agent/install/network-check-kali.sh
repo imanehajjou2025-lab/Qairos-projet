@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Diagnostic réseau côté Kali :  bash network-check-kali.sh 192.168.56.1 8443
-H="${1:?IP Host-only de Windows}"; P="${2:-8443}"
+# Diagnostic réseau côté Kali :  bash network-check-kali.sh 192.168.1.20 8443
+H="${1:?IP de Windows sur le réseau local}"; P="${2:-8443}"
 echo "== interfaces"; ip -br addr
 echo "== route vers $H"; ip route get "$H"
 echo "== ping"; ping -c 2 -W 2 "$H" || echo "(ICMP peut être bloqué par le pare-feu : sans gravité)"

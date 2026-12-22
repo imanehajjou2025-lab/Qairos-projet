@@ -1,8 +1,8 @@
 # ruff: noqa: E501
 """Passerelle réseau pour les agents scanners : n'expose QUE `/api/v1/agent/*` et `/health`.
 
-`uvicorn app.agent_gateway:app --ssl-keyfile … --ssl-certfile …` : c'est le seul port publié vers le réseau
-Host-only de Kali ; le reste de l'API (utilisateurs, risques, registre…) n'y est pas routé."""
+`uvicorn app.agent_gateway:app --ssl-keyfile … --ssl-certfile …` : c'est le seul port publié vers le
+réseau local de Kali (mode pont) ; le reste de l'API (utilisateurs, risques, registre…) n'y est pas routé."""
 
 from fastapi import APIRouter, FastAPI
 
