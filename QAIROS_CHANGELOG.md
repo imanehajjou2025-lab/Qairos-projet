@@ -5,6 +5,24 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-22 — Validation réelle des outils et de l'agent Kali
+
+- **Objectif** : valider en réel, sur l'environnement de l'utilisatrice, le circuit « outil → rapport → import → observations rattachées aux actifs ».
+- **Validé en réel (rapports réels importés)** :
+  - **Nmap 7.99** : PC Windows (192.168.1.11, 1 port ouvert, ports du Core/passerelle filtrés) et serveur Ubuntu (192.168.1.14, ports 22, 9091, 9100, 9999).
+  - **Lynis** : Kali 3.1.7 (44 observations) et Ubuntu 3.0.7 (38 créées, 16 fusionnées) ; **par l'agent**, rapport complet de 126 142 octets, 49 constats.
+  - **OpenSCAP** : Ubuntu 22.04.5 (oscap 1.2.17, profil CIS niveau 1, règles SSG 0.1.82 issues de Kali) : 226 réussies, 109 en échec (109 observations), 63 non applicables, 241 non sélectionnées. Non applicable à Kali (mauvaise distribution) ; essais en conteneur sans résultat.
+  - **SonarCloud** : projet `imanehajjou2025-lab_Qairos-projet` (35 000 lignes) : 64 observations (sécurité et bugs ; les « code smells » sont volontairement ignorés).
+  - **Trivy** : base de vulnérabilités rafraîchie (22/12/2026, SHA-256 vérifié contre le registre officiel).
+- **Agent** : passerelle HTTPS sur Windows (8443, limitée à l'adresse de Kali), service systemd sur Kali ; job Nmap de bout en bout (création par l'analyste, auto-approbation refusée, approbation RSSI, exécution, import sans doublon).
+- **Défauts trouvés par la validation réelle et corrigés** :
+  - Lynis sans `root` saute presque tous ses tests : service systemd `qairos-lynis` à commande figée, démarrable par l'agent seul (règle polkit).
+  - `lynis show version` écrasait le rapport copié (rapport de 610 octets, import « success » à vide) : rapport renommé, version interrogée dans un sous-dossier ; l'agent refuse en outre un rapport sans `report_datetime_end=`.
+- **Limites** : OpenSCAP validé avec des règles plus récentes que le scanner ; l'agent Kali ne peut pas auditer l'Ubuntu (Lynis et OpenSCAP s'exécutent sur la machine auditée : imports manuels) ; les constats SonarCloud sont rattachés à `pc-windows` faute d'actif « application ».
+- **Reste** : réserver les adresses IP (DHCP statique), liste des machines et accord de la camarade avant tout scan de son réseau.
+
+---
+
 ## 2026-12-22 — Décision : OpenVAS hors périmètre
 
 - **Objectif** : ne pas bloquer la validation Kali sur un outil lourd (synchronisation de plusieurs Go, VM de 3,9 Go).
