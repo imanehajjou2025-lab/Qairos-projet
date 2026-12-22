@@ -3,7 +3,7 @@
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "À lancer avec sudo"; exit 1; }
 here="$(cd "$(dirname "$0")/.." && pwd)"
-apt-get install -y python3 python3-venv python3-pip nmap lynis libopenscap8 ssg-base ssg-debderived >/dev/null
+apt-get install -y python3 python3-venv python3-pip nmap lynis openscap-scanner ssg-base ssg-debderived >/dev/null
 id qairos-agent >/dev/null 2>&1 || useradd --system --home /var/lib/qairos-agent --shell /usr/sbin/nologin qairos-agent
 install -d -o qairos-agent -g qairos-agent -m 0700 /var/lib/qairos-agent /var/lib/qairos-agent/work
 install -d -o root -g qairos-agent -m 0750 /etc/qairos-agent
