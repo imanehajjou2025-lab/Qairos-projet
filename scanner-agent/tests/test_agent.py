@@ -166,7 +166,7 @@ def test_python_is_available():  # garde-fou de l'environnement de test
 def test_lynis_runs_through_the_privileged_unit_and_returns_the_fresh_report(setup, tmp_path):
     report = tmp_path / "lynis" / "lynis-report.dat"
     report.parent.mkdir()
-    tool(tmp_path, "lynis", 'echo "3.1.7"')
+    tool(tmp_path, "lynis", 'echo "3.1.7"; echo "# Lynis Report" > lynis-report.dat')  # écrit un en-tête dans le cwd, comme le vrai Lynis non-root
     tool(tmp_path, "systemctl", f'echo "$@" > "{tmp_path}/systemctl-args"; printf "report_version_major=1\\nreport_datetime_end=x\\n" > "{report}"')
     agent, fake, _ = setup(job(tool="lynis_audit", target="10.0.0.9"), lynis_unit="qairos-lynis.service",
                            lynis_report=report, self_addresses=["10.0.0.9"])  # fmt: skip
@@ -176,7 +176,7 @@ def test_lynis_runs_through_the_privileged_unit_and_returns_the_fresh_report(set
 
 
 def test_lynis_unit_without_a_fresh_report_is_a_clean_failure(setup, tmp_path):
-    tool(tmp_path, "lynis", 'echo "3.1.7"')
+    tool(tmp_path, "lynis", 'echo "3.1.7"; echo "# Lynis Report" > lynis-report.dat')  # écrit un en-tête dans le cwd, comme le vrai Lynis non-root
     tool(tmp_path, "systemctl", "exit 0")  # le service « réussit » mais n'écrit rien
     agent, fake, _ = setup(job(tool="lynis_audit", target="10.0.0.9"), lynis_unit="qairos-lynis.service",
                            lynis_report=tmp_path / "absent.dat", self_addresses=["10.0.0.9"])  # fmt: skip
@@ -187,7 +187,7 @@ def test_lynis_unit_without_a_fresh_report_is_a_clean_failure(setup, tmp_path):
 def test_truncated_lynis_report_is_refused_instead_of_uploaded(setup, tmp_path):
     report = tmp_path / "lynis" / "lynis-report.dat"
     report.parent.mkdir()
-    tool(tmp_path, "lynis", 'echo "3.1.7"')
+    tool(tmp_path, "lynis", 'echo "3.1.7"; echo "# Lynis Report" > lynis-report.dat')  # écrit un en-tête dans le cwd, comme le vrai Lynis non-root
     tool(tmp_path, "systemctl", f'echo "report_version_major=1" > "{report}"')  # en-tête seul, pas de fin
     agent, fake, _ = setup(job(tool="lynis_audit", target="10.0.0.9"), lynis_unit="qairos-lynis.service",
                            lynis_report=report, self_addresses=["10.0.0.9"])  # fmt: skip
