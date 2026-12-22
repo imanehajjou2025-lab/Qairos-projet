@@ -31,7 +31,9 @@ def login(c: httpx.Client, email: str, pw: str) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="validation/kali-reports")
-    ap.add_argument("--kali-ip", required=True)
+    ap.add_argument("--kali-ip", required=True, help="cible rattachée aux rapports (adresse de la machine auditée)")
+    ap.add_argument("--asset-name", default="kali-lab", help="nom de l'actif créé si absent")
+    ap.add_argument("--report", action="append", metavar="OUTIL=FICHIER", help="rapport à importer (répétable) ; défaut : les trois rapports Kali")
     ap.add_argument("--core", default="http://127.0.0.1:8100")
     a = ap.parse_args()
     cred = Path("frontend/.demo-credentials.local").read_text(encoding="utf-8").splitlines()
@@ -42,17 +44,18 @@ def main() -> int:
         scopes = c.get("/api/v1/scopes", headers=adm).json()
         scope = next((s for s in scopes if a.kali_ip in s["targets"]), None)
         if scope is None:
-            r = c.post("/api/v1/scopes", headers=adm, json={"name": "Kali (VM d'audit locale)", "targets": [a.kali_ip], "exclusions": [], "rate_limit": 10})
+            r = c.post("/api/v1/scopes", headers=adm, json={"name": f"Périmètre {a.kali_ip}", "targets": [a.kali_ip], "exclusions": [], "rate_limit": 10})
             r.raise_for_status()
             scope = r.json()
         ana = login(c, analyst_email, pw)
         assets = c.get("/api/v1/assets", headers=ana).json()
         if not any(x.get("ip") == a.kali_ip for x in assets):
-            r = c.post("/api/v1/assets", headers=ana, json={"name": "kali-lab", "type": "it", "ip": a.kali_ip, "hostname": "kali", "criticality": 2, "dgssi_level": 2, "internet_exposed": False})
+            r = c.post("/api/v1/assets", headers=ana, json={"name": a.asset_name, "type": "it", "ip": a.kali_ip, "hostname": a.asset_name, "criticality": 2, "dgssi_level": 2, "internet_exposed": False})
             r.raise_for_status()
         files, buf = [], io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-            for tool, name, cmd in FILES:
+            chosen = [(r.split("=", 1)[0], r.split("=", 1)[1], "import manuel") for r in a.report] if a.report else FILES
+            for tool, name, cmd in chosen:
                 data = (Path(a.dir) / name).read_bytes()
                 path = f"{tool}/{name}"
                 files.append({"path": path, "tool": tool, "target": a.kali_ip, "command": cmd, "sha256": hashlib.sha256(data).hexdigest()})
