@@ -110,3 +110,5 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 ### Mise à jour 2026-12-08
 Compléments S1–S9 réalisés (détail : `docs/STABILISATION_PLAN.md` § État d'exécution). Variables d'exploitation : `ANCHOR_*`, `LEDGER_KEY_PASSPHRASE` (obligatoire en production), `CELERY_VISIBILITY`, worker lancé avec `--beat`. Pièges : fichiers CRLF (`str.replace` silencieux), échappement `
 ` en heredoc. Toujours interdit sans accord : 4B, BGE-M3, ingestion de documents.
+
+**Décision 2026-12-22** : OpenVAS/GVM hors périmètre (désactivé, non validé en réel, code conservé). Kali en mode pont ; outils validés visés : Nmap, Lynis, OpenSCAP.

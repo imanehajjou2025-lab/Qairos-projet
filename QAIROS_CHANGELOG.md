@@ -5,6 +5,16 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-22 — Décision : OpenVAS hors périmètre
+
+- **Objectif** : ne pas bloquer la validation Kali sur un outil lourd (synchronisation de plusieurs Go, VM de 3,9 Go).
+- **Décision (utilisatrice)** : OpenVAS/GVM est retiré du périmètre de validation. Les outils retenus pour Kali : Nmap 7.99, Lynis 3.1.7, OpenSCAP 1.4.6 (profils ANSSI-BP-028 Debian 13).
+- **Modifications** : guide Kali et `agent.toml.example` (outil `openvas_scan` désactivé, non enregistré pour l'agent) ; réseau VirtualBox en mode pont ; paquet `openscap-scanner`. Le code de l'importeur et du runner OpenVAS reste en place, testé seulement sur échantillon, **non validé en réel**.
+- **Constat Kali** : Lynis exécuté en réel (268 tests, indice 60) ; `gvm-setup` jamais lancé.
+- **Validation** : outils Kali non encore validés de bout en bout (agent ↔ Core ↔ PC voisin).
+
+---
+
 ## 2026-12-07 — Phase 4A : moteur IA réel
 
 - **Objectif** : service IA autonome connecté à un vrai LLM local, interchangeable, avec quotas partagés, flux, annulation, délais et garde-fous, intégré aux contrôles du Core.
