@@ -7,6 +7,7 @@ from app.connectors.importers import (
     nmap,
     openscap,
     openvas,
+    osint,
     sarif_generic,
     sonarcloud,
     trivy,
@@ -27,3 +28,6 @@ for _name, _module in (
     ("sonarcloud", sonarcloud),
 ):
     register_importer(_name, _module.parse)
+
+register_importer("amass", osint.parse_amass)
+register_importer("spiderfoot", osint.parse_spiderfoot)

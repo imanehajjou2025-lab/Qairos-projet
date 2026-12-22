@@ -5,6 +5,18 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-22 — Restes de la phase 3 : importeurs Amass / SpiderFoot, décrets scannés, passerelle
+
+- **Objectif** : terminer ce qui restait de la phase 3 avant la validation de l'utilisatrice.
+- **Importeurs Amass et SpiderFoot (M5)** : `core/app/connectors/importers/osint.py`. Seuls les noms et adresses de la cible déclarée sont importés (le Core refuse un lot entier dès qu'une cible sort du périmètre). **Testés sur échantillons synthétiques uniquement, non validés sur une vraie sortie.**
+- **Décrets marocains scannés** (2-21-406, 2-08-518, 2-09-165) : OCR local (Tesseract, français, `scripts/ocr/`), puis nouveaux référentiels de 46, 26 et 51 articles (identifiants + intitulés courts). Trois numéros non lus par l'OCR sont comblés et marqués « à vérifier : OCR ». **`source_verified` reste à false** : c'est une validation humaine (`docs/CONTROLE_SOURCES_DECRETS.md`).
+- **Passerelle des agents** : sonde de santé propre (HTTPS 8443) ; elle était « unhealthy » à cause de la sonde héritée du Core, la passerelle fonctionnait.
+- **Tests** : suite complète du Core **684 réussis, 6 ignorés, 0 échec** (21 min). Un premier lancement avait échoué sur un test du certificat à cause d'une variable d'encodage que j'avais forcée, et un second avait été faussé par des tests lancés en parallèle sur la même base : les deux ont été refaits seuls.
+- **Décisions** : Phase 1 validée par l'utilisatrice (2026-12-22). Mémoire du projet resynchronisée (5A faite, 5B et frontend en cours).
+- **État** : phase 3 prête pour la validation ; Amass / SpiderFoot à valider en réel (reconnaissance passive sur `nmap.org`).
+
+---
+
 ## 2026-12-22 — Validation réelle des outils et de l'agent Kali
 
 - **Objectif** : valider en réel, sur l'environnement de l'utilisatrice, le circuit « outil → rapport → import → observations rattachées aux actifs ».

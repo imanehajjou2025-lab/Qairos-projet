@@ -4,7 +4,12 @@ l'identifiant (clause, mesure, article) et un intitulé court (≤ 120 car.) tir
 ou du titre de chapitre/section. Les sorties vont dans `contracts/frameworks/`, avec le SHA-256 du document
 source ; `source_verified` reste faux tant qu'un humain n'a pas confronté le résultat au texte officiel.
 
-Usage : python scripts/build_framework_indexes.py            (nécessite `pdftotext`)
+Usage : python scripts/build_framework_indexes.py                  (nécessite `pdftotext`)
+        python scripts/build_framework_indexes.py --scanned-only    (seulement les trois décrets lus par OCR)
+
+Trois décrets marocains sont des PDF scannés (sans couche de texte) : leur texte vient de l'OCR local
+`scripts/ocr/ocr_decrees.sh` (Tesseract, français), écrit dans `validation/ocr/` (jamais commité). Les numéros
+d'articles que l'OCR n'a pas lus sont comblés d'après la numérotation continue et marqués « [à vérifier : OCR] ».
 """
 import hashlib
 import json
@@ -88,33 +93,90 @@ def iso27002() -> list[tuple[str, str]]:
     return pdf, sorted(found.items(), key=lambda kv: order(kv[0]))
 
 
-def laws(pdf: Path, prefix: str, label: str) -> list[tuple[str, str, str]]:
-    """Articles et intitulés de chapitre / section (jamais le contenu des articles)."""
-    lines = [ln.strip() for ln in text(pdf, False).splitlines()]
+OCR_DIR = ROOT / "validation" / "ocr"
+OCR_MARK = " [à vérifier : OCR]"
+
+
+def ocr_text(name: str) -> str:
+    f = OCR_DIR / f"{name}.psm3.txt"
+    if not f.is_file():
+        raise SystemExit(f"OCR absent : {f} (lancer scripts/ocr/ocr_decrees.sh)")
+    return f.read_text(encoding="utf-8")
+
+
+def laws(pdf: Path, prefix: str, label: str, ocr: str | None = None) -> list[tuple[str, str, str]]:
+    """Articles et intitulés de chapitre / section (jamais le contenu des articles).
+    `ocr` : nom du texte OCR à lire à la place du PDF (documents scannés) ; comble alors les numéros non lus."""
+    lines = [ln.strip() for ln in (ocr_text(ocr) if ocr else text(pdf, False)).splitlines()]
     heading, items = "Dispositions", {}
+    chapter = section = ""  # mode OCR : intitulé hiérarchique « Chapitre — Section — titre »
     head_re = re.compile(r"^(Chapitre|CHAPITRE|Titre|TITRE|Section|SECTION)\s+([^\s:.–-]+)\s*[:.–-]*\s*(.*)$")
-    art_re = re.compile(r"^(?:Article|ARTICLE|ART\.)\s+(premier|PREMIER|\d+(?:\s*[-–]\s*\d+|\s+bis|\s+ter)?)\b")
+    art_re = re.compile(r"^(?:(?:Article|ARTICLE)\s+|ART\.\s*)(premier|PREMIER|\d+(?:\s*[-–]\s*\d+|\s+bis|\s+ter)?)\b")
     art_mid = re.compile(r"(?<![\w'’])Article\s+(premier|\d+(?:\s*(?:bis|ter))?)(?=\s*$|\s+[A-ZÉÈÀ])")  # « … Article 12 » en milieu de ligne
     for k, line in enumerate(lines):
         mh = head_re.match(line)
         if mh and len(line) < 160:
             rest = mh.group(3)
             if not rest:  # l'intitulé est sur la ligne suivante
-                nxt = next((x for x in lines[k + 1 : k + 3] if x and not art_re.match(x)), "")
+                nxt = next((x for x in lines[k + 1 : k + 3] if x and not art_re.match(x)
+                            and not (ocr and head_re.match(x))), "")
                 rest = nxt if len(nxt) < 140 else ""
             rest = art_mid.sub("", rest).strip()  # « Section 2. – Titre Article 21 » : l'article suit sur la même ligne
-            if rest:
-                heading = short(f"{mh.group(1).capitalize()} {mh.group(2)} — {rest}")
+            if ocr:
+                kind = mh.group(1).capitalize()
+                label = mh.group(2).rstrip(",;.") if mh.group(2).rstrip(",;.!") else "1"  # « Section ! » = 1 mal lu
+                label = {"!": "1", "l": "1", "I": "I"}.get(label, label)
+                rest = rest.lstrip(" .:—–-").strip()
+                text_part = f"{kind} {label}" + (f" — {rest}" if rest else "")
+                if kind in ("Chapitre", "Titre"):
+                    chapter, section = text_part, ""
+                else:
+                    section = text_part
+                heading = " — ".join(x for x in (chapter, section) if x)
+            elif rest:
+                heading = short(f"{mh.group(1).capitalize()} {mh.group(2).rstrip(',;!')} — {rest}")
             if not art_mid.search(line):
                 continue
         for ma in list(art_re.finditer(line)) + list(art_mid.finditer(line)):
             n = "1" if ma.group(1).lower() == "premier" else re.sub(r"\s+", "", ma.group(1))
             items.setdefault(f"{prefix}/Art.{n}", f"{label}, art. {n} — {heading}")
-    return [(r, short(t), "regulatory") for r, t in items.items()]
+    if ocr:  # numérotation continue : un numéro absent est un article que l'OCR n'a pas lu
+        numbers = sorted(int(r.rsplit(".", 1)[1]) for r in items if r.rsplit(".", 1)[1].isdigit())
+        filled, last_title = {}, ""
+        for n in range(1, numbers[-1] + 1):
+            ref = f"{prefix}/Art.{n}"
+            if ref in items:
+                filled[ref] = items[ref]
+                last_title = items[ref].split(" — ", 1)[-1]
+            else:
+                base = f"{label}, art. {n} — {last_title}"[: MAXT - len(OCR_MARK)]
+                filled[ref] = base.rsplit(" ", 1)[0].rstrip(" ,;—-") + OCR_MARK  # coupe à un mot entier
+                print(f"  {prefix} art. {n} : non lu par l'OCR, comblé et marqué à vérifier")
+        items = filled
+    return [(r, t if t.endswith(OCR_MARK) else short(t).rstrip(" ,;—-"), "regulatory") for r, t in items.items()]
+
+
+def scanned() -> None:
+    """Décrets scannés (texte issu de l'OCR local) : seuls les trois fichiers concernés sont régénérés."""
+    OUT.mkdir(exist_ok=True)
+    note = "Texte officiel marocain (PDF scanné, lu par OCR) : identifiants d'articles et titres de chapitres/sections uniquement. À confronter au BO avant source_verified."
+    p406 = find("autres", "2-21-406")
+    write("MA-DECRET-2-21-406", "Décret n° 2-21-406 — Application de la loi 05-20 (cybersécurité)", "2021-07-15", "Bulletin officiel n° 7028 (7-10-2021)", None, "2021-07-15",
+          note, laws(p406, "D2-21-406", "Décret 2-21-406", ocr="d2-21-406"), p406)
+    p518 = find("autres", "2-08-518")
+    write("MA-DECRET-2-08-518", "Décret n° 2-08-518 — Moyens et prestations de cryptographie (loi 53-05)", "2009-05-21", "Bulletin officiel n° 5744 (18-6-2009)", None, "2009-05-21",
+          note, laws(p518, "D2-08-518", "Décret 2-08-518", ocr="d2-08-518"), p518)
+    p165 = find("autres", "2-09-165")
+    write("MA-DECRET-2-09-165", "Décret n° 2-09-165 — Application de la loi 09-08 (CNDP, droits des personnes)", "2009-05-21", "Bulletin officiel (numéro à confirmer)", None, "2009-05-21",
+          note, laws(p165, "D2-09-165", "Décret 2-09-165", ocr="d2-09-165"), p165)
 
 
 def main() -> int:
+    if "--scanned-only" in sys.argv:
+        scanned()
+        return 0
     OUT.mkdir(exist_ok=True)
+    scanned_after = True
     pdf, i2 = iso27002()
     write("ISO-27002", "ISO/IEC 27002 — Mesures de sécurité de l'information", "2022", "ISO/IEC 27002:2022 (titres des mesures)", None, "2022-02-15",
           "Norme ISO protégée : seuls identifiants et intitulés courts sont repris (aucun texte). Usage interne.",
@@ -144,6 +206,8 @@ def main() -> int:
     write("MA-DECRET-2-24-921", "Décret n° 2-24-921 — Recours aux prestataires Cloud (entités et IIV)", "2024-10-22", "Bulletin officiel n° 7380 (20-2-2025)", None, "2024-10-22",
           "Texte officiel marocain : identifiants d'articles et titres de chapitres uniquement. À confronter au BO avant source_verified.",
           laws(p24, "D2-24-921", "Décret 2-24-921"), p24)
+    if scanned_after:
+        scanned()
     return 0
 
 

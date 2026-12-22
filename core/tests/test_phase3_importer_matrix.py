@@ -9,7 +9,7 @@ from tests.test_p3a_importers import NMAP, SARIF, _run, env  # noqa: F401
 
 TOOLS = {
     "nmap": "x.xml", "trivy": "x.json", "lynis": "x.dat", "openvas": "x.xml", "openscap": "x.xml",
-    "zap": "x.json", "gitleaks": "x.json", "checkov": "x.json", "sarif": "x.sarif", "sonarcloud": "x.json",
+    "zap": "x.json", "gitleaks": "x.json", "checkov": "x.json", "sarif": "x.sarif", "sonarcloud": "x.json", "amass": "x.json", "spiderfoot": "x.json",
 }  # fmt: skip
 
 
