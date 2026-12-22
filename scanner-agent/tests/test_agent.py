@@ -161,3 +161,24 @@ def test_nmap_argv_has_no_shell_and_validated_parts_only():
 
 def test_python_is_available():  # garde-fou de l'environnement de test
     assert sys.version_info >= (3, 11)
+
+
+def test_lynis_runs_through_the_privileged_unit_and_returns_the_fresh_report(setup, tmp_path):
+    report = tmp_path / "lynis" / "lynis-report.dat"
+    report.parent.mkdir()
+    tool(tmp_path, "lynis", 'echo "3.1.7"')
+    tool(tmp_path, "systemctl", f'echo "$@" > "{tmp_path}/systemctl-args"; echo "report_version_major=1" > "{report}"')
+    agent, fake, _ = setup(job(tool="lynis_audit", target="10.0.0.9"), lynis_unit="qairos-lynis.service",
+                           lynis_report=report, self_addresses=["10.0.0.9"])  # fmt: skip
+    agent.run_once()
+    assert fake.fails == [] and len(fake.reports) == 1 and b"report_version_major" in fake.reports[0]
+    assert (tmp_path / "systemctl-args").read_text().strip() == "start --wait qairos-lynis.service"
+
+
+def test_lynis_unit_without_a_fresh_report_is_a_clean_failure(setup, tmp_path):
+    tool(tmp_path, "lynis", 'echo "3.1.7"')
+    tool(tmp_path, "systemctl", "exit 0")  # le service « réussit » mais n'écrit rien
+    agent, fake, _ = setup(job(tool="lynis_audit", target="10.0.0.9"), lynis_unit="qairos-lynis.service",
+                           lynis_report=tmp_path / "absent.dat", self_addresses=["10.0.0.9"])  # fmt: skip
+    agent.run_once()
+    assert fake.reports == [] and "aucun rapport récent" in fake.fails[0]["error"]

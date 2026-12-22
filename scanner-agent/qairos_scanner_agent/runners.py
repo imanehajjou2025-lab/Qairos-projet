@@ -134,11 +134,26 @@ def run_lynis(target, params, work, cfg, stop):
     _check_self(target, cfg)
     exe = _need("lynis")
     out = work / "lynis-report.dat"
+    if cfg.lynis_unit:  # voie privilégiée : service root à commande figée, démarré via polkit (pas de sudo)
+        return _lynis_via_unit(exe, out, work, cfg, stop)
     argv = [exe, "audit", "system", "--quick", "--no-colors", "--report-file", str(out),
             "--logfile", str(work / "lynis.log")]  # fmt: skip
     r = run_process(argv, work, cfg.timeouts["lynis_audit"], stop, cfg.max_report_bytes * 2)
     if not out.exists():
         raise RunError(f"lynis n'a produit aucun rapport (code {r.returncode}) : {r.stderr.strip()[:200]}")
+    return Result(out, _version([exe, "show", "version"], work))
+
+
+def _lynis_via_unit(exe: str, out: Path, work: Path, cfg: Config, stop) -> Result:
+    started = time.time()
+    r = run_process([_need("systemctl"), "start", "--wait", str(cfg.lynis_unit)], work,
+                    cfg.timeouts["lynis_audit"], stop, cfg.max_report_bytes * 2)  # fmt: skip
+    if r.returncode != 0:
+        raise RunError(f"le service {cfg.lynis_unit} a échoué (code {r.returncode}) : {r.stderr.strip()[:200]}")
+    src = cfg.lynis_report
+    if not src.is_file() or src.stat().st_mtime < started - 5:
+        raise RunError("le service Lynis n'a produit aucun rapport récent")
+    shutil.copyfile(src, out)
     return Result(out, _version([exe, "show", "version"], work))
 
 

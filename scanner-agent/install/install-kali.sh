@@ -11,6 +11,11 @@ python3 -m venv /opt/qairos-agent/venv
 /opt/qairos-agent/venv/bin/pip install --quiet "$here"
 [ -f /etc/qairos-agent/agent.toml ] || install -o root -g qairos-agent -m 0640 "$here/install/agent.toml.example" /etc/qairos-agent/agent.toml
 install -m 0644 "$here/install/qairos-agent.service" /etc/systemd/system/qairos-agent.service
+# Audit Lynis en root par un service à commande figée, démarrable par l'agent seulement (polkit)
+install -m 0755 -o root -g root "$here/install/qairos-lynis" /usr/local/sbin/qairos-lynis
+install -m 0644 "$here/install/qairos-lynis.service" /etc/systemd/system/qairos-lynis.service
+install -d -m 0755 /etc/polkit-1/rules.d
+install -m 0644 "$here/install/50-qairos-lynis.rules" /etc/polkit-1/rules.d/50-qairos-lynis.rules
 systemctl daemon-reload
 cat <<MSG
 Installé. Reste à faire (à la main, une seule fois) :

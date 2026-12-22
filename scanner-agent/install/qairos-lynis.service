@@ -1,0 +1,7 @@
+[Unit]
+Description=QAIROS - audit Lynis en root (commande figée)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/qairos-lynis
+TimeoutStartSec=1800

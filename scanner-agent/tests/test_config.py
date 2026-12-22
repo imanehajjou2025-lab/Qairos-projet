@@ -40,3 +40,17 @@ def test_token_file_must_be_private(tmp_path):
 def test_token_prefix_checked(tmp_path):
     with pytest.raises(ConfigError):
         load(write(tmp_path, 'core_url = "https://x"\nallowed_targets = ["10.0.0.0/24"]\n', token="autre"))
+
+
+def test_lynis_unit_must_be_a_plain_service_name(tmp_path):
+    token = tmp_path / "token"
+    token.write_text("qagt_x")
+    token.chmod(0o600)
+    base = f'core_url = "https://c"\ntoken_file = "{token}"\nallowed_targets = ["10.0.0.0/24"]\n'
+    ok = tmp_path / "ok.toml"
+    ok.write_text(base + 'lynis_unit = "qairos-lynis.service"\n')
+    assert load(str(ok)).lynis_unit == "qairos-lynis.service"
+    bad = tmp_path / "bad.toml"
+    bad.write_text(base + 'lynis_unit = "x; rm -rf /"\n')
+    with pytest.raises(ConfigError):
+        load(str(bad))
