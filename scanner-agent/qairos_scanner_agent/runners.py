@@ -141,7 +141,14 @@ def run_lynis(target, params, work, cfg, stop):
     r = run_process(argv, work, cfg.timeouts["lynis_audit"], stop, cfg.max_report_bytes * 2)
     if not out.exists():
         raise RunError(f"lynis n'a produit aucun rapport (code {r.returncode}) : {r.stderr.strip()[:200]}")
+    _require_complete_lynis(out)
     return Result(out, _version([exe, "show", "version"], work))
+
+
+def _require_complete_lynis(report: Path) -> None:
+    """Lynis écrit `report_datetime_end=` en dernier : sans lui, l'audit n'est pas terminé (rapport tronqué)."""
+    if "report_datetime_end=" not in report.read_text(encoding="utf-8", errors="replace"):
+        raise RunError("rapport Lynis incomplet (audit non terminé : report_datetime_end absent)", retryable=True)
 
 
 def _lynis_via_unit(exe: str, out: Path, work: Path, cfg: Config, stop) -> Result:
@@ -154,6 +161,7 @@ def _lynis_via_unit(exe: str, out: Path, work: Path, cfg: Config, stop) -> Resul
     if not src.is_file() or src.stat().st_mtime < started - 5:
         raise RunError("le service Lynis n'a produit aucun rapport récent")
     shutil.copyfile(src, out)
+    _require_complete_lynis(out)
     return Result(out, _version([exe, "show", "version"], work))
 
 
