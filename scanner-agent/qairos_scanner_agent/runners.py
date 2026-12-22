@@ -133,7 +133,7 @@ def run_nmap(target, params, work, cfg, stop):
 def run_lynis(target, params, work, cfg, stop):
     _check_self(target, cfg)
     exe = _need("lynis")
-    out = work / "lynis-report.dat"
+    out = work / "lynis.dat"  # nom distinct : `lynis` non-root écrit lui-même lynis-report.dat dans son HOME
     if cfg.lynis_unit:  # voie privilégiée : service root à commande figée, démarré via polkit (pas de sudo)
         return _lynis_via_unit(exe, out, work, cfg, stop)
     argv = [exe, "audit", "system", "--quick", "--no-colors", "--report-file", str(out),
@@ -142,7 +142,15 @@ def run_lynis(target, params, work, cfg, stop):
     if not out.exists():
         raise RunError(f"lynis n'a produit aucun rapport (code {r.returncode}) : {r.stderr.strip()[:200]}")
     _require_complete_lynis(out)
-    return Result(out, _version([exe, "show", "version"], work))
+    return Result(out, _lynis_version(exe, work))
+
+
+def _lynis_version(exe: str, work: Path) -> str:
+    """`lynis show version` sans root crée un lynis-report.dat d'en-tête dans son HOME : on l'isole dans un
+    sous-dossier pour qu'il n'écrase jamais le vrai rapport (défaut constaté en réel : rapport de 610 octets)."""
+    scratch = work / "version"
+    scratch.mkdir(exist_ok=True)
+    return _version([exe, "show", "version"], scratch)
 
 
 def _require_complete_lynis(report: Path) -> None:
@@ -162,7 +170,7 @@ def _lynis_via_unit(exe: str, out: Path, work: Path, cfg: Config, stop) -> Resul
         raise RunError("le service Lynis n'a produit aucun rapport récent")
     shutil.copyfile(src, out)
     _require_complete_lynis(out)
-    return Result(out, _version([exe, "show", "version"], work))
+    return Result(out, _lynis_version(exe, work))
 
 
 def run_openscap(target, params, work, cfg, stop):
