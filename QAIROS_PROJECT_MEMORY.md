@@ -70,7 +70,7 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 | Phase | Contenu | Statut |
 |---|---|---|
 | Travaux antérieurs P0–P5, P14 | squelette, auth, actifs / services / graphe, propagation X, observations, labs, crypto / CBOM (175 tests) | `VALIDATED` (étape par étape par l'utilisatrice ; à reconfirmer à la validation de la Phase 1) |
-| **1** Analyse et architecture | livrables du 2026-12-07 | `COMPLETED_PENDING_VALIDATION` |
+| **1** Analyse et architecture | livrables du 2026-12-07 | `VALIDATED` (2026-12-22, explicitement par l'utilisatrice) |
 | 2 Fondations (compléments, M1 complet) | RBAC en données, sessions révocables, comptes de service IA, SoD, analyse et revues d'accès, événements, preuves, noyau d'import, référentiels tracés, moteur `overdue`, contrat v1.1 | `VALIDATED` (2026-12-07, avec réserves traitées en Phase 3 ter) |
 | 3A Inventaire et collecte | importeurs nmap / trivy / lynis / OpenVAS, exposition, candidats d'actifs, chemins et what-if | `COMPLETED_PENDING_VALIDATION` |
 | 3B Vulnérabilités et Q-THREAT | catalogues CVE/KEV/EPSS, applicabilité, priorisation, constats | `COMPLETED_PENDING_VALIDATION` |
@@ -83,8 +83,9 @@ Statuts : `NOT_STARTED` · `IN_PROGRESS` · `COMPLETED_PENDING_VALIDATION` · `V
 | 4 IA | passerelle, contexte, validateur déterministe de plans, brouillons tracés, mock `ai/mock/` (détail : `docs/PHASE4_AI_INTEGRATION.md`) | `COMPLETED_PENDING_VALIDATION` (aucun test avec un vrai modèle) |
 | 4A Moteur IA réel | service `ai/qairos_ai/` (Ollama + Mock, prompts versionnés, JSON contraint, quotas Valkey partagés, flux SSE, annulation, délais, garde-fous), passerelle Core adaptée, testé avec Qwen2.5-7B (détail : `docs/PHASE4A_BILAN.md`) | `COMPLETED_PENDING_VALIDATION` |
 | 4B–4F RAG, assistants, conversation, évaluation | voir `docs/PHASE4_REAL_AI_ARCHITECTURE.md` | `NOT_STARTED` (4B attend la validation du bilan 4A) |
-| 5 Stabilisation | dont sous-lot « preuves de conformité vérifiables » (ancrage OpenTimestamps, certificat signé, vérificateur autonome) : `docs/PHASE5_PREUVES_VERIFIABLES.md` | `NOT_STARTED` |
-| 6–8 Frontend, validation globale | | `NOT_STARTED` |
+| 5A Preuves vérifiables | ancrage OpenTimestamps (Bitcoin), certificat de conformité signé ML-DSA, vérificateur autonome, matrice routes × rôles, OpenAPI : `docs/PHASE5_PREUVES_VERIFIABLES.md` | `COMPLETED_PENDING_VALIDATION` (confirmation Bitcoin réelle encore attendue : plusieurs heures, puis `ots verify`) |
+| 5B Stabilisation finale | suite complète, scénario de bout en bout, revue finale | `NOT_STARTED` (après la phase 4) |
+| 6–8 Frontend, validation globale | 17 écrans branchés sur le Core, cartographie React Flow, mode nuit, palette QAIROS | `IN_PROGRESS` (manquent : Q-THREAT, Q-CONTROL, Reporting, assistants IA, chemins d'attaque et « et si », tests navigateur) |
 
 État réel par module (✅ / 🟡 / ⬜) : `docs/PHASE1_ARCHITECTURE.md` § 1.1. En résumé : M1–M5 partiels, M7 presque complet, M6 et M8–M14, Q-THREAT, Q-CONTROL absents.
 

@@ -97,6 +97,13 @@ services:
       - ./gateway-certs:/certs:ro
     ports:
       - "${KALI_HOST_IP:-127.0.0.1}:8443:8443"
+    # Sonde propre à la passerelle (HTTPS sur 8443) : celle héritée de l'image du Core interroge le port 8000 en clair.
+    # Appel local au conteneur, certificat non vérifié (il est émis pour l'IP publiée, pas pour 127.0.0.1).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request as u; c=ssl.create_default_context(); c.check_hostname=False; c.verify_mode=ssl.CERT_NONE; u.urlopen('https://127.0.0.1:8443/health', context=c, timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
 
   # --- Service IA (4A) : parle à Ollama (hôte par défaut) ; quotas et créneaux partagés dans Valkey.
   ai:
