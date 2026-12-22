@@ -34,7 +34,7 @@ sudo apt install -y git && git clone <dépôt> && cd <dépôt>/scanner-agent
 sudo bash install/install-kali.sh
 sudo install -m 0600 -o qairos-agent /dev/stdin /etc/qairos-agent/token      # coller le jeton puis Ctrl-D
 # copier gateway.crt de Windows vers /etc/qairos-agent/core-ca.pem ; éditer /etc/qairos-agent/agent.toml
-bash install/network-check-kali.sh 192.168.1.20 8443
+sudo bash install/network-check-kali.sh 192.168.1.20 8443   # sudo : le dossier /etc/qairos-agent est réservé à root et à l'agent
 sudo -u qairos-agent /opt/qairos-agent/venv/bin/python -m qairos_scanner_agent.cli --check
 sudo systemctl enable --now qairos-agent
 ```

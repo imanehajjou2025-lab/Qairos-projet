@@ -1,0 +1,10 @@
+#!/bin/sh
+# Lancé en root par qairos-lynis.service, sans aucun argument ni entrée : commande et chemins figés.
+set -eu
+OUT=/var/lib/qairos-agent/lynis
+LYNIS="$(command -v lynis)"
+install -d -o qairos-agent -g qairos-agent -m 0700 "$OUT"
+rm -f "$OUT/lynis-report.dat" "$OUT/lynis.log"
+"$LYNIS" audit system --quick --no-colors --report-file "$OUT/lynis-report.dat" --logfile "$OUT/lynis.log" >/dev/null 2>&1 || true
+chown qairos-agent:qairos-agent "$OUT/lynis-report.dat" "$OUT/lynis.log"
+chmod 0600 "$OUT/lynis-report.dat" "$OUT/lynis.log"

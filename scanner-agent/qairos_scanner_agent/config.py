@@ -3,6 +3,7 @@ fichier séparé (0600), jamais en argument de ligne de commande ni dans les jou
 
 import ipaddress
 import os
+import re
 import stat
 import tomllib
 from dataclasses import dataclass, field
@@ -33,6 +34,10 @@ class Config:
     openscap_datastreams_dir: Path = Path("/usr/share/xml/scap/ssg/content")
     gvm_config: str = "/etc/qairos-agent/gvm-tools.conf"  # identifiants GVM hors ligne de commande
     gvm_socket: str = "/run/gvmd/gvmd.sock"
+    # Lynis exige root : l'agent (sans privilèges, NoNewPrivileges) démarre seulement ce service systemd,
+    # autorisé par une règle polkit limitée à cette unité ; il relit ensuite le rapport (fichier fixe).
+    lynis_unit: str | None = None
+    lynis_report: Path = Path("/var/lib/qairos-agent/lynis/lynis-report.dat")
     allow_insecure_http: bool = False  # uniquement pour les tests locaux (jamais en production)
 
     def networks(self) -> list:
@@ -80,9 +85,14 @@ def load(path: str) -> Config:
     for attr in ("ca_file", "client_cert", "client_key", "gvm_config", "gvm_socket"):
         if attr in raw:
             setattr(cfg, attr, str(raw[attr]))
-    for attr in ("work_dir", "openscap_datastreams_dir"):
+    for attr in ("work_dir", "openscap_datastreams_dir", "lynis_report"):
         if attr in raw:
             setattr(cfg, attr, Path(str(raw[attr])))
+    if "lynis_unit" in raw:
+        unit = str(raw["lynis_unit"])
+        if not re.fullmatch(r"[A-Za-z0-9_.@-]{1,60}\.service", unit):
+            raise ConfigError(f"lynis_unit invalide : {unit}")
+        cfg.lynis_unit = unit
     if "poll_seconds" in raw:
         cfg.poll_seconds = float(raw["poll_seconds"])
     if "max_report_bytes" in raw:
