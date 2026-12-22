@@ -10,12 +10,16 @@ param(
   [int]$Port = 8443
 )
 $ErrorActionPreference = "Stop"
+# OpenSSL : dans le PATH, sinon celui fourni par Git pour Windows.
+$openssl = (Get-Command openssl -ErrorAction SilentlyContinue).Source
+if (-not $openssl) { $openssl = @("$env:ProgramFiles\Git\mingw64\bin\openssl.exe", "$env:ProgramFiles\Git\usr\bin\openssl.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+if (-not $openssl) { throw "OpenSSL introuvable : installez Git pour Windows (il fournit openssl.exe) ou ajoutez openssl au PATH." }
 $dir = Join-Path $PWD "infra\gateway-certs"; New-Item -ItemType Directory -Force $dir | Out-Null
 $marker = "$dir\gateway.ip"
 $known = if (Test-Path $marker) { (Get-Content $marker -Raw).Trim() } else { "" }
 if (-not (Test-Path "$dir\gateway.crt") -or $known -ne $WindowsIp) {
   if ($known -and $known -ne $WindowsIp) { Write-Host "L'IP de Windows a changé ($known -> $WindowsIp) : certificat régénéré, à recopier sur Kali." }
-  openssl req -x509 -newkey rsa:3072 -nodes -days 365 -keyout "$dir\gateway.key" -out "$dir\gateway.crt" `
+  & $openssl req -x509 -newkey rsa:3072 -nodes -days 365 -keyout "$dir\gateway.key" -out "$dir\gateway.crt" `
     -subj "/CN=qairos-gateway" -addext "subjectAltName=IP:$WindowsIp" | Out-Null
   Set-Content -Path $marker -Value $WindowsIp -NoNewline
 }
