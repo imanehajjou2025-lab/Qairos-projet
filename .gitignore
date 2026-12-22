@@ -41,3 +41,5 @@ ARGYX_FRONTEND_COMPLET.tar.gz
 validation/kali-reports/
 validation/ubuntu-reports/
 validation/openscap-ubuntu/
+infra/gateway-certs/
+validation/
