@@ -39,3 +39,5 @@ ARGYX_FRONTEND_COMPLET.tar.gz
 # Identifiants de démonstration générés (jamais commités)
 *.local
 validation/kali-reports/
+validation/ubuntu-reports/
+validation/openscap-ubuntu/
