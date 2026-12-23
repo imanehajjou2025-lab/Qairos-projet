@@ -39,7 +39,7 @@ proposant `TLSv1.2` comme cible (non conforme à FIPS 203/204/205 ou hybride).
 
 ## 5. Limites
 - IA sur CPU : environ 7 à 8 min pour le plan de migration.
-- La confirmation Bitcoin de l'ancrage 5A reste à constater (`scripts/ots_check.py`).
+- La confirmation Bitcoin de l'ancrage 5A est constatée (bloc 981348) sans nœud Bitcoin local (en-tête lu sur un explorateur).
 - S2 partiel (ZAP, Checkov sans rapports réels) ; frontend des phases 6 à 8 incomplet ; liaison avec le PC de
   l'entreprise de démonstration non faite (prévue à la fin).
 - Gitleaks utilisé avec l'étiquette `latest` (version 8.30.1) : non épinglé.

@@ -55,4 +55,6 @@ Règles : tests réels distincts des tests simulés (jamais présenter une simul
   recalcule la racine de Merkle : `OK`, `EN ATTENTE` (code 2) ou `KO`. Le cas « en attente » est vérifié ; le cas « confirmé »
   n'a pas pu l'être faute de bloc (il le sera à la première exécution après confirmation).
 
-**Reste** : constater `OK` avec `scripts/ots_check.py` quelques heures après l'envoi ; écran (V5, frontend).
+**Confirmation Bitcoin constatée** (quelques heures après l'envoi) : `scripts/ots_check.py` affiche `OK`, l'empreinte est attestée par le **bloc 981348** (racine de Merkle recalculée et comparée à l'en-tête lu sur un explorateur public ; pas de nœud Bitcoin local).
+
+**Reste** : écran (V5, frontend).
