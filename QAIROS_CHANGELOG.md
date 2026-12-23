@@ -5,6 +5,21 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-24 — Phase 4 : corrections des limites (citations, corpus, OCR, pile Docker)
+
+- **Citations** : réparation déterministe des extraits paraphrasés (`nearest_sentence`) et citations déduites par le Core quand
+  le modèle n'en fournit aucune valide (`derive_citations`, `derived: true`, jamais pour une phrase d'absence, confiance ≤ medium) ;
+  `verification.repaired_citations` / `derived_citations`. Plafond de sortie du modèle 1 024 → 1 536 jetons (énumérations longues).
+- **Prompt de l'analyste** : répond d'abord à la question du tour (priorités, mesures), sans répéter la situation déjà décrite.
+- **Corpus** : NIST IR 8547 **finale**, CSWP 29 (CSF 2.0 anglais) et SP 800-30 r1 téléchargés (nvlpubs.nist.gov, accord de l'utilisatrice),
+  chargés (737 passages) ; projet initial de l'IR 8547 archivé ; `INVENTORY.csv` : DOC-016 à DOC-018. Décrets scannés relus colonne par colonne
+  (`scripts/ocr/ocr_decrees_columns.sh`, option `--replace-ocr`).
+- **Pile Docker** : image du Core reconstruite, migration `p4e1` appliquée à la base de développement (ports de test 5543/6479/8100).
+- **Mesure** : recherche 88 % (1er) / 98 % (top 5), abstention hors corpus 12/12 ; génération sur 17 questions + 6 refaites : 9 étayées sur 10 questions du corpus, 0 fuite d'injection.
+- État : en attente de validation.
+
+---
+
 ## 2026-12-23 — Phase 4D (GRC/reporting), 4E (conversations), 4F (qualité)
 
 - **4D** : `/ai/report` (écarts de conformité, impact des risques, préparation d'audit), synthèse au rôle réel de l'appelant, recommandation vérifiée → remédiation `source=ai`. Test réel Qwen2.5-7B réussi.

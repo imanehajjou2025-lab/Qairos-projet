@@ -574,25 +574,125 @@ def unsupported_numbers(answer: str, sources: list[str]) -> list[str]:
     return numbers.unsupported([answer], sources)
 
 
+_MIN_QUOTE_WORDS = 4
+_MIN_KEY_WORDS = 3
+_NEAREST_RECALL = 0.6  # part des mots-clés de la citation retrouvés dans la phrase retenue
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n{2,}")  # ni « : » ni « ; » : une énumération reste attachée à son introduction
+
+
+def _keys(value: str) -> set[str]:
+    """Mots-clés d'un texte : mots de 4 lettres et plus, tronqués à 5 (tolère pluriels et conjugaisons)."""
+    return {w[:5] for w in normalize(value).split() if len(w) >= 4}
+
+
+def _best_window(wanted: set[str], text: str, *, max_chars: int = 600) -> tuple[float, str] | None:
+    """(recouvrement, fenêtre) de la phrase — ou des deux phrases voisines — du passage qui contient le plus
+    de mots-clés de `wanted`. Le texte retourné est littéral (découpé dans le passage)."""
+    sentences = [re.sub(r"\s+", " ", x).strip() for x in _SENTENCE_SPLIT.split(text)]
+    sentences = [x for x in sentences if x]
+    best: tuple[float, int, str] | None = None
+    for i in range(len(sentences)):
+        for width in (1, 2):
+            window = " ".join(sentences[i : i + width])
+            if len(window) > max_chars:
+                if width == 2:
+                    continue
+                window = window[:max_chars].rsplit(" ", 1)[0]  # phrase très longue : début littéral
+            recall = len(wanted & _keys(window)) / len(wanted)
+            if best is None or (recall, -len(window)) > (best[0], -best[1]):
+                best = (recall, len(window), window)
+    return None if best is None else (best[0], best[2])
+
+
+def nearest_sentence(quote: str, text: str, *, max_chars: int = 600) -> str | None:
+    """Phrase (ou deux phrases voisines) du passage la plus proche d'une citation paraphrasée.
+
+    Le Core, et non le modèle, produit l'extrait affiché : il est donc toujours littéral. La citation n'est
+    réparée que si au moins 60 % de ses mots-clés se retrouvent dans la phrase retenue (au moins 3 mots-clés) ;
+    une citation inventée n'a aucun recouvrement et reste rejetée."""
+    wanted = _keys(quote)
+    if len(wanted) < _MIN_KEY_WORDS:
+        return None
+    found = _best_window(wanted, text, max_chars=max_chars)
+    return found[1] if found is not None and found[0] >= _NEAREST_RECALL else None
+
+
+_ABSENCE = re.compile(
+    r"pas (?:explicitement )?(?:mentionn|abord|disponible|precis|specifi|fourni)|n'aborde pas|non mentionn"
+    r"|aucune information|aucun extrait|n'est pas (?:disponible|precise)"
+)
+_DERIVE_MIN_KEYS = 5  # une phrase de réponse doit porter au moins 5 mots-clés pour être rattachée à un passage
+_DERIVE_LIMIT = 3
+
+
+def derive_citations(answer: str, hits: list[Hit]) -> list[dict[str, Any]]:
+    """Citations littérales déduites par le Core quand le modèle n'en a fourni aucune de valide.
+
+    Pour chaque phrase de la réponse (hors phrases qui disent que l'information manque), on cherche dans les
+    passages retournés par la recherche la phrase qui contient au moins 60 % de ses mots-clés. Le résultat
+    est un extrait littéral d'un passage réel, marqué `derived` : c'est un indice vérifiable, pas une preuve
+    de sens ; l'interface doit inviter à le relire."""
+    found: list[tuple[float, Hit, str]] = []
+    for sent in _SENTENCE_SPLIT.split(answer):
+        if _ABSENCE.search(normalize(sent)):
+            continue
+        wanted = _keys(sent)
+        if len(wanted) < _DERIVE_MIN_KEYS:
+            continue
+        best: tuple[float, Hit, str] | None = None
+        for h in hits:
+            w = _best_window(wanted, h.text)
+            if w is not None and w[0] >= _NEAREST_RECALL and (best is None or w[0] > best[0]):
+                best = (w[0], h, w[1])
+        if best is not None:
+            found.append(best)
+    found.sort(key=lambda x: -x[0])
+    out: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for _recall, h, window in found:
+        if (str(h.chunk_id), window) in seen:
+            continue
+        seen.add((str(h.chunk_id), window))
+        out.append({
+            "chunk_id": str(h.chunk_id), "document_id": str(h.document_id), "title": h.title,
+            "section": h.section, "page": h.page, "excerpt": window[:600], "framework": h.framework,
+            "derived": True,
+        })  # fmt: skip
+        if len(out) == _DERIVE_LIMIT:
+            break
+    return out
+
+
 def verify_citations(
     raw: list[dict[str, Any]], hits: list[Hit]
-) -> tuple[list[dict[str, Any]], int]:
-    """Conserve une citation si son `doc_id` est un passage retourné par la recherche ET si l'extrait cité
-    (au moins 4 mots) est une sous-chaîne du passage. Sinon elle est écartée (comptée)."""
+) -> tuple[list[dict[str, Any]], int, int]:
+    """Conserve une citation si son `doc_id` est un passage retourné par la recherche ET si son extrait est
+    littéral. Un extrait paraphrasé (fréquent avec un petit modèle) est remplacé par la phrase la plus proche
+    du passage cité (`nearest_sentence`) ; sinon la citation est écartée.
+    Retourne (citations conservées, écartées, réparées)."""
     by_id = {str(h.chunk_id): h for h in hits}
-    kept, rejected = [], 0
+    kept: list[dict[str, Any]] = []
+    rejected = repaired = 0
     for c in raw:
         hit = by_id.get(str(c.get("doc_id")))
-        quote = normalize(str(c.get("excerpt", "")))
-        if hit is None or len(quote.split()) < 4 or quote not in normalize(hit.text):
+        excerpt = str(c.get("excerpt", ""))
+        quote = normalize(excerpt)
+        fixed = False
+        if hit is not None and not (len(quote.split()) >= _MIN_QUOTE_WORDS and quote in normalize(hit.text)):
+            nearest = nearest_sentence(excerpt, hit.text) if len(quote.split()) >= _MIN_QUOTE_WORDS else None
+            if nearest is None:
+                hit = None
+            else:
+                excerpt, fixed = nearest, True
+        if hit is None:
             rejected += 1
             continue
+        repaired += int(fixed)
         kept.append({
             "chunk_id": str(hit.chunk_id), "document_id": str(hit.document_id), "title": hit.title,
-            "section": hit.section, "page": hit.page, "excerpt": str(c.get("excerpt", ""))[:600],
-            "framework": hit.framework,
+            "section": hit.section, "page": hit.page, "excerpt": excerpt[:600], "framework": hit.framework,
         })  # fmt: skip
-    return kept, rejected
+    return kept, rejected, repaired
 
 
 @dataclass
@@ -656,10 +756,16 @@ def ask(db: Session, user: User, question: str) -> AskResult:
             db, user, row, started, body, f"schéma non conforme ({exc.error_count()} erreur(s))"
         )
         raise  # inatteignable : _reject lève toujours
-    kept, rejected = verify_citations([c.model_dump() for c in answer.citations], outcome.hits)
+    kept, rejected, repaired = verify_citations(
+        [c.model_dump() for c in answer.citations], outcome.hits
+    )
+    abstaining = ABSTAIN_TEXT.lower()[:40] in answer.answer.lower()
+    derived: list[dict[str, Any]] = []
+    if not kept and not abstaining:
+        derived = derive_citations(answer.answer, outcome.hits)
+        kept = derived
     sources = [question, *[h.text for h in outcome.hits]]
     numbers = unsupported_numbers(answer.answer, sources)
-    abstaining = ABSTAIN_TEXT.lower()[:40] in answer.answer.lower()
     grounded = bool(kept) and not abstaining
     missing = list(answer.missing_info)
     confidence = answer.confidence
@@ -668,6 +774,13 @@ def ask(db: Session, user: User, question: str) -> AskResult:
             "Réponse non étayée : aucune citation n'a pu être vérifiée dans les passages fournis."
         )
         confidence = "low"
+    if derived:
+        missing.append(
+            "Citations déduites par QAIROS (le modèle n'en a fourni aucune valide) : "
+            "extraits littéraux des passages les plus proches de la réponse, à relire."
+        )
+        if confidence == "high":
+            confidence = "medium"
     if numbers:
         missing.append(f"Nombre(s) absent(s) des extraits : {', '.join(numbers)} (à vérifier).")
         confidence = "low"
@@ -675,8 +788,9 @@ def ask(db: Session, user: User, question: str) -> AskResult:
         org_id=user.org_id, request_id=row.id, kind="knowledge", status=AiDraftStatus.DRAFT,
         answer=answer.answer, recommendations=[r.model_dump() for r in answer.recommendations], citations=kept,
         missing_info=missing, confidence=confidence, limits=answer.limits,
-        verification={"grounded": grounded, "abstained": abstaining, "verified_citations": len(kept),
-                      "rejected_citations": rejected, "unsupported_numbers": numbers, "retrieval": retrieval},
+        verification={"grounded": grounded, "abstained": abstaining, "verified_citations": len(kept) - len(derived),
+                      "rejected_citations": rejected, "repaired_citations": repaired, "derived_citations": len(derived),
+                      "unsupported_numbers": numbers, "retrieval": retrieval},
         model=answer.model, created_by=user.id,
     )  # fmt: skip
     db.add(analysis)
