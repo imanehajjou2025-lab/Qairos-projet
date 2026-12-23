@@ -20,6 +20,7 @@ from app.schemas.collect import ObservationIn
 from app.services.package_import import FileContext
 
 AMASS_VERSION = "amass-json 1.0"
+AMASS_TEXT_VERSION = "amass-5-subs-text 1.0"
 SPIDERFOOT_VERSION = "spiderfoot-json 1.0"
 MAX_EVENTS = 100_000
 
@@ -63,7 +64,42 @@ def _text(ctx: FileContext, label: str) -> str:
         raise ValueError(f"Fichier {label} non lisible (UTF-8 attendu)") from exc
 
 
+_HOSTNAME = re.compile(
+    r"^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+\.?$"
+)
+
+
+def _amass_observation(
+    ctx: FileContext, name: str, addresses: list[str], version: str, extra: dict
+):
+    return ObservationIn(
+        source_tool="amass", connector_version=version, type="exposure",
+        target=name, identifier=f"host/{name}"[:200],
+        title=f"Nom d'hôte découvert : {name}"[:300],
+        severity="info", confidence="medium",
+        normalized={"hostname": name, "addresses": addresses[:20],
+                    "evidence": "passive-recon", **extra},
+        raw_ref=ctx.spec.path, sha256=ctx.spec.sha256.lower(),
+    )  # fmt: skip
+
+
+def _amass_text_record(line: str) -> tuple[str, list[str]] | None:
+    """Ligne `nom adresse[,adresse]` de `amass subs -names -ip` (Amass 5). Le reste est ignoré."""
+    parts = line.split()
+    if not 1 <= len(parts) <= 2 or not _HOSTNAME.match(parts[0].lower()):
+        return None
+    addresses: list[str] = []
+    if len(parts) == 2:
+        for raw in parts[1].split(","):
+            try:
+                addresses.append(str(ipaddress.ip_address(raw)))
+            except ValueError:
+                return None
+    return parts[0].lower().rstrip("."), addresses
+
+
 def parse_amass(ctx: FileContext) -> list[ObservationIn]:
+    """Amass 3 / 4 : JSON lignes (`-json`). Amass 5 : texte de `amass subs -names -ip -o`."""
     text = _text(ctx, "Amass")
     declared, network = _declared(ctx.spec.target)
     out: list[ObservationIn] = []
@@ -73,6 +109,25 @@ def parse_amass(ctx: FileContext) -> list[ObservationIn]:
     if len(lines) > MAX_EVENTS:
         raise ValueError(f"Fichier Amass trop volumineux (plus de {MAX_EVENTS} lignes)")
     recognized = 0
+    if not lines[0].lstrip().startswith("{"):  # sortie texte d'Amass 5
+        seen: set[str] = set()
+        for line in lines:
+            record = _amass_text_record(line)
+            if record is None:
+                continue
+            recognized += 1
+            name, addresses = record
+            if name in seen or not _host_in_target(name, declared, network):
+                continue
+            seen.add(name)
+            out.append(
+                _amass_observation(
+                    ctx, name, addresses, AMASS_TEXT_VERSION, {"format": "subs-text"}
+                )
+            )
+        if recognized == 0:
+            raise ValueError("Aucune entrée Amass reconnue (texte `amass subs -names -ip` attendu)")
+        return out
     for number, line in enumerate(lines, start=1):
         try:
             doc = json.loads(line)
@@ -89,19 +144,9 @@ def parse_amass(ctx: FileContext) -> list[ObservationIn]:
         addresses = [
             a.get("ip") for a in doc.get("addresses") or [] if isinstance(a, dict) and a.get("ip")
         ]
-        out.append(
-            ObservationIn(
-                source_tool="amass", connector_version=AMASS_VERSION, type="exposure",
-                target=name, identifier=f"host/{name}"[:200],
-                title=f"Nom d'hôte découvert : {name}"[:300],
-                severity="info", confidence="medium",
-                normalized={"hostname": name, "domain": doc.get("domain"),
-                            "addresses": addresses[:20],
-                            "sources": [str(s) for s in (doc.get("sources") or [])][:20],
-                            "tag": doc.get("tag"), "evidence": "passive-recon"},
-                raw_ref=ctx.spec.path, sha256=ctx.spec.sha256.lower(),
-            )
-        )  # fmt: skip
+        extra = {"domain": doc.get("domain"), "tag": doc.get("tag"),
+                 "sources": [str(s) for s in (doc.get("sources") or [])][:20]}  # fmt: skip
+        out.append(_amass_observation(ctx, name, addresses, AMASS_VERSION, extra))
     if recognized == 0:
         raise ValueError("Aucune entrée Amass reconnue")
     return out

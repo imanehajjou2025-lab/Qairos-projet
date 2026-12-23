@@ -19,7 +19,10 @@ def osint(client, org_a, login):
     scope = client.post(
         f"{API}/scopes",
         headers=admin,
-        json={"name": "OSINT", "targets": ["192.168.1.0/24", DOMAIN, f"*.{DOMAIN}"]},
+        json={
+            "name": "OSINT",
+            "targets": ["192.168.1.0/24", DOMAIN, f"*.{DOMAIN}", "nmap.org", "*.nmap.org"],
+        },
     ).json()
     return {"h": analyst, "scope": scope["id"]}
 
@@ -207,3 +210,40 @@ def test_spiderfoot_network_target_imports_open_ports_inside_the_network_only(cl
 def test_spiderfoot_rejects_empty_or_unrecognised_exports(client, osint, data):
     rep, obs = _import(client, osint, "spiderfoot", data, DOMAIN)
     assert rep["results"][0]["outcome"] in ("failed", "skipped", "rejected") and obs == []
+
+
+# SORTIE RÉELLE : `amass subs -d nmap.org -show -ip -nocolor -o …` (Amass 5.1.1, Kali, 23/12/2026, mode passif).
+AMASS5_REAL = (
+    "chat.nmap.org 2600:3c01::f03c:91ff:fe18:bb2f\n"
+    "nmap.org 2a00:1450:400c:c09::1a\n"
+    "scanme.nmap.org 2600:3c01::f03c:91ff:fe18:bb2f\n"
+    "\n"
+    "OWASP Amass Project v5.1.1                  https://github.com/owasp-amass/amass\n"
+    + "-" * 80 + "\n"
+    "3 names discovered\n"
+    + "-" * 80 + "\n"
+    "ASN: 63949 - AS63949 - AKAMAI-LINODE-AP\n"
+    "        2600:3c01::/32          2    Subdomain Name(s)\n"
+    "ASN: 15169 - AS15169 - GOOGLE\n"
+    "        2a00:1450:400c::/48     1    Subdomain Name(s)\n"
+).encode()  # fmt: skip
+
+
+def test_amass5_real_text_output_is_imported_and_summary_ignored(client, osint):
+    rep, obs = _import(client, osint, "amass", AMASS5_REAL, "nmap.org")
+    assert rep["status"] == "success", rep
+    amass = [o for o in obs if o["source_tool"] == "amass"]
+    assert sorted(o["target"] for o in amass) == ["chat.nmap.org", "nmap.org", "scanme.nmap.org"]
+    assert all(o["connector_version"] == "amass-5-subs-text 1.0" for o in amass)
+
+
+def test_amass5_text_keeps_only_names_inside_the_declared_target(client, osint):
+    data = AMASS5_REAL + b"intrus.autre-societe.test 192.0.2.1\n"
+    _, obs = _import(client, osint, "amass", data, "nmap.org")
+    assert "intrus.autre-societe.test" not in {o["target"] for o in obs}
+
+
+def test_amass5_text_reimport_creates_no_duplicates(client, osint):
+    _import(client, osint, "amass", AMASS5_REAL, "nmap.org")
+    _, again = _import(client, osint, "amass", AMASS5_REAL, "nmap.org")
+    assert len([o for o in again if o["source_tool"] == "amass"]) == 3
