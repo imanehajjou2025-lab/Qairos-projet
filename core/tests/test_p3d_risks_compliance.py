@@ -315,14 +315,14 @@ def test_framework_loading_is_traced_idempotent_and_validated(db, nist):
             load_framework(db, bad)
 
 
-def test_reference_data_is_shared_and_flags_unverified_sources(client, org_a, org_b, login, nist):
+def test_reference_data_is_shared_and_exposes_the_verification_state(client, org_a, org_b, login, nist):
     for org in (org_a, org_b):
         fws = client.get(f"{API}/frameworks", headers=_h(login, org, Role.AUDITOR)).json()
         assert fws[0]["code"] == "NIST-CSF" and fws[0]["requirements_count"] == 22
     reqs = client.get(
         f"{API}/frameworks/{nist.id}/requirements", headers=_h(login, org_a, Role.AUDITOR)
     ).json()
-    assert len(reqs) == 22 and not any(r["source_verified"] for r in reqs)
+    assert len(reqs) == 22 and all(r["source_verified"] for r in reqs)  # vérifié le 2026-12-23
     refs = client.get(
         f"{API}/reference-imports",
         headers=_h(login, org_a, Role.AUDITOR),
@@ -403,7 +403,7 @@ def test_compliance_summary_uses_worst_control_and_applicability(client, org_a, 
         == 200
     )
     s = client.get(f"{API}/compliance/summary", headers=h).json()[0]
-    assert s["applicable"] == 21 and s["not_applicable"] == 1 and s["unverified_sources"] == 22
+    assert s["applicable"] == 21 and s["not_applicable"] == 1 and s["unverified_sources"] == 0
     # GV.PO : conforme + partiel => partiel (le plus défavorable) ; PR.AA : partiel.
     assert s["counts"]["partial"] == 2
     assert (

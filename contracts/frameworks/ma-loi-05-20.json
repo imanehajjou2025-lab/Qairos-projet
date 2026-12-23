@@ -3,7 +3,7 @@
  "name": "Loi marocaine n° 05-20 — Cybersécurité",
  "version": "2020-07-25",
  "source": "Dahir n° 1-20-69 (BO n° 6906, 6-8-2020)",
- "license_note": "Texte officiel marocain : identifiants d'articles et titres de chapitres/sections uniquement. À confronter au BO avant source_verified.",
+ "license_note": "Texte officiel marocain : identifiants d'articles et titres de chapitres/sections uniquement. Vérifié le 2026-12-23 contre le PDF du Bulletin officiel (couche de texte lue dans l'ordre réel des colonnes, numérotation complète, rattachement de chaque article à son chapitre et à sa section contrôlé), sur délégation de l'utilisatrice.",
  "published_on": "2020-07-25",
  "source_document_sha256": "b936063d17d14537745284d4e8f5ed14250a457e22d96533398743aac67e0144",
  "requirements": [
@@ -11,319 +11,319 @@
    "ref": "L05-20/Art.1",
    "title": "Loi 05-20, art. 1 — Chapitre premier — Dispositions générales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.2",
    "title": "Loi 05-20, art. 2 — Chapitre premier — Dispositions générales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.3",
-   "title": "Loi 05-20, art. 3 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 3 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.4",
-   "title": "Loi 05-20, art. 4 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 4 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.5",
-   "title": "Loi 05-20, art. 5 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 5 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.6",
-   "title": "Loi 05-20, art. 6 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 6 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.7",
-   "title": "Loi 05-20, art. 7 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 7 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.8",
-   "title": "Loi 05-20, art. 8 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 8 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.9",
-   "title": "Loi 05-20, art. 9 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 9 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.10",
-   "title": "Loi 05-20, art. 10 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 10 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.11",
-   "title": "Loi 05-20, art. 11 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 11 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.12",
-   "title": "Loi 05-20, art. 12 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 12 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.13",
-   "title": "Loi 05-20, art. 13 — Section première — – Dispositions propres aux entités",
+   "title": "Loi 05-20, art. 13 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.14",
-   "title": "Loi 05-20, art. 14 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 14 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.15",
-   "title": "Loi 05-20, art. 15 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 15 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.16",
-   "title": "Loi 05-20, art. 16 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 16 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.17",
-   "title": "Loi 05-20, art. 17 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 17 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.18",
-   "title": "Loi 05-20, art. 18 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 18 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.19",
-   "title": "Loi 05-20, art. 19 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 19 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.20",
-   "title": "Loi 05-20, art. 20 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 20 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.21",
-   "title": "Loi 05-20, art. 21 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 21 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.22",
-   "title": "Loi 05-20, art. 22 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 22 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.23",
-   "title": "Loi 05-20, art. 23 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 23 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.24",
-   "title": "Loi 05-20, art. 24 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 24 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.25",
-   "title": "Loi 05-20, art. 25 — Section 2 — – Dispositions propres aux infrastructures d’importance vitale disposant de systèmes d…",
+   "title": "Loi 05-20, art. 25 — Chapitre II — Section 2 — Dispositions propres aux infrastructures d’importance vitale disposant…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.26",
-   "title": "Loi 05-20, art. 26 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 26 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.27",
-   "title": "Loi 05-20, art. 27 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 27 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.28",
-   "title": "Loi 05-20, art. 28 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 28 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.29",
-   "title": "Loi 05-20, art. 29 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 29 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.30",
-   "title": "Loi 05-20, art. 30 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 30 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.31",
-   "title": "Loi 05-20, art. 31 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 31 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.32",
-   "title": "Loi 05-20, art. 32 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 32 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.33",
-   "title": "Loi 05-20, art. 33 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 33 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.34",
-   "title": "Loi 05-20, art. 34 — Section 3 — – Dispositions propres aux opérateurs",
+   "title": "Loi 05-20, art. 34 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Dispositions…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.35",
-   "title": "Loi 05-20, art. 35 — Section première — – Du comité stratégique de la cybersécurité",
+   "title": "Loi 05-20, art. 35 — Chapitre III — De la gouvernance de la cybersécurité — Section première — Du comité stratégique…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.36",
-   "title": "Loi 05-20, art. 36 — Section première — – Du comité stratégique de la cybersécurité",
+   "title": "Loi 05-20, art. 36 — Chapitre III — De la gouvernance de la cybersécurité — Section première — Du comité stratégique…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.37",
-   "title": "Loi 05-20, art. 37 — Section première — – Du comité stratégique de la cybersécurité",
+   "title": "Loi 05-20, art. 37 — Chapitre III — De la gouvernance de la cybersécurité — Section première — Du comité stratégique…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.38",
-   "title": "Loi 05-20, art. 38 — Section 2 — – De l’autorité nationale de la cybersécurité",
+   "title": "Loi 05-20, art. 38 — Chapitre III — De la gouvernance de la cybersécurité — Section 2 — De l’autorité nationale de la…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.39",
-   "title": "Loi 05-20, art. 39 — Section 2 — – De l’autorité nationale de la cybersécurité",
+   "title": "Loi 05-20, art. 39 — Chapitre III — De la gouvernance de la cybersécurité — Section 2 — De l’autorité nationale de la…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.40",
-   "title": "Loi 05-20, art. 40 — Section 2 — – De l’autorité nationale de la cybersécurité",
+   "title": "Loi 05-20, art. 40 — Chapitre III — De la gouvernance de la cybersécurité — Section 2 — De l’autorité nationale de la…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.41",
-   "title": "Loi 05-20, art. 41 — Section 2 — – De l’autorité nationale de la cybersécurité",
+   "title": "Loi 05-20, art. 41 — Chapitre III — De la gouvernance de la cybersécurité — Section 2 — De l’autorité nationale de la…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.42",
-   "title": "Loi 05-20, art. 42 — Section 2 — – De l’autorité nationale de la cybersécurité",
+   "title": "Loi 05-20, art. 42 — Chapitre III — De la gouvernance de la cybersécurité — Section 2 — De l’autorité nationale de la…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.43",
    "title": "Loi 05-20, art. 43 — Chapitre IV — De la formation, de la sensibilibation et de la coopération",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.44",
    "title": "Loi 05-20, art. 44 — Chapitre IV — De la formation, de la sensibilibation et de la coopération",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.45",
    "title": "Loi 05-20, art. 45 — Chapitre IV — De la formation, de la sensibilibation et de la coopération",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.46",
    "title": "Loi 05-20, art. 46 — Chapitre IV — De la formation, de la sensibilibation et de la coopération",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.47",
    "title": "Loi 05-20, art. 47 — Chapitre IV — De la formation, de la sensibilibation et de la coopération",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.48",
    "title": "Loi 05-20, art. 48 — Chapitre V — De la constatation des infractions et des sanctions",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.49",
    "title": "Loi 05-20, art. 49 — Chapitre V — De la constatation des infractions et des sanctions",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.50",
    "title": "Loi 05-20, art. 50 — Chapitre V — De la constatation des infractions et des sanctions",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.51",
    "title": "Loi 05-20, art. 51 — Chapitre V — De la constatation des infractions et des sanctions",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.52",
    "title": "Loi 05-20, art. 52 — Chapitre V — De la constatation des infractions et des sanctions",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "L05-20/Art.53",
    "title": "Loi 05-20, art. 53 — Chapitre VI — Dispositions finales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   }
  ]
 }

@@ -3,7 +3,7 @@
  "name": "ISO/IEC 27001 — Exigences du SMSI (clauses 4 à 10)",
  "version": "2022",
  "source": "ISO/IEC 27001:2022 (titres des clauses)",
- "license_note": "Norme ISO protégée : seuls identifiants et intitulés courts sont repris (aucun texte). Usage interne.",
+ "license_note": "Norme ISO protégée : seuls identifiants et intitulés courts sont repris (aucun texte). Usage interne. Intitulés vérifiés le 2026-12-23 contre la copie de la norme fournie (titres uniquement), sur délégation de l'utilisatrice.",
  "published_on": "2022-10-25",
  "source_document_sha256": "843a6728009540947b2c5531f94b4cf1fb698d5bf3b51b324c8801e3e01c5b78",
  "requirements": [
@@ -11,169 +11,169 @@
    "ref": "4",
    "title": "Context of the organization",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "4.1",
    "title": "Understanding the organization and its context",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "4.2",
    "title": "Understanding the needs and expectations of interested parties",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "4.3",
    "title": "Determining the scope of the information security management system",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "4.4",
    "title": "Information security management system",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "5",
    "title": "Leadership",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "5.1",
    "title": "Leadership and commitment",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "5.2",
    "title": "Policy",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "5.3",
    "title": "Organizational roles, responsibilities and authorities",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "6.1",
    "title": "Actions to address risks and opportunities",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "6.2",
    "title": "Information security objectives and planning to achieve them",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7",
    "title": "Support",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.1",
    "title": "Resources",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.2",
    "title": "Competence",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.3",
    "title": "Awareness",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.4",
    "title": "Communication",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.5",
    "title": "Documented information",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8",
    "title": "Operation",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8.1",
    "title": "Operational planning and control",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8.2",
    "title": "Information security risk assessment",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8.3",
    "title": "Information security risk treatment",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9",
    "title": "Performance evaluation",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9.1",
    "title": "Monitoring, measurement, analysis and evaluation",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9.2",
    "title": "Internal audit",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9.3",
    "title": "Management review",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "10",
    "title": "Improvement",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "10.1",
    "title": "Continual improvement",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "10.2",
    "title": "Nonconformity and corrective action",
    "type": "normative",
-   "source_verified": false
+   "source_verified": true
   }
  ]
 }
