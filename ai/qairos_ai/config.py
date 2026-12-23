@@ -34,17 +34,19 @@ class Settings(BaseSettings):
     # 6144 depuis 4F : avec 4096, les passages de vrais PDF (1 000 à 2 600 caractères) étaient TOUS retirés du
     # contexte et le modèle répondait « non mentionné » sans rien lire.
     ai_num_ctx: int = Field(default=6144, ge=512, le=32768)
-    # 1536 depuis 4F : une énumération longue (12 jeux de paramètres SLH-DSA) dépassait 1024 jetons et la réponse
-    # était rejetée (« tronquée »).
-    ai_max_output_tokens: int = Field(default=1536, ge=16, le=8192)
+    ai_max_output_tokens: int = Field(default=1024, ge=16, le=8192)
+    # La base de connaissances seule reçoit un contexte et une sortie plus grands (passages de PDF, énumérations de
+    # 12 paramètres SLH-DSA). Les appliquer à toutes les tâches faisait dépasser le délai au plan de migration (5B).
+    ai_knowledge_max_output_tokens: int = Field(default=1536, ge=16, le=8192)
+    ai_knowledge_max_prompt_tokens: int = Field(default=3500, ge=256, le=32768)
     ai_temperature: float = Field(default=0.1, ge=0, le=2)
     ai_seed: int = 42
-    ai_max_prompt_tokens: int = Field(default=3500, ge=256, le=32768)  # coût CPU du préremplissage
+    ai_max_prompt_tokens: int = Field(default=2000, ge=256, le=32768)  # coût CPU du préremplissage
     ai_num_thread: int | None = Field(default=None, ge=1, le=64)  # None = réglage d'Ollama
     ai_max_attempts: int = Field(default=2, ge=1, le=3)
 
     # Délais (secondes). Le Core doit attendre plus longtemps que `ai_request_timeout_seconds`.
-    ai_request_timeout_seconds: int = Field(default=540, ge=5, le=1800)
+    ai_request_timeout_seconds: int = Field(default=840, ge=5, le=1800)
     ai_stream_idle_timeout_seconds: int = Field(default=90, ge=1, le=600)  # entre deux jetons
     ai_first_token_timeout_seconds: int = Field(
         default=420, ge=1, le=1800

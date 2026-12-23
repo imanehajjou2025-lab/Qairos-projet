@@ -222,6 +222,11 @@ class Pipeline:
         if task not in TASKS:
             raise AiError(404, "unsupported_task", f"Tâche non prise en charge : {task}")
         s = self.settings
+        if task == "ask-knowledge":  # seule tâche qui lit des passages de documents
+            s = s.model_copy(update={
+                "ai_max_output_tokens": s.ai_knowledge_max_output_tokens,
+                "ai_max_prompt_tokens": s.ai_knowledge_max_prompt_tokens,
+            })  # fmt: skip
         assistant, model_cls = TASKS[task]
         bundle = guardrails.parse_bundle(raw, s)
         spec = self._prompts[assistant]

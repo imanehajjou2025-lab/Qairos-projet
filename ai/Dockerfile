@@ -5,12 +5,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
+# Correctifs Debian publiés après l'image de base (openssl, glibc…, revue Trivy de la 5B).
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system qairos && useradd --system --gid qairos --home /app qairos
 
 WORKDIR /app
 COPY pyproject.toml ./
 COPY qairos_ai ./qairos_ai
-RUN pip install --upgrade pip && pip install .
+RUN pip install --upgrade pip "setuptools>=78.1.1" "wheel>=0.46.2" "jaraco.context>=6.1" && pip install .
 
 USER qairos
 EXPOSE 8001
