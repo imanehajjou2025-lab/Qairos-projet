@@ -3,7 +3,7 @@
  "name": "ISO/IEC 27005 — Gestion des risques liés à la sécurité de l'information",
  "version": "2018",
  "source": "ISO/IEC 27005:2018 (titres des clauses)",
- "license_note": "Norme ISO protégée : seuls identifiants et intitulés courts sont repris (aucun texte). Usage interne.",
+ "license_note": "Norme ISO protégée : seuls identifiants et intitulés courts sont repris (aucun texte). Usage interne. Intitulés vérifiés le 2026-12-23 contre la copie de la norme fournie (titres uniquement), sur délégation de l'utilisatrice.",
  "published_on": "2018-07-01",
  "source_document_sha256": "bb9b331d917487f41f420a21b59c3b0c72b732b3a158fadbf6bebf7eeb6838a7",
  "requirements": [
@@ -11,133 +11,133 @@
    "ref": "6",
    "title": "Overview of the information security risk management process",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7",
    "title": "Context establishment",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.1",
    "title": "General considerations",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.2",
    "title": "Basic criteria",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.3",
    "title": "Scope and boundaries",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "7.4",
    "title": "Organization for information security risk management",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8",
    "title": "Information security risk assessment",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8.1",
    "title": "General description of information security risk assessment",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8.2",
    "title": "Risk identification",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8.3",
    "title": "Risk analysis",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "8.4",
    "title": "Risk evaluation",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9",
    "title": "Information security risk treatment",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9.1",
    "title": "General description of risk treatment",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9.2",
    "title": "Risk modification",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9.3",
    "title": "Risk retention",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9.4",
    "title": "Risk avoidance",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "9.5",
    "title": "Risk sharing",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "10",
    "title": "Information security risk acceptance",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "11",
    "title": "Information security risk communication and consultation",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "12",
    "title": "Information security risk monitoring and review",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "12.1",
    "title": "Monitoring and review of risk factors",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "12.2",
    "title": "Risk management monitoring, review and improvement",
    "type": "recommendation",
-   "source_verified": false
+   "source_verified": true
   }
  ]
 }

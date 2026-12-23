@@ -2,142 +2,143 @@
   "code": "NIST-CSF",
   "name": "NIST Cybersecurity Framework",
   "version": "2.0",
-  "source": "NIST CSF 2.0 (février 2024)",
+  "source": "NIST CSF 2.0 (26 février 2024), traduction française officielle NIST CSWP 29",
   "source_url": "https://www.nist.gov/cyberframework",
-  "license_note": "Document public du NIST ; seuls les identifiants de catégories et des intitulés courts sont repris. Intitulés traduits : à valider.",
+  "license_note": "Document public du NIST ; seuls les identifiants de catégories et des intitulés courts sont repris. Vérifié le 2026-12-23 : les 22 catégories et leurs intitulés français sont ceux du document NIST CSWP 29 (traduction française), sur délégation de l'utilisatrice.",
   "published_on": "2024-02-26",
+  "source_document_sha256": "cb2659b032689aed9ae02881cdad20f99f16de1a105bdb8164b1110426e09b49",
   "requirements": [
     {
       "ref": "GV.OC",
       "title": "GOUVERNER — Contexte organisationnel",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "GV.RM",
       "title": "GOUVERNER — Stratégie de gestion des risques",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "GV.RR",
-      "title": "GOUVERNER — Rôles, responsabilités et pouvoirs",
+      "title": "GOUVERNER — Rôles, responsabilités et autorités",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "GV.PO",
-      "title": "GOUVERNER — Politiques",
+      "title": "GOUVERNER — Politique",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "GV.OV",
-      "title": "GOUVERNER — Supervision",
+      "title": "GOUVERNER — Surveillance",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "GV.SC",
-      "title": "GOUVERNER — Gestion des risques de la chaîne d'approvisionnement",
+      "title": "GOUVERNER — Gestion des risques de la chaîne d'approvisionnement de cybersécurité",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "ID.AM",
       "title": "IDENTIFIER — Gestion des actifs",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "ID.RA",
       "title": "IDENTIFIER — Évaluation des risques",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "ID.IM",
       "title": "IDENTIFIER — Amélioration",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "PR.AA",
       "title": "PROTÉGER — Gestion des identités, authentification et contrôle d'accès",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "PR.AT",
       "title": "PROTÉGER — Sensibilisation et formation",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "PR.DS",
       "title": "PROTÉGER — Sécurité des données",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "PR.PS",
-      "title": "PROTÉGER — Sécurité des plateformes",
+      "title": "PROTÉGER — Sécurité de la plateforme",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "PR.IR",
       "title": "PROTÉGER — Résilience de l'infrastructure technologique",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "DE.CM",
       "title": "DÉTECTER — Surveillance continue",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "DE.AE",
       "title": "DÉTECTER — Analyse des événements indésirables",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "RS.MA",
       "title": "RÉPONDRE — Gestion des incidents",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "RS.AN",
       "title": "RÉPONDRE — Analyse des incidents",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "RS.CO",
-      "title": "RÉPONDRE — Communication de la réponse",
+      "title": "RÉPONDRE — Rapports et communications en matière de réponse aux incidents",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "RS.MI",
       "title": "RÉPONDRE — Atténuation des incidents",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "RC.RP",
-      "title": "RÉCUPÉRER — Exécution du plan de reprise",
+      "title": "RÉCUPÉRER — Exécution du plan de reprise après incident",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     },
     {
       "ref": "RC.CO",
-      "title": "RÉCUPÉRER — Communication de la reprise",
+      "title": "RÉCUPÉRER — Communication de récupération après incident",
       "type": "recommendation",
-      "source_verified": false
+      "source_verified": true
     }
   ]
 }
