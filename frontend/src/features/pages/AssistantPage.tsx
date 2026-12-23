@@ -442,7 +442,7 @@ function Plans() {
                           <span className="text-fg-muted">→ {s.target_algorithm}</span>
                           {s.planned_end && (
                             <span className="text-xs text-fg-subtle">
-                              avant le {formatDate(s.planned_end)}
+                              avant le {new Date(s.planned_end).toLocaleDateString('fr-FR')}
                             </span>
                           )}
                           <span className="ml-auto">

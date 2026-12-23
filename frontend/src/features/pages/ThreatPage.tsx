@@ -56,6 +56,17 @@ const pct = (v: number) => `${Math.round(v * 100)} %`;
 
 function Findings({ assetName }: { assetName: (id: string | null) => string | null }) {
   const state = useApi<Finding[]>('/findings?limit=500');
+  const { can } = useAuth();
+  const toast = useToast();
+  const evaluate = async () => {
+    try {
+      const r = await api.post<{ total: number }>('/findings/evaluate');
+      toast.show('success', `Priorités recalculées : ${r.total} vulnérabilité(s).`);
+      await state.reload();
+    } catch (e) {
+      toast.show('error', message(e));
+    }
+  };
   const columns: Column<Finding>[] = [
     {
       key: 'cve',
@@ -106,6 +117,13 @@ function Findings({ assetName }: { assetName: (id: string | null) => string | nu
             columns={columns}
             label="Vulnérabilités"
             getId={(f) => f.id}
+            toolbar={
+              can('collection.run') && (
+                <Button size="sm" onClick={() => void evaluate()}>
+                  Recalculer les priorités
+                </Button>
+              )
+            }
             searchText={(f) => `${f.cve_id} ${f.product} ${assetName(f.asset_id) ?? f.target ?? ''}`}
             empty="Aucune vulnérabilité : importez un rapport (Trivy, Nmap…) depuis « Imports et tâches »."
           />

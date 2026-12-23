@@ -18,7 +18,7 @@ from app.models import (
     TechnicalFinding,
     User,
 )
-from app.services import audit
+from app.services import audit, rbac
 from app.services import remediation as svc
 
 router = APIRouter(prefix="/remediations", tags=["remédiation (Q-CONTROL)"])
@@ -146,6 +146,24 @@ def list_remediations(
     if overdue is not None:
         items = [i for i in items if (i.effective_status == "overdue") == overdue]
     return items
+
+
+class AssigneeOut(BaseModel):
+    id: uuid.UUID
+    full_name: str
+    role: str
+
+
+@router.get("/assignees", response_model=list[AssigneeOut])
+def assignees(db: DbSession, user: User = Assigner) -> list[AssigneeOut]:
+    """Personnes pouvant porter une action (droit de soumettre), sans e-mail : affecter ne demande
+    pas le droit de gestion des utilisateurs."""
+    stmt = select(User).where(User.org_id == user.org_id, User.is_active).order_by(User.full_name)
+    return [
+        AssigneeOut(id=u.id, full_name=u.full_name, role=u.role.value)
+        for u in db.scalars(stmt)
+        if "remediation.submit" in rbac.effective_permissions(db, u)
+    ]
 
 
 @router.get("/{remediation_id}", response_model=RemediationOut)

@@ -45,21 +45,44 @@ const badge = (s: string) => {
     </Badge>
   );
 };
+/** Date seule (l’échéance n’a pas d’heure). */
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : '—');
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : String(e));
 
 /** Étape suivante du cycle. Le Core reste seul juge (rôle, séparation des tâches, preuves). */
 function NextStep({ r, done }: { r: Remediation; done: () => Promise<void> }) {
-  const { user, can } = useAuth();
-  const users = useApi<{ id: string; email: string }[]>(can('users.manage') ? '/users' : null);
+  const { can } = useAuth();
+  const users = useApi<{ id: string; full_name: string }[]>(
+    r.status === 'applicable' && can('remediation.assign') ? '/remediations/assignees' : null,
+  );
   const toast = useToast();
   const [text, setText] = useState('');
-  const [owner, setOwner] = useState(user?.id ?? '');
+  const [owner, setOwner] = useState('');
   const [due, setDue] = useState('');
+  const [method, setMethod] = useState('evidence');
+  const [file, setFile] = useState<File | null>(null);
 
   const act = async (action: string, body: unknown) => {
     try {
       await api.post(`/remediations/${r.id}/${action}`, body);
       setText('');
+      await done();
+    } catch (e) {
+      toast.show('error', message(e));
+    }
+  };
+  const attach = async () => {
+    if (!file) return;
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const evidence = await api.post<{ id: string }>('/evidence', form);
+      await api.post(`/evidence/${evidence.id}/links`, {
+        entity_type: 'remediation',
+        entity_id: r.id,
+      });
+      setFile(null);
+      toast.show('success', 'Preuve jointe (empreinte SHA-256 enregistrée).');
       await done();
     } catch (e) {
       toast.show('error', message(e));
@@ -72,14 +95,14 @@ function NextStep({ r, done }: { r: Remediation; done: () => Promise<void> }) {
   );
 
   if (r.status === 'applicable' && can('remediation.assign')) {
-    const choices = users.data ?? (user ? [{ id: user.id, email: `${user.email} (moi)` }] : []);
     return (
       <div className="space-y-3">
         <Field label="Responsable" htmlFor="rem-owner">
           <Select id="rem-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
-            {choices.map((u) => (
+            <option value="">Choisir…</option>
+            {(users.data ?? []).map((u) => (
               <option key={u.id} value={u.id}>
-                {u.email}
+                {u.full_name}
               </option>
             ))}
           </Select>
@@ -100,6 +123,25 @@ function NextStep({ r, done }: { r: Remediation; done: () => Promise<void> }) {
   if (r.status === 'in_treatment' && can('remediation.submit')) {
     return (
       <div className="space-y-3">
+        {can('evidence.write') && (
+          <Field
+            label="Preuve de la correction"
+            htmlFor="rem-file"
+            hint="Exigée pour une vérification sur preuve."
+          >
+            <div className="flex flex-wrap gap-2">
+              <input
+                id="rem-file"
+                type="file"
+                className="min-w-0 flex-1 text-xs"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+              <Button size="sm" disabled={!file} onClick={() => void attach()}>
+                Joindre
+              </Button>
+            </div>
+          </Field>
+        )}
         {note('Correction appliquée (note)', 'Au moins 5 caractères.')}
         <Button
           variant="primary"
@@ -114,16 +156,18 @@ function NextStep({ r, done }: { r: Remediation; done: () => Promise<void> }) {
   if (r.status === 'awaiting_validation' && can('remediation.verify')) {
     return (
       <div className="space-y-3">
+        <Field label="Méthode de vérification" htmlFor="rem-method">
+          <Select id="rem-method" value={method} onChange={(e) => setMethod(e.target.value)}>
+            <option value="evidence">Sur preuve jointe</option>
+            <option value="rescan">Par un nouveau scan</option>
+          </Select>
+        </Field>
         {note(
-          'Méthode de vérification ou motif du refus',
-          'La personne responsable ne peut pas vérifier elle-même.',
+          'Commentaire ou motif du refus',
+          'La personne responsable ou ayant déposé la preuve ne peut pas vérifier.',
         )}
         <div className="flex gap-2">
-          <Button
-            variant="primary"
-            disabled={text.trim().length < 5}
-            onClick={() => void act('verify', { method: text })}
-          >
+          <Button variant="primary" onClick={() => void act('verify', { method, note: text || null })}>
             Valider la vérification
           </Button>
           <Button
@@ -139,9 +183,16 @@ function NextStep({ r, done }: { r: Remediation; done: () => Promise<void> }) {
   }
   if (r.status === 'verified' && can('remediation.close')) {
     return (
-      <Button variant="primary" onClick={() => void act('close', {})}>
-        Clôturer
-      </Button>
+      <div className="space-y-3">
+        {note('Commentaire de clôture', 'Au moins 5 caractères.')}
+        <Button
+          variant="primary"
+          disabled={text.trim().length < 5}
+          onClick={() => void act('close', { note: text })}
+        >
+          Clôturer
+        </Button>
+      </div>
     );
   }
   return <p className="text-sm text-fg-muted">Aucune étape disponible pour votre rôle à ce stade.</p>;
@@ -156,7 +207,7 @@ function Detail({ r, done }: { r: Remediation; done: () => Promise<void> }) {
         {r.source === 'ai' && <Badge tone="primary">Brouillon IA</Badge>}
       </div>
       {r.description && <p className="whitespace-pre-wrap text-fg">{r.description}</p>}
-      <p className="text-fg-muted">Échéance : {formatDate(r.due_date)}</p>
+      <p className="text-fg-muted">Échéance : {day(r.due_date)}</p>
       {r.verification_method && <p className="text-fg-muted">Vérification : {r.verification_method}</p>}
       <NextStep
         r={r}
@@ -218,7 +269,7 @@ export function ControlPage() {
       key: 'due',
       header: 'Échéance',
       sort: (a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''),
-      render: (r) => formatDate(r.due_date),
+      render: (r) => day(r.due_date),
     },
     {
       key: 'src',

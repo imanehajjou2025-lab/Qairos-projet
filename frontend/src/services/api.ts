@@ -61,16 +61,18 @@ function detailOf(data: unknown, status: number): string {
 }
 
 export async function apiRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // Un formulaire multipart (fichier) fixe lui-même son en-tête Content-Type.
+  const isForm = body instanceof FormData;
   const headers: Record<string, string> = { Accept: 'application/json' };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw unreachable();

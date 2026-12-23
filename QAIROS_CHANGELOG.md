@@ -5,6 +5,15 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-24 — Frontend : essais avec données réelles
+
+- Import d’un rapport Trivy réel (image du laboratoire) dans l’organisation de démonstration : 96 vulnérabilités après recalcul.
+- Cycle complet d’une action corrective joué à l’écran (RSSI, analyste, auditrice) ; la séparation des tâches refuse la vérification par la personne qui a affecté.
+- Corrigé : `GET /remediations/assignees` (le RSSI ne pouvait affecter qu’à lui-même), preuve jointe depuis la fiche, méthode de vérification, commentaire de clôture, bouton « Recalculer les priorités », dates sans heure.
+- Vérifié : chemins, isolement, génération et rejet d’un plan de migration (les trois étapes proposées par Qwen étaient non conformes).
+
+---
+
 ## 2026-12-24 — Frontend : Assistant IA, Q-THREAT, actions correctives, reporting
 
 - Quatre écrans branchés sur le Core ; plus aucun module « à venir ».
