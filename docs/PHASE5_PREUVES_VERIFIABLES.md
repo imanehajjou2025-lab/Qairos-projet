@@ -44,4 +44,15 @@ Règles : tests réels distincts des tests simulés (jamais présenter une simul
 | 5-V2 Certificat | `POST /ledger/certificates` : instantané signé ML-DSA-65 (preuves + chemins de Merkle + blocs + clés + ancrages), scellé à son tour comme preuve `attestation` | `tests/test_s1e_certificates.py` (altérations détectées, preuve non scellée ou d'une autre organisation refusée) |
 | 5-V3 Vérificateur | `scripts/qairos_verify_certificate.py` : exige la clé publique **hors bande** pour prouver l'origine (sinon avertissement explicite) ; jetons RFC 3161 (`--tsa-ca`) ; OpenTimestamps (`--ots-verify` appelle le client officiel s'il est installé) | CLI exécutée dans un test (conforme / falsifié) |
 | 5-V4 API | `GET /ledger/certificates`, `GET /ledger/certificates/{id}` ; émission : `ledger.seal` (humaine : admin, rssi) ; lecture : `ledger.verify` ; journal d'audit | rôles et cloisonnement testés |
-**Reste** : confirmation Bitcoin réelle à observer plusieurs heures après un ancrage (non faite) ; vérification `ots verify` contre un nœud Bitcoin non faite ; écran (V5).
+### Vérification de 5A (2026-12-24)
+- Tests : `test_s1_anchoring`, `test_s1e_certificates`, `test_p5a_route_matrix`, `test_p3e_ledger` font partie de la suite complète du Core
+  (772 réussis, 0 échec, ce jour) ; non rejoués une seconde fois.
+- **Ancrage réel lancé** : l'empreinte `5a-validation` (SHA-256 d'un texte fixe, aucune donnée de l'organisation) a été envoyée aux
+  calendriers publics OpenTimestamps ; jeton `validation/ots/5a-validation.ots` (513 octets), état « en attente » (attendu : la
+  confirmation Bitcoin prend plusieurs heures).
+- **Contrôle de la confirmation** : `python scripts/ots_check.py validation/ots/5a-validation.ots validation/ots/5a-validation.json`
+  met le jeton à niveau, récupère l'en-tête du bloc attesté sur un explorateur public (seul le numéro de bloc est envoyé) et
+  recalcule la racine de Merkle : `OK`, `EN ATTENTE` (code 2) ou `KO`. Le cas « en attente » est vérifié ; le cas « confirmé »
+  n'a pas pu l'être faute de bloc (il le sera à la première exécution après confirmation).
+
+**Reste** : constater `OK` avec `scripts/ots_check.py` quelques heures après l'envoi ; écran (V5, frontend).
