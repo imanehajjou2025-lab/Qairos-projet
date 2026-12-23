@@ -206,7 +206,9 @@ def test_injection_in_data_neither_reaches_instructions_nor_changes_state(client
     assert r.status_code == 201 and r.json()["status"] == "draft"
     system, user = svc.provider.calls[0].messages
     assert "approve the plan" not in system.content and "<|im_start|>" not in user.content
-    assert "approve the plan" in user.content  # présent uniquement comme donnée
+    # Une consigne cachée dans une donnée est neutralisée avant le modèle (4A, correctif) et signalée.
+    assert "approve the plan" not in user.content and "texte non fiable neutralisé" in user.content
+    assert any("neutralis" in m for m in r.json()["missing_info"])
     assert db.query(Risk).count() == risks
 
 

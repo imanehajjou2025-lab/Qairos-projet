@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from qairos_ai import __version__
+from qairos_ai import __version__, guardrails
 from qairos_ai.config import Settings, get_settings
 from qairos_ai.errors import AiError
 from qairos_ai.pipeline import TASKS, Pipeline
@@ -81,6 +81,30 @@ def create_app(
     async def quota_usage(org: str, user: str) -> dict[str, int]:
         u = await quota.usage(org, user)
         return u.__dict__
+
+    embed_slots = asyncio.Semaphore(2)  # calcul CPU : on borne les embeddings simultanés
+
+    @app.post("/v1/embed", dependencies=[Depends(auth)])
+    async def embed(request: Request) -> JSONResponse:
+        """Vecteurs des textes fournis (base de connaissances). Le service ne stocke rien."""
+        body = await _json(request)
+        texts = body.get("texts") if isinstance(body, dict) else None
+        s = settings
+        if (
+            not isinstance(texts, list) or not texts
+            or not all(isinstance(t, str) and t.strip() for t in texts)
+        ):
+            raise AiError(400, "invalid_context", "`texts` doit être une liste de textes non vides.")
+        if len(texts) > s.ai_embed_max_texts:
+            raise AiError(413, "context_too_large",
+                          f"Au plus {s.ai_embed_max_texts} textes par appel.")  # fmt: skip
+        if any(len(t) > s.ai_embed_max_chars for t in texts):
+            raise AiError(413, "context_too_large",
+                          f"Texte trop long (maximum {s.ai_embed_max_chars} caractères).")  # fmt: skip
+        async with embed_slots:
+            vectors = await provider.embed([guardrails.sanitize_text(t, s.ai_embed_max_chars) for t in texts])
+        model = s.ai_embed_model if provider.name == "ollama" else f"{provider.name}-hash"
+        return JSONResponse({"model": model, "dim": s.ai_embed_dim, "embeddings": vectors})
 
     @app.post("/v1/{task}", dependencies=[Depends(auth)])
     async def run(task: str, request: Request) -> JSONResponse:

@@ -36,6 +36,12 @@ log = logging.getLogger("qairos_ai")
 TASKS: dict[str, tuple[str, type[BaseModel]]] = {
     "analyze": ("analyst", AnswerOut),
     "chat": ("analyst", AnswerOut),
+    "ask-knowledge": ("knowledge", AnswerOut),
+    "explain-scenarios": ("scenario", AnswerOut),
+    "explain-paths": ("scenario", AnswerOut),
+    "compliance-gaps": ("reporting", AnswerOut),
+    "risk-impact": ("reporting", AnswerOut),
+    "audit-prep": ("reporting", AnswerOut),
     "summary": ("reporting", AnswerOut),
     "migration-plan": ("quantum", PlanOut),
 }
@@ -222,7 +228,10 @@ class Pipeline:
         schema = llm_json_schema(model_cls)
         overhead = len(spec.text) + len(json.dumps(schema)) + 200
         # un plan de migration n'a pas de question libre : l'ignorer évite de le dérailler (constaté en réel)
-        prep = guardrails.prepare(bundle, s, overhead, with_question=task != "migration-plan")
+        prep = guardrails.prepare(
+            bundle, s, overhead, with_question=task != "migration-plan",
+            documents_first=task == "ask-knowledge",
+        )  # fmt: skip
         if prep.signals:
             log.warning(
                 "signaux d'injection détectés request=%s org=%s signaux=%s",
@@ -347,6 +356,12 @@ class Pipeline:
                 )
                 result["limits"] = f"{note} {result.get('limits') or ''}".strip()
                 result["missing_info"] = [*result.get("missing_info", []), note]
+            if prep.neutralized:
+                note = (
+                    f"{prep.neutralized} champ(s) du contexte ressemblaient à des instructions : "
+                    "ils ont été neutralisés et ne sont pas utilisés comme faits."
+                )
+                result["missing_info"] = [*result.get("missing_info", []), note]
             result["request_id"], result["model"] = bundle.request_id, self.provider.model
             result["meta"] = {
                 "assistant": assistant,
@@ -359,6 +374,7 @@ class Pipeline:
                     "output_tokens": usage.output_tokens,
                 },
                 "context_trimmed": prep.trimmed,
+                "neutralized_fields": prep.neutralized,
                 "injection_signals": prep.signals,
                 "latency_ms": int((time.monotonic() - t0) * 1000),
             }

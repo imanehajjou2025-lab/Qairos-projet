@@ -3,7 +3,9 @@
 from app.models import seed as _seed  # noqa: E402,F401  (amorçage des organisations)
 from app.models.ai import (
     AiAnalysis,
+    AiConversation,
     AiDraftStatus,
+    AiMessage,
     AiRequest,
     AiRequestStatus,
     MigrationPlan,
@@ -58,6 +60,13 @@ from app.models.kernel import (
     ReferenceImport,
     ReferenceImportStatus,
 )
+from app.models.knowledge import (
+    Classification,
+    KbChunk,
+    KbDocument,
+    KbDocumentKind,
+    KbDocumentStatus,
+)
 from app.models.org import AuditLog, Organization, Role, SizeBand, User
 from app.models.quantum import MigrationEstimate, QuantumAssessment, QuantumParameters  # noqa: E402
 from app.models.rbac import (
@@ -106,7 +115,14 @@ from app.models.threat import (  # noqa: E402
 )
 
 __all__ = [
+    "Classification",
+    "KbChunk",
+    "KbDocument",
+    "KbDocumentKind",
+    "KbDocumentStatus",
     "AiAnalysis",
+    "AiConversation",
+    "AiMessage",
     "AiDraftStatus",
     "AiRequest",
     "AiRequestStatus",

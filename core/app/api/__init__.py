@@ -10,6 +10,7 @@ from app.api import (
     auth,
     business_services,
     compliance,
+    conversations,
     crypto,
     dashboard,
     events,
@@ -19,6 +20,7 @@ from app.api import (
     graph,
     health,
     imports,
+    knowledge,
     ledger,
     links,
     observations,
@@ -46,6 +48,8 @@ api_router.include_router(events.router)
 api_router.include_router(exposure.router)
 api_router.include_router(findings.router)
 api_router.include_router(ai.router)
+api_router.include_router(conversations.router)
+api_router.include_router(knowledge.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(quantum.router)
 api_router.include_router(risks.router)

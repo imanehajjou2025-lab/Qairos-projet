@@ -33,6 +33,21 @@ class Settings(BaseSettings):
     ai_stream_read_seconds: int = Field(default=60, ge=5, le=600)
     ai_max_context_bytes: int = Field(default=200_000, ge=1000, le=5_000_000)
     ollama_url: str = "http://localhost:11434"
+    # Base de connaissances (RAG) : sous ces seuils de pertinence, le Core s'ABSTIENT de répondre.
+    # Recalibré le 2026-12-23 sur le corpus réel (2 520 passages) : questions du corpus ≥ 0,57,
+    # questions hors corpus ≤ 0,49 (banc `scripts/ai_quality.py`). À REMESURER si le corpus change
+    # beaucoup : 0,40 convenait à un corpus presque vide et laissait passer 58 % des hors-sujet.
+    kb_min_cosine: float = Field(
+        default=0.53, ge=0, le=1
+    )  # similarité cosinus minimale du meilleur passage
+    kb_min_lexical: float = Field(
+        default=0.08, ge=0, le=10
+    )  # rang lexical (ts_rank_cd) minimal, secours
+    kb_top_k: int = Field(default=5, ge=1, le=20)
+    kb_excerpt_chars: int = Field(default=1000, ge=200, le=4000)  # extrait max. transmis au modèle
+    kb_max_upload_mb: int = Field(default=10, ge=1, le=100)
+    kb_max_chunks_per_document: int = Field(default=600, ge=1, le=5000)
+    kb_embed_batch: int = Field(default=16, ge=1, le=32)
 
     evidence_dir: Path = Path("./data/evidence")
     max_upload_mb: int = Field(default=50, ge=1, le=500)

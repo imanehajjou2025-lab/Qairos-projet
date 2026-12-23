@@ -5,6 +5,28 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-23 — Phase 4D (GRC/reporting), 4E (conversations), 4F (qualité)
+
+- **4D** : `/ai/report` (écarts de conformité, impact des risques, préparation d'audit), synthèse au rôle réel de l'appelant, recommandation vérifiée → remédiation `source=ai`. Test réel Qwen2.5-7B réussi.
+- **4E** : conversations privées (`ai_conversations`, `ai_messages`, migration `p4e1`), routage déterministe, mémoire bornée, clarification sans appel au modèle, flux SSE.
+- **4F** : banc de qualité (73 questions) ; corpus réel chargé (19 documents, 2 520 passages, bge-m3). Routage 100 %, bon document 1er 90 %, abstention hors corpus 100 % après recalibrage du seuil (0,40 → 0,53). **Défaut trouvé** : les extraits de vrais PDF dépassaient le budget de contexte et étaient tous retirés (le modèle répondait « non mentionné » sans rien lire) → fenêtre 6 144 jetons, extraits plafonnés à 1 000 caractères.
+- **Limites** : citations non littérales de Qwen 7B (réponses « non étayées »), 4-5 min par réponse sur CPU, ISO 27002 non chargé (PDF chiffré), pas de comparaison Qwen3. Détail : `docs/PHASE4D_4F_BILAN.md`.
+- **Inventaire des sources** : droits « déclarés par l'utilisatrice » (fichiers de laboratoire), doublons supprimés.
+- **État** : `COMPLETED_PENDING_VALIDATION`.
+
+---
+
+## 2026-12-24 — Phase 4B (base de connaissances) et 4C (analyste cybersécurité / quantique)
+
+- **Objectif** : RAG fiable et explications fondées sur les moteurs, sans que l'IA calcule ni invente.
+- **4B** : pgvector (migration `p4b1`), documents/passages, import txt/md/docx/pdf, recherche hybride filtrée par organisation et classification, abstention sans appel au modèle, citations vérifiées (sous-chaîne du passage), ingestion des référentiels (identifiants + intitulés courts), `POST /v1/embed` côté service IA, modèle `bge-m3` (téléchargé avec accord). Permissions `knowledge.*`.
+- **4C** : `/ai/explain-scenarios` et `/ai/explain-paths` (faits calculés par le Core), contrôle des nombres sur toutes les analyses (`ai_numbers.py`), prompt `scenario.v1`. Correctif 4A : un champ du contexte ressemblant à une instruction est neutralisé avant le modèle.
+- **Mesures réelles** : similarité 0,63 / 0,48 / 0,20 (en sujet / référentiel / hors sujet) → seuil 0,40 ; scénario expliqué par Qwen2.5-7B en 3 min 14, chiffres tous issus du moteur.
+- **Tests** : 21 (4B) + 9 (4C) + 80 service IA ; vrais modèles : 2. Détail : `docs/PHASE4B_4C_BILAN.md`.
+- **État** : `COMPLETED_PENDING_VALIDATION`.
+
+---
+
 ## 2026-12-22 — Restes de la phase 3 : importeurs Amass / SpiderFoot, décrets scannés, passerelle
 
 - **Objectif** : terminer ce qui restait de la phase 3 avant la validation de l'utilisatrice.

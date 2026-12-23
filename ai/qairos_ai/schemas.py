@@ -37,7 +37,21 @@ class Document(_In):
     excerpt: str = Field(default="", max_length=4000)
 
 
+class Turn(_In):
+    role: Literal["user", "assistant"]
+    text: str = Field(default="", max_length=800)
+
+
+class Conversation(_In):
+    """Mémoire bornée d'un dialogue : résumé des anciens échanges + derniers tours.
+    Sert uniquement à comprendre les références (« cet actif ») ; ce n'est pas une source de faits."""
+
+    summary: str = Field(default="", max_length=1600)
+    turns: list[Turn] = Field(default_factory=list, max_length=8)
+
+
 class Context(_In):
+    conversation: Conversation | None = None
     entities: list[Entity] = Field(default_factory=list, max_length=500)
     engine_results: list[EngineResult] = Field(default_factory=list, max_length=500)
     documents: list[Document] = Field(default_factory=list, max_length=100)

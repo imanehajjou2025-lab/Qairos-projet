@@ -110,3 +110,34 @@ class MigrationPlan(IdMixin, TimestampMixin, OrgScopedMixin, Base):
     )
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decision_note: Mapped[str | None] = mapped_column(String(1000))
+
+
+class AiConversation(IdMixin, TimestampMixin, OrgScopedMixin, Base):
+    """Dialogue d'un utilisateur avec l'assistant (4E) : privé à son auteur, mémoire bornée."""
+
+    __tablename__ = "ai_conversations"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), default="Nouvelle conversation")
+    summary: Mapped[str] = mapped_column(Text, default="", server_default="")
+    summarized_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    archived: Mapped[bool] = mapped_column(default=False, server_default="false")
+
+
+class AiMessage(IdMixin, TimestampMixin, OrgScopedMixin, Base):
+    """Un tour de parole. Les réponses de l'IA pointent vers leur brouillon (`ai_analyses`)."""
+
+    __tablename__ = "ai_messages"
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai_conversations.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(10))  # user | assistant
+    content: Mapped[str] = mapped_column(Text)
+    intent: Mapped[str | None] = mapped_column(String(20))
+    entity_refs: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    analysis_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ai_analyses.id", ondelete="SET NULL")
+    )
