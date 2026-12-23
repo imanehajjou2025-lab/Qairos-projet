@@ -1,6 +1,6 @@
 # Phase 5B — Stabilisation finale (2026-12-24)
 
-État : `COMPLETED_PENDING_VALIDATION`.
+État : `VALIDATED` (2026-12-24, avec 5A).
 
 ## 1. Suites de tests
 - Service IA : **83 réussis**, 18 ignorés (tests réels désactivés).
