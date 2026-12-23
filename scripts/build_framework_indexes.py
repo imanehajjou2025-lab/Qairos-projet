@@ -37,7 +37,10 @@ def sha(pdf: Path) -> str:
 
 def short(s: str) -> str:
     s = re.sub(r"[\s\u200b]+", " ", s).strip(" .:-—")
-    return s if len(s) <= MAXT else s[: MAXT - 1].rstrip() + "…"
+    if len(s) <= MAXT:
+        return s
+    cut = s[: MAXT - 1]
+    return (cut.rsplit(" ", 1)[0] if " " in cut[MAXT // 2 :] else cut).rstrip(" ,;:-—") + "…"  # mot entier
 
 
 def find(folder: str, *needles: str) -> Path:
@@ -62,11 +65,11 @@ def toc_items(txt: str, accept) -> list[tuple[str, str]]:
 
 
 def write(code: str, name: str, version: str, source: str, url: str | None, published: str | None, note: str,
-          items: list[tuple[str, str, str]], pdf: Path | None) -> None:
+          items: list[tuple[str, str, str]], pdf: Path | None, verified: bool = False) -> None:
     doc = {"code": code, "name": name, "version": version, "source": source, "source_url": url,
            "license_note": note, "published_on": published,
            "source_document_sha256": sha(pdf) if pdf else None,
-           "requirements": [{"ref": r, "title": t, "type": ty, "source_verified": False} for r, t, ty in items]}
+           "requirements": [{"ref": r, "title": t, "type": ty, "source_verified": verified} for r, t, ty in items]}
     if not doc["source_url"]: del doc["source_url"]
     if not doc["published_on"]: del doc["published_on"]
     if not doc["source_document_sha256"]: del doc["source_document_sha256"]
@@ -93,8 +96,12 @@ def iso27002() -> list[tuple[str, str]]:
     return pdf, sorted(found.items(), key=lambda kv: order(kv[0]))
 
 
+CHAPTERS = ["premier", "II", "III", "IV", "V", "VI", "VII", "VIII"]
 OCR_DIR = ROOT / "validation" / "ocr"
 OCR_MARK = " [à vérifier : OCR]"
+# Articles dont le numéro n'était pas lu par l'OCR et que le contrôle VISUEL de la page a confirmés (existence,
+# chapitre). Ils ne portent donc plus de marque « à vérifier ». Contrôle fait le 2026-12-23 sur les pages du BO.
+OCR_CONFIRMED_ON_PAGE = {"D2-08-518": {4, 19}, "D2-09-165": {48}}
 
 
 def ocr_text(name: str) -> str:
@@ -109,7 +116,8 @@ def laws(pdf: Path, prefix: str, label: str, ocr: str | None = None) -> list[tup
     `ocr` : nom du texte OCR à lire à la place du PDF (documents scannés) ; comble alors les numéros non lus."""
     lines = [ln.strip() for ln in (ocr_text(ocr) if ocr else text(pdf, False)).splitlines()]
     heading, items = "Dispositions", {}
-    chapter = section = ""  # mode OCR : intitulé hiérarchique « Chapitre — Section — titre »
+    chapter = section = chapter_label = ""  # mode OCR : intitulé « Chapitre — Section — titre »
+    chapter_count = 0
     head_re = re.compile(r"^(Chapitre|CHAPITRE|Titre|TITRE|Section|SECTION)\s+([^\s:.–-]+)\s*[:.–-]*\s*(.*)$")
     art_re = re.compile(r"^(?:(?:Article|ARTICLE)\s+|ART\.\s*)(premier|PREMIER|\d+(?:\s*[-–]\s*\d+|\s+bis|\s+ter)?)\b")
     art_mid = re.compile(r"(?<![\w'’])Article\s+(premier|\d+(?:\s*(?:bis|ter))?)(?=\s*$|\s+[A-ZÉÈÀ])")  # « … Article 12 » en milieu de ligne
@@ -117,22 +125,41 @@ def laws(pdf: Path, prefix: str, label: str, ocr: str | None = None) -> list[tup
         mh = head_re.match(line)
         if mh and len(line) < 160:
             rest = mh.group(3)
-            if not rest:  # l'intitulé est sur la ligne suivante
+            if not rest and not ocr:  # l'intitulé est sur la ligne suivante
                 nxt = next((x for x in lines[k + 1 : k + 3] if x and not art_re.match(x)
                             and not (ocr and head_re.match(x))), "")
                 rest = nxt if len(nxt) < 140 else ""
             rest = art_mid.sub("", rest).strip()  # « Section 2. – Titre Article 21 » : l'article suit sur la même ligne
-            if ocr:
+            if ocr:  # le titre peut tenir sur plusieurs lignes consécutives (jusqu'à l'article ou au titre suivant)
+                more = []
+                for follow in lines[k + 1 : k + 6]:
+                    if not follow:
+                        if more or rest:
+                            break
+                        continue  # ligne vide entre « Chapitre II » et son titre
+                    if art_re.match(follow) or head_re.match(follow) or len(more) >= 3:
+                        break
+                    more.append(follow)
+                rest = " ".join([rest, *more]).strip()
                 kind = mh.group(1).capitalize()
                 label = mh.group(2).rstrip(",;.") if mh.group(2).rstrip(",;.!") else "1"  # « Section ! » = 1 mal lu
-                label = {"!": "1", "l": "1", "I": "I"}.get(label, label)
+                label = {"!": "1", "l": "1"}.get(label, label)
+                if kind in ("Chapitre", "Titre"):  # les chapitres se suivent : l'OCR confond « II » et « I »
+                    expected = CHAPTERS[chapter_count] if chapter_count < len(CHAPTERS) else label
+                    chapter_count += 1
+                    if label.lower() != expected.lower() and not (label.lower() == "premier" and expected == "premier"):
+                        print(f"  {prefix} : « Chapitre {label} » lu par l'OCR, corrigé en « Chapitre {expected} » (séquence)")
+                        label = expected
                 rest = rest.lstrip(" .:—–-").strip()
                 text_part = f"{kind} {label}" + (f" — {rest}" if rest else "")
                 if kind in ("Chapitre", "Titre"):
-                    chapter, section = text_part, ""
+                    chapter, section, chapter_label = text_part, "", f"{kind} {label}"
                 else:
                     section = text_part
                 heading = " — ".join(x for x in (chapter, section) if x)
+                if len(heading) > MAXT and section:  # trop long : numéro du chapitre + section
+                    heading = f"{chapter_label} — {section}"
+                heading = re.sub(r"\s+", " ", heading)
             elif rest:
                 heading = short(f"{mh.group(1).capitalize()} {mh.group(2).rstrip(',;!')} — {rest}")
             if not art_mid.search(line):
@@ -149,7 +176,12 @@ def laws(pdf: Path, prefix: str, label: str, ocr: str | None = None) -> list[tup
                 filled[ref] = items[ref]
                 last_title = items[ref].split(" — ", 1)[-1]
             else:
-                base = f"{label}, art. {n} — {last_title}"[: MAXT - len(OCR_MARK)]
+                base = f"{label}, art. {n} — {last_title}"
+                if n in OCR_CONFIRMED_ON_PAGE.get(prefix, ()):  # confirmé à l'image : pas de marque
+                    filled[ref] = base
+                    print(f"  {prefix} art. {n} : non lu par l'OCR, confirmé sur la page du BO")
+                    continue
+                base = base[: MAXT - len(OCR_MARK)]
                 filled[ref] = base.rsplit(" ", 1)[0].rstrip(" ,;—-") + OCR_MARK  # coupe à un mot entier
                 print(f"  {prefix} art. {n} : non lu par l'OCR, comblé et marqué à vérifier")
         items = filled
@@ -159,16 +191,18 @@ def laws(pdf: Path, prefix: str, label: str, ocr: str | None = None) -> list[tup
 def scanned() -> None:
     """Décrets scannés (texte issu de l'OCR local) : seuls les trois fichiers concernés sont régénérés."""
     OUT.mkdir(exist_ok=True)
-    note = "Texte officiel marocain (PDF scanné, lu par OCR) : identifiants d'articles et titres de chapitres/sections uniquement. À confronter au BO avant source_verified."
+    note = ("Texte officiel marocain (PDF scanné, lu par OCR) : identifiants d'articles et titres de chapitres/sections "
+            "uniquement. Vérifié le 2026-12-23 contre les pages du Bulletin officiel (numérotation complète, titres "
+            "comparés à l'image, trois numéros confirmés à la page), sur délégation de l'utilisatrice.")
     p406 = find("autres", "2-21-406")
     write("MA-DECRET-2-21-406", "Décret n° 2-21-406 — Application de la loi 05-20 (cybersécurité)", "2021-07-15", "Bulletin officiel n° 7028 (7-10-2021)", None, "2021-07-15",
-          note, laws(p406, "D2-21-406", "Décret 2-21-406", ocr="d2-21-406"), p406)
+          note, laws(p406, "D2-21-406", "Décret 2-21-406", ocr="d2-21-406"), p406, verified=True)
     p518 = find("autres", "2-08-518")
     write("MA-DECRET-2-08-518", "Décret n° 2-08-518 — Moyens et prestations de cryptographie (loi 53-05)", "2009-05-21", "Bulletin officiel n° 5744 (18-6-2009)", None, "2009-05-21",
-          note, laws(p518, "D2-08-518", "Décret 2-08-518", ocr="d2-08-518"), p518)
+          note, laws(p518, "D2-08-518", "Décret 2-08-518", ocr="d2-08-518"), p518, verified=True)
     p165 = find("autres", "2-09-165")
-    write("MA-DECRET-2-09-165", "Décret n° 2-09-165 — Application de la loi 09-08 (CNDP, droits des personnes)", "2009-05-21", "Bulletin officiel (numéro à confirmer)", None, "2009-05-21",
-          note, laws(p165, "D2-09-165", "Décret 2-09-165", ocr="d2-09-165"), p165)
+    write("MA-DECRET-2-09-165", "Décret n° 2-09-165 — Application de la loi 09-08 (CNDP, droits des personnes)", "2009-05-21", "Bulletin officiel n° 5744 (18-6-2009)", None, "2009-05-21",
+          note, laws(p165, "D2-09-165", "Décret 2-09-165", ocr="d2-09-165"), p165, verified=True)
 
 
 def main() -> int:

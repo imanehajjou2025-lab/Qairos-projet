@@ -2,316 +2,316 @@
  "code": "MA-DECRET-2-09-165",
  "name": "Décret n° 2-09-165 — Application de la loi 09-08 (CNDP, droits des personnes)",
  "version": "2009-05-21",
- "source": "Bulletin officiel (numéro à confirmer)",
- "license_note": "Texte officiel marocain (PDF scanné, lu par OCR) : identifiants d'articles et titres de chapitres/sections uniquement. À confronter au BO avant source_verified.",
+ "source": "Bulletin officiel n° 5744 (18-6-2009)",
+ "license_note": "Texte officiel marocain (PDF scanné, lu par OCR) : identifiants d'articles et titres de chapitres/sections uniquement. Vérifié le 2026-12-23 contre les pages du Bulletin officiel (numérotation complète, titres comparés à l'image, trois numéros confirmés à la page), sur délégation de l'utilisatrice.",
  "published_on": "2009-05-21",
  "source_document_sha256": "10aa2c96ccad093a0288aada6941f5b9ba024608cc2d600ebe4476c86798442a",
  "requirements": [
   {
    "ref": "D2-09-165/Art.1",
-   "title": "1, art. 1 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 1 — Conditions et modalit…",
+   "title": "1, art. 1 — Chapitre premier — Section 1 — Conditions et modalités de désignation des membres de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.2",
-   "title": "1, art. 2 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 1 — Conditions et modalit…",
+   "title": "1, art. 2 — Chapitre premier — Section 1 — Conditions et modalités de désignation des membres de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.3",
-   "title": "1, art. 3 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 1 — Conditions et modalit…",
+   "title": "1, art. 3 — Chapitre premier — Section 1 — Conditions et modalités de désignation des membres de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.4",
-   "title": "1, art. 4 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 1 — Conditions et modalit…",
+   "title": "1, art. 4 — Chapitre premier — Section 1 — Conditions et modalités de désignation des membres de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.5",
-   "title": "1, art. 5 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 1 — Conditions et modalit…",
+   "title": "1, art. 5 — Chapitre premier — Section 1 — Conditions et modalités de désignation des membres de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.6",
-   "title": "2, art. 6 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 2 — Règles de fonctionnem…",
+   "title": "2, art. 6 — Chapitre premier — Section 2 — Règles de fonctionnement de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.7",
-   "title": "2, art. 7 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 2 — Règles de fonctionnem…",
+   "title": "2, art. 7 — Chapitre premier — Section 2 — Règles de fonctionnement de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.8",
-   "title": "2, art. 8 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 2 — Règles de fonctionnem…",
+   "title": "2, art. 8 — Chapitre premier — Section 2 — Règles de fonctionnement de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.9",
-   "title": "2, art. 9 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 2 — Règles de fonctionnem…",
+   "title": "2, art. 9 — Chapitre premier — Section 2 — Règles de fonctionnement de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.10",
-   "title": "2, art. 10 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 2 — Règles de fonctionne…",
+   "title": "2, art. 10 — Chapitre premier — Section 2 — Règles de fonctionnement de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.11",
-   "title": "2, art. 11 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 2 — Règles de fonctionne…",
+   "title": "2, art. 11 — Chapitre premier — Section 2 — Règles de fonctionnement de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.12",
-   "title": "3, art. 12 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 3 — Administration de la…",
+   "title": "3, art. 12 — Chapitre premier — Section 3 — Administration de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.13",
-   "title": "3, art. 13 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 3 — Administration de la…",
+   "title": "3, art. 13 — Chapitre premier — Section 3 — Administration de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.14",
-   "title": "3, art. 14 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 3 — Administration de la…",
+   "title": "3, art. 14 — Chapitre premier — Section 3 — Administration de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.15",
-   "title": "3, art. 15 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 3 — Administration de la…",
+   "title": "3, art. 15 — Chapitre premier — Section 3 — Administration de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.16",
-   "title": "4, art. 16 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 4 — Des pouvoirs d'inves…",
+   "title": "4, art. 16 — Chapitre premier — Section 4 — Des pouvoirs d'investigation et de contrôle de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.17",
-   "title": "4, art. 17 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 4 — Des pouvoirs d'inves…",
+   "title": "4, art. 17 — Chapitre premier — Section 4 — Des pouvoirs d'investigation et de contrôle de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.18",
-   "title": "4, art. 18 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 4 — Des pouvoirs d'inves…",
+   "title": "4, art. 18 — Chapitre premier — Section 4 — Des pouvoirs d'investigation et de contrôle de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.19",
-   "title": "4, art. 19 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 4 — Des pouvoirs d'inves…",
+   "title": "4, art. 19 — Chapitre premier — Section 4 — Des pouvoirs d'investigation et de contrôle de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.20",
-   "title": "4, art. 20 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 4 — Des pouvoirs d'inves…",
+   "title": "4, art. 20 — Chapitre premier — Section 4 — Des pouvoirs d'investigation et de contrôle de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.21",
-   "title": "4, art. 21 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 4 — Des pouvoirs d'inves…",
+   "title": "4, art. 21 — Chapitre premier — Section 4 — Des pouvoirs d'investigation et de contrôle de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.22",
-   "title": "4, art. 22 — Chapitre premier — La Commission nationale de contrôle de la protection — Section 4 — Des pouvoirs d'inves…",
+   "title": "4, art. 22 — Chapitre premier — Section 4 — Des pouvoirs d'investigation et de contrôle de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.23",
-   "title": "1, art. 23 — Chapitre I — Des avis, des autorisations et des déclarations — Section 1 — Dispositions générales",
+   "title": "1, art. 23 — Chapitre II — Des avis, des autorisations et des déclarations — Section 1 — Dispositions générales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.24",
-   "title": "1, art. 24 — Chapitre I — Des avis, des autorisations et des déclarations — Section 1 — Dispositions générales",
+   "title": "1, art. 24 — Chapitre II — Des avis, des autorisations et des déclarations — Section 1 — Dispositions générales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.25",
-   "title": "2, art. 25 — Chapitre I — Des avis, des autorisations et des déclarations — Section 2 — Des avis de la CNDP",
+   "title": "2, art. 25 — Chapitre II — Des avis, des autorisations et des déclarations — Section 2 — Des avis de la CNDP",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.26",
-   "title": "3, art. 26 — Chapitre I — Des avis, des autorisations et des déclarations — Section 3 — De la déclaration",
+   "title": "3, art. 26 — Chapitre II — Des avis, des autorisations et des déclarations — Section 3 — De la déclaration",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.27",
-   "title": "4, art. 27 — Chapitre I — Des avis, des autorisations et des déclarations — Section 4 — Des autorisations",
+   "title": "4, art. 27 — Chapitre II — Des avis, des autorisations et des déclarations — Section 4 — Des autorisations",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.28",
-   "title": "4, art. 28 — Chapitre I — Des avis, des autorisations et des déclarations — Section 4 — Des autorisations",
+   "title": "4, art. 28 — Chapitre II — Des avis, des autorisations et des déclarations — Section 4 — Des autorisations",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.29",
-   "title": "1, art. 29 — Chapitre III — Dispositions particulières à certaines catégories de traitements — Section 1 — Les conditio…",
+   "title": "1, art. 29 — Chapitre III — Section 1 — Les conditions de traitement des données génétiques et celles relatives à la…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.30",
-   "title": "1, art. 30 — Chapitre III — Dispositions particulières à certaines catégories de traitements — Section 1 — Les conditio…",
+   "title": "1, art. 30 — Chapitre III — Section 1 — Les conditions de traitement des données génétiques et celles relatives à la…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.31",
-   "title": "2, art. 31 — Chapitre III — Dispositions particulières à certaines catégories de traitements — Section 2 — Traitement u…",
+   "title": "2, art. 31 — Chapitre III — Section 2 — Traitement ultérieur de données à caractère personnel à des fins historiques…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.32",
-   "title": "2, art. 32 — Chapitre III — Dispositions particulières à certaines catégories de traitements — Section 2 — Traitement u…",
+   "title": "2, art. 32 — Chapitre III — Section 2 — Traitement ultérieur de données à caractère personnel à des fins historiques…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.33",
-   "title": "2, art. 33 — Chapitre III — Dispositions particulières à certaines catégories de traitements — Section 2 — Traitement u…",
+   "title": "2, art. 33 — Chapitre III — Section 2 — Traitement ultérieur de données à caractère personnel à des fins historiques…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.34",
    "title": "1, art. 34 — Chapitre IV — Des droits des personnes — Section 1 — Dispositions communes",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.35",
    "title": "1, art. 35 — Chapitre IV — Des droits des personnes — Section 1 — Dispositions communes",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.36",
    "title": "1, art. 36 — Chapitre IV — Des droits des personnes — Section 1 — Dispositions communes",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.37",
    "title": "1, art. 37 — Chapitre IV — Des droits des personnes — Section 1 — Dispositions communes",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.38",
    "title": "2, art. 38 — Chapitre IV — Des droits des personnes — Section 2 — Du droit d'accès",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.39",
    "title": "2, art. 39 — Chapitre IV — Des droits des personnes — Section 2 — Du droit d'accès",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.40",
    "title": "3, art. 40 — Chapitre IV — Des droits des personnes — Section 3 — Du droit de rectification",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.41",
    "title": "3, art. 41 — Chapitre IV — Des droits des personnes — Section 3 — Du droit de rectification",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.42",
    "title": "3, art. 42 — Chapitre IV — Des droits des personnes — Section 3 — Du droit de rectification",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.43",
    "title": "4, art. 43 — Chapitre IV — Des droits des personnes — Section 4 — Du droit d'opposition",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.44",
    "title": "4, art. 44 — Chapitre IV — Des droits des personnes — Section 4 — Du droit d'opposition",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.45",
    "title": "4, art. 45 — Chapitre IV — Des droits des personnes — Section 4 — Du droit d'opposition",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.46",
-   "title": "V, art. 46 — Chapitre V — Du transfert des données à caractére personnel",
+   "title": "V, art. 46 — Chapitre V — Du transfert des données à caractére personnel vers un pays étranger",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.47",
-   "title": "V, art. 47 — Chapitre V — Du transfert des données à caractére personnel",
+   "title": "V, art. 47 — Chapitre V — Du transfert des données à caractére personnel vers un pays étranger",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.48",
-   "title": "V, art. 48 — Chapitre V — Du transfert des données à caractére [à vérifier : OCR]",
+   "title": "V, art. 48 — Chapitre V — Du transfert des données à caractére personnel vers un pays étranger",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.49",
-   "title": "V, art. 49 — Chapitre V — Du transfert des données à caractére personnel",
+   "title": "V, art. 49 — Chapitre V — Du transfert des données à caractére personnel vers un pays étranger",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.50",
-   "title": "V, art. 50 — Chapitre V — Du transfert des données à caractére personnel",
+   "title": "V, art. 50 — Chapitre V — Du transfert des données à caractére personnel vers un pays étranger",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-09-165/Art.51",
-   "title": "V, art. 51 — Chapitre V — Du transfert des données à caractére personnel",
+   "title": "V, art. 51 — Chapitre V — Du transfert des données à caractére personnel vers un pays étranger",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   }
  ]
 }

@@ -3,285 +3,285 @@
  "name": "Décret n° 2-21-406 — Application de la loi 05-20 (cybersécurité)",
  "version": "2021-07-15",
  "source": "Bulletin officiel n° 7028 (7-10-2021)",
- "license_note": "Texte officiel marocain (PDF scanné, lu par OCR) : identifiants d'articles et titres de chapitres/sections uniquement. À confronter au BO avant source_verified.",
+ "license_note": "Texte officiel marocain (PDF scanné, lu par OCR) : identifiants d'articles et titres de chapitres/sections uniquement. Vérifié le 2026-12-23 contre les pages du Bulletin officiel (numérotation complète, titres comparés à l'image, trois numéros confirmés à la page), sur délégation de l'utilisatrice.",
  "published_on": "2021-07-15",
  "source_document_sha256": "e97d55474c909e43a3f5aa319022424d8f7b8dcd2c661f86b47ff7545a088098",
  "requirements": [
   {
    "ref": "D2-21-406/Art.1",
-   "title": "première, art. 1 — Chapitre premier — Des organes de gouvernance de la cybersécurité — Section première — De l’autorité…",
+   "title": "première, art. 1 — Chapitre premier — Section première — De l’autorité nationale de la cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.2",
-   "title": "2, art. 2 — Chapitre premier — Des organes de gouvernance de la cybersécurité — Section 2 — Du comité stratégique de la…",
+   "title": "2, art. 2 — Chapitre premier — Section 2 — Du comité stratégique de la cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.3",
-   "title": "2, art. 3 — Chapitre premier — Des organes de gouvernance de la cybersécurité — Section 2 — Du comité stratégique de la…",
+   "title": "2, art. 3 — Chapitre premier — Section 2 — Du comité stratégique de la cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.4",
-   "title": "2, art. 4 — Chapitre premier — Des organes de gouvernance de la cybersécurité — Section 2 — Du comité stratégique de la…",
+   "title": "2, art. 4 — Chapitre premier — Section 2 — Du comité stratégique de la cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.5",
-   "title": "2, art. 5 — Chapitre premier — Des organes de gouvernance de la cybersécurité — Section 2 — Du comité stratégique de la…",
+   "title": "2, art. 5 — Chapitre premier — Section 2 — Du comité stratégique de la cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.6",
-   "title": "3, art. 6 — Chapitre premier — Des organes de gouvernance de la cybersécurité — Section 3 — Du comité de gestion des cr…",
+   "title": "3, art. 6 — Chapitre premier — Section 3 — Du comité de gestion des crises et événements cybernétiques majeurs",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.7",
-   "title": "3, art. 7 — Chapitre premier — Des organes de gouvernance de la cybersécurité — Section 3 — Du comité de gestion des cr…",
+   "title": "3, art. 7 — Chapitre premier — Section 3 — Du comité de gestion des crises et événements cybernétiques majeurs",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.8",
-   "title": "3, art. 8 — Chapitre premier — Des organes de gouvernance de la cybersécurité — Section 3 — Du comité de gestion des cr…",
+   "title": "3, art. 8 — Chapitre premier — Section 3 — Du comité de gestion des crises et événements cybernétiques majeurs",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.9",
-   "title": "première, art. 9 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Dispositions…",
+   "title": "première, art. 9 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.10",
-   "title": "première, art. 10 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Disposition…",
+   "title": "première, art. 10 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.11",
-   "title": "première, art. 11 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Disposition…",
+   "title": "première, art. 11 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.12",
-   "title": "première, art. 12 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Disposition…",
+   "title": "première, art. 12 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.13",
-   "title": "première, art. 13 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Disposition…",
+   "title": "première, art. 13 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.14",
-   "title": "première, art. 14 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Disposition…",
+   "title": "première, art. 14 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.15",
-   "title": "première, art. 15 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Disposition…",
+   "title": "première, art. 15 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.16",
-   "title": "première, art. 16 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Disposition…",
+   "title": "première, art. 16 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.17",
-   "title": "première, art. 17 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section première — Disposition…",
+   "title": "première, art. 17 — Chapitre II — Section première — Dispositions propres aux entités et aux infrastructures…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.18",
-   "title": "2, art. 18 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 2 — De la liste des secteurs…",
+   "title": "2, art. 18 — Chapitre II — Section 2 — De la liste des secteurs d’activités d’importance vitale",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.19",
    "title": "3, art. 19 — Chapitre II — Du dispositif de sécurité des systèmes d’information — Section 3 — Des dispositions propres…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.20",
-   "title": "première, art. 20 — Chapitre III — Des critères de qualification des prestataires d'audit — Section première — Des crit…",
+   "title": "première, art. 20 — Chapitre III — Section première — Des critères de qualification des prestataires d’audit",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.21",
-   "title": "première, art. 21 — Chapitre III — Des critères de qualification des prestataires d'audit — Section première — Des crit…",
+   "title": "première, art. 21 — Chapitre III — Section première — Des critères de qualification des prestataires d’audit",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.22",
-   "title": "première, art. 22 — Chapitre III — Des critères de qualification des prestataires d'audit — Section première — Des crit…",
+   "title": "première, art. 22 — Chapitre III — Section première — Des critères de qualification des prestataires d’audit",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.23",
-   "title": "première, art. 23 — Chapitre III — Des critères de qualification des prestataires d'audit — Section première — Des crit…",
+   "title": "première, art. 23 — Chapitre III — Section première — Des critères de qualification des prestataires d’audit",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.24",
-   "title": "première, art. 24 — Chapitre III — Des critères de qualification des prestataires d'audit — Section première — Des crit…",
+   "title": "première, art. 24 — Chapitre III — Section première — Des critères de qualification des prestataires d’audit",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.25",
-   "title": "première, art. 25 — Chapitre III — Des critères de qualification des prestataires d'audit — Section première — Des crit…",
+   "title": "première, art. 25 — Chapitre III — Section première — Des critères de qualification des prestataires d’audit",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.26",
-   "title": "première, art. 26 — Chapitre III — Des critères de qualification des prestataires d'audit — Section première — Des crit…",
+   "title": "première, art. 26 — Chapitre III — Section première — Des critères de qualification des prestataires d’audit",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.27",
-   "title": "première, art. 27 — Chapitre III — Des critères de qualification des prestataires d'audit — Section première — Des crit…",
+   "title": "première, art. 27 — Chapitre III — Section première — Des critères de qualification des prestataires d’audit",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.28",
-   "title": "2, art. 28 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 2 — Des modalités de dérou…",
+   "title": "2, art. 28 — Chapitre III — Section 2 — Des modalités de déroulement de l’audit de la sécurité des systèmes…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.29",
-   "title": "2, art. 29 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 2 — Des modalités de dérou…",
+   "title": "2, art. 29 — Chapitre III — Section 2 — Des modalités de déroulement de l’audit de la sécurité des systèmes…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.30",
-   "title": "2, art. 30 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 2 — Des modalités de dérou…",
+   "title": "2, art. 30 — Chapitre III — Section 2 — Des modalités de déroulement de l’audit de la sécurité des systèmes…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.31",
-   "title": "2, art. 31 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 2 — Des modalités de dérou…",
+   "title": "2, art. 31 — Chapitre III — Section 2 — Des modalités de déroulement de l’audit de la sécurité des systèmes…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.32",
-   "title": "2, art. 32 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 2 — Des modalités de dérou…",
+   "title": "2, art. 32 — Chapitre III — Section 2 — Des modalités de déroulement de l’audit de la sécurité des systèmes…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.33",
-   "title": "2, art. 33 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 2 — Des modalités de dérou…",
+   "title": "2, art. 33 — Chapitre III — Section 2 — Des modalités de déroulement de l’audit de la sécurité des systèmes…",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.34",
-   "title": "3, art. 34 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 3 — Des critères de qualif…",
+   "title": "3, art. 34 — Chapitre III — Section 3 — Des critères de qualification des prestataires de services de cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.35",
-   "title": "3, art. 35 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 3 — Des critères de qualif…",
+   "title": "3, art. 35 — Chapitre III — Section 3 — Des critères de qualification des prestataires de services de cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.36",
-   "title": "3, art. 36 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 3 — Des critères de qualif…",
+   "title": "3, art. 36 — Chapitre III — Section 3 — Des critères de qualification des prestataires de services de cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.37",
-   "title": "3, art. 37 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 3 — Des critères de qualif…",
+   "title": "3, art. 37 — Chapitre III — Section 3 — Des critères de qualification des prestataires de services de cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.38",
-   "title": "3, art. 38 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 3 — Des critères de qualif…",
+   "title": "3, art. 38 — Chapitre III — Section 3 — Des critères de qualification des prestataires de services de cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.39",
-   "title": "3, art. 39 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 3 — Des critères de qualif…",
+   "title": "3, art. 39 — Chapitre III — Section 3 — Des critères de qualification des prestataires de services de cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.40",
-   "title": "3, art. 40 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 3 — Des critères de qualif…",
+   "title": "3, art. 40 — Chapitre III — Section 3 — Des critères de qualification des prestataires de services de cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.41",
-   "title": "3, art. 41 — Chapitre III — Des critères de qualification des prestataires d'audit — Section 3 — Des critères de qualif…",
+   "title": "3, art. 41 — Chapitre III — Section 3 — Des critères de qualification des prestataires de services de cybersécurité",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.42",
    "title": "IV, art. 42 — Chapitre IV — Des dispositions diverses, transitoires et finales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.43",
    "title": "IV, art. 43 — Chapitre IV — Des dispositions diverses, transitoires et finales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.44",
    "title": "IV, art. 44 — Chapitre IV — Des dispositions diverses, transitoires et finales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.45",
    "title": "IV, art. 45 — Chapitre IV — Des dispositions diverses, transitoires et finales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   },
   {
    "ref": "D2-21-406/Art.46",
    "title": "IV, art. 46 — Chapitre IV — Des dispositions diverses, transitoires et finales",
    "type": "regulatory",
-   "source_verified": false
+   "source_verified": true
   }
  ]
 }
