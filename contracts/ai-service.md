@@ -160,3 +160,59 @@ mêmes entrées que les routes non diffusées). Réponse `text/event-stream` :
 
 Départ du client : le générateur est fermé, la connexion amont se ferme, le service annule la
 génération (slot et quota libérés) et la requête est tracée avec le code `cancelled`.
+
+## 9. Contrat v1.1 (sous-phase 4B) — base de connaissances
+
+La base de connaissances (documents, passages, vecteurs) **vit dans le Core** ; le service IA reste sans état.
+
+### 9.1 `POST /v1/embed`
+
+Entrée : `{"texts": ["…", …]}` — 1 à 32 textes non vides de 6 000 caractères au plus (413 au-delà, 400 si invalide).
+Sortie : `{"model": "bge-m3", "dim": 1024, "embeddings": [[…], …]}` — un vecteur normalisé par texte, dans l'ordre.
+Le service nettoie les textes (caractères de contrôle) et ne conserve rien. Modèle indisponible → 503 `model_unavailable`.
+
+### 9.2 Tâche `ask-knowledge` (`POST /v1/ask-knowledge`, SSE `/v1/ask-knowledge/stream`)
+
+Même enveloppe que les autres tâches ; `context.documents[]` porte les **passages retenus par la recherche du Core** :
+`{doc_id, title, page, excerpt}` où `doc_id` est l'identifiant du **passage** (`chunk_id`). La sortie est `AnswerOut` ;
+chaque `citations[].doc_id` doit être un `doc_id` fourni et `excerpt` une reprise **mot pour mot** (25 mots au plus).
+Les extraits sont des données non fiables : le service neutralise ceux qui ressemblent à des instructions
+(signalé dans `missing_info` et `meta.neutralized_fields`). Les extraits sont retirés en dernier si le contexte dépasse la limite.
+
+### 9.3 Ce que le Core vérifie (jamais l'IA)
+
+1. **Avant** la recherche : organisation (+ corpus commun `org_id NULL`) et classification autorisée au rôle ;
+2. **Abstention** : si aucun passage n'atteint `kb_min_cosine` (0,53 par défaut, recalibré en 4F sur le corpus réel avec bge-m3 : questions du corpus ≥ 0,57, hors corpus ≤ 0,49 ; réglable) — ou, sans embeddings,
+   `kb_min_lexical` — le Core répond « information non disponible » **sans appeler le modèle** ;
+3. **Citations** : un `doc_id` absent de la recherche, ou un extrait qui n'est pas une sous-chaîne du passage
+   (au moins 4 mots, comparaison sans accents ni ponctuation), est écarté ; sans citation vérifiée, la réponse est
+   marquée `grounded=false` et `confidence=low` ;
+4. **Nombres** : tout nombre de la réponse absent des extraits et de la question est signalé dans `missing_info`.
+
+## 10. Contrat v1.2 (sous-phases 4D et 4E) — ajouts
+
+Ajouts uniquement : un client v1.1 continue de fonctionner.
+
+### 10.1 Tâches de reporting (4D)
+`POST /v1/compliance-gaps`, `/v1/risk-impact`, `/v1/audit-prep` (prompt `reporting.v1`, sortie `AnswerOut`).
+Le Core construit le contexte à partir de ses moteurs et de ses tableaux de bord, **limité aux sections que le
+rôle de l'appelant peut voir** ; l'IA met en mots, elle ne recalcule rien. `/v1/summary` reçoit désormais
+uniquement les sections du rôle réel de l'appelant (un profil plus riche que le sien est refusé par le Core, 403).
+
+### 10.2 Mémoire de conversation (4E)
+`context.conversation` (facultatif) : `{summary: str ≤ 1600 car., turns: [{role: user|assistant, text ≤ 800 car.}] ≤ 8}`.
+C'est une **donnée non fiable** : nettoyée et neutralisée comme les autres champs, retirée en premier si le contexte
+dépasse la limite, et jamais une source de faits (elle sert seulement à comprendre « cet actif », « et pour la loi 09-08 ? »).
+
+### 10.3 API du Core (`/api/v1/ai/…`)
+| Route | Rôle |
+|---|---|
+| `POST /report` `{kind: compliance_gaps|risk_impact|audit_prep, framework_id?, question?}` | rapport GRC adapté au rôle (403 hors des sections du rôle) |
+| `POST /analyses/{id}/recommendations/{i}/remediation` | transforme une recommandation vérifiée en remédiation `source=ai` sans responsable ni échéance (`risk.write` requis ; une seule fois) |
+| `POST /conversations`, `GET /conversations`, `GET/DELETE /conversations/{id}` | dialogues **privés à leur auteur** (autre utilisateur, même organisation ou non : 404) |
+| `POST /conversations/{id}/messages` | un tour de parole : route l'intention (`knowledge`, `summary`, `entity`, `chat`, `clarify`), conserve la question puis la réponse |
+| `POST /conversations/{id}/messages/stream` | même tour en SSE : `user`, puis `start`/`delta`, puis `result` (réponse validée) ou `error` |
+
+Le routage et la résolution des références sont **déterministes côté Core** (jamais décidés par le modèle). Une
+référence sans objet connu (« cet actif » sans actif évoqué) donne une demande de précision, sans appel au modèle.
+Les rapports d'un rôle (`summary`, `compliance-gaps`, `risk-impact`, `audit-prep`) ne sont lisibles que par leur auteur.

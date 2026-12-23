@@ -22,12 +22,22 @@ class Settings(BaseSettings):
     ai_think: Literal["unset", "true", "false"] = "unset"  # Qwen3 : "false" coupe le raisonnement
     ai_mock_mode: str = "ok"  # voir providers/mock.py
 
+    # Embeddings (recherche dans la base de connaissances) : modèle multilingue, 1024 dimensions.
+    ai_embed_model: str = "bge-m3"
+    ai_embed_dim: int = Field(default=1024, ge=8, le=4096)
+    ai_embed_max_texts: int = Field(default=32, ge=1, le=256)
+    ai_embed_max_chars: int = Field(default=6000, ge=100, le=50000)
+    ai_embed_keep_alive: str = "30s"  # libère vite la RAM : le modèle de génération reste prioritaire
+    ai_embed_timeout_seconds: int = Field(default=120, ge=5, le=900)
+
     # Génération.
-    ai_num_ctx: int = Field(default=4096, ge=512, le=32768)
+    # 6144 depuis 4F : avec 4096, les passages de vrais PDF (1 000 à 2 600 caractères) étaient TOUS retirés du
+    # contexte et le modèle répondait « non mentionné » sans rien lire.
+    ai_num_ctx: int = Field(default=6144, ge=512, le=32768)
     ai_max_output_tokens: int = Field(default=1024, ge=16, le=8192)
     ai_temperature: float = Field(default=0.1, ge=0, le=2)
     ai_seed: int = 42
-    ai_max_prompt_tokens: int = Field(default=2000, ge=256, le=32768)  # coût CPU du préremplissage
+    ai_max_prompt_tokens: int = Field(default=3500, ge=256, le=32768)  # coût CPU du préremplissage
     ai_num_thread: int | None = Field(default=None, ge=1, le=64)  # None = réglage d'Ollama
     ai_max_attempts: int = Field(default=2, ge=1, le=3)
 

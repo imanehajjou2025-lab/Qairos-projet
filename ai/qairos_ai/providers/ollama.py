@@ -86,6 +86,41 @@ class OllamaProvider:
                 f"Liaison avec Ollama interrompue ({exc.__class__.__name__})."
             ) from exc
 
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        s = self._settings
+        try:
+            r = await self._client.post(
+                "/api/embed",
+                json={"model": s.ai_embed_model, "input": texts, "truncate": True,
+                      "keep_alive": s.ai_embed_keep_alive},
+                timeout=float(s.ai_embed_timeout_seconds),
+            )  # fmt: skip
+        except httpx.ConnectError as exc:
+            raise model_unavailable() from exc
+        except httpx.TimeoutException as exc:
+            raise AiError(504, "timeout", "Le calcul des embeddings a dépassé le délai.") from exc
+        except httpx.HTTPError as exc:
+            raise model_unavailable(
+                f"Liaison avec Ollama interrompue ({exc.__class__.__name__})."
+            ) from exc
+        if r.status_code == 404:
+            raise model_unavailable(
+                f"Le modèle d'embeddings « {s.ai_embed_model} » n'est pas installé "
+                f"(ollama pull {s.ai_embed_model})."
+            )
+        if r.status_code >= 400:
+            raise model_unavailable(f"Ollama a répondu HTTP {r.status_code}.")
+        try:
+            vectors = r.json()["embeddings"]
+        except (ValueError, KeyError) as exc:
+            raise AiError(502, "internal_error", "Réponse d'embeddings illisible.") from exc
+        if len(vectors) != len(texts) or any(len(v) != s.ai_embed_dim for v in vectors):
+            raise AiError(
+                502, "internal_error",
+                f"Embeddings inattendus (dimension attendue {s.ai_embed_dim}).",
+            )  # fmt: skip
+        return [[float(x) for x in v] for v in vectors]
+
     async def health(self) -> ProviderHealth:
         try:
             r = await self._client.get("/api/tags", timeout=3.0)

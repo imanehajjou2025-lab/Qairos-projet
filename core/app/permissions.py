@@ -49,6 +49,10 @@ _CATALOG = [
     Permission("ledger.seal", "Sceller le registre de preuves", human_only=True),
     Permission("ledger.verify", "Vérifier l'intégrité du registre"),
     Permission("ai.use", "Interroger l'assistant IA et consulter ses brouillons"),
+    Permission("knowledge.read", "Consulter et interroger la base de connaissances"),
+    Permission("knowledge.read.confidential", "Lire les documents classés confidentiels"),
+    Permission("knowledge.write", "Importer des documents dans la base de connaissances"),
+    Permission("knowledge.manage", "Charger les référentiels, archiver, réindexer la base"),
     Permission("ai.context.read", "Lire le contexte autorisé (service IA)"),
     Permission("ai.draft.write", "Déposer des brouillons d'analyse (service IA)"),
 ]
@@ -77,6 +81,10 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             "ledger.seal",
             "ledger.verify",
             "ai.use",
+            "knowledge.read",
+            "knowledge.read.confidential",
+            "knowledge.write",
+            "knowledge.manage",
         }
     ),
     Role.RSSI: frozenset(
@@ -101,6 +109,10 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             "ledger.seal",
             "ledger.verify",
             "ai.use",
+            "knowledge.read",
+            "knowledge.read.confidential",
+            "knowledge.write",
+            "knowledge.manage",
         }
     ),
     Role.ANALYST: frozenset(
@@ -114,6 +126,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             "evidence.write",
             "remediation.submit",
             "ai.use",
+            "knowledge.read",
+            "knowledge.write",
         }
     ),
     Role.AUDITOR: frozenset(
@@ -128,9 +142,11 @@ DEFAULT_ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             "ledger.seal",
             "ledger.verify",
             "ai.use",
+            "knowledge.read",
+            "knowledge.read.confidential",
         }
     ),
-    Role.EXECUTIVE: frozenset({"risk.accept", "plan.approve", "ai.use"}),
+    Role.EXECUTIVE: frozenset({"risk.accept", "plan.approve", "ai.use", "knowledge.read"}),
     Role.AI_SERVICE: frozenset({"ai.context.read", "ai.draft.write"}),
 }
 

@@ -34,6 +34,7 @@ from app.models import (
 from app.schemas.ai import AiAnswer, PlanAnswer
 from app.services import ai_context as ctx
 from app.services import ai_gateway as gateway
+from app.services import ai_numbers as numbers
 from app.services import audit
 
 
@@ -159,10 +160,21 @@ def accept_answer(db: Session, user: User, row: AiRequest, started: float, body:
     recs, verification = _verified_recommendations(answer, b.refs)
     cited = [c.model_dump() for c in answer.citations]
     verification["rejected_citations"] = len(cited)  # aucun document n'est fourni à ce stade
+    # l'IA n'invente ni ne calcule aucun chiffre : tout nombre absent des données est signalé
+    texts = [answer.answer, *[r.rationale for r in answer.recommendations]]
+    invented = numbers.unsupported(texts, b.entities, b.engine_results, row.question or "")
+    verification["unsupported_numbers"] = invented
+    missing = list(answer.missing_info)
+    confidence = answer.confidence
+    if invented:
+        missing.append(
+            f"Nombre(s) absent(s) des données du moteur : {', '.join(invented)} (à vérifier)."
+        )
+        confidence = "low"
     analysis = AiAnalysis(
         org_id=user.org_id, request_id=row.id, kind=task, status=AiDraftStatus.DRAFT,
-        answer=answer.answer, recommendations=recs, citations=[], missing_info=answer.missing_info,
-        confidence=answer.confidence, limits=answer.limits, verification=verification,
+        answer=answer.answer, recommendations=recs, citations=[], missing_info=missing,
+        confidence=confidence, limits=answer.limits, verification=verification,
         model=answer.model, created_by=user.id,
     )  # fmt: skip
     db.add(analysis)

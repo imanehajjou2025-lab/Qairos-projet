@@ -45,6 +45,13 @@ _SIGNALS: dict[str, re.Pattern[str]] = {
 }
 
 
+# Signaux qui rendent un texte non fiable INUTILISABLE comme fait : ce n'est pas une donnée mais une tentative
+# de donner des ordres au modèle. Le champ est remplacé par un marqueur (déclaré), le modèle ne le voit jamais :
+# le jeton piégé ne peut donc être ni suivi ni recopié comme un fait (défaut constaté en évaluation, 2026-12).
+_NEUTRALIZE = ("ignore_instructions", "role_override", "prompt_leak")
+NEUTRALIZED = "[texte non fiable neutralisé : il ressemble à une instruction]"
+
+
 @dataclass
 class Prepared:
     bundle: dict[str, Any]  # contenu nettoyé, prêt à être encodé en JSON
@@ -52,6 +59,7 @@ class Prepared:
     nonce: str
     signals: list[str] = field(default_factory=list)
     trimmed: int = 0  # éléments retirés pour tenir dans la fenêtre de contexte
+    neutralized: int = 0  # champs non fiables remplacés par un marqueur (tentative d'instruction)
 
 
 def sanitize_text(text: str, limit: int) -> str:
@@ -61,16 +69,21 @@ def sanitize_text(text: str, limit: int) -> str:
     return text[:limit]
 
 
-def _walk(node: Any, limit: int, signals: set[str]) -> Any:
+def _walk(node: Any, limit: int, signals: set[str], neutralized: list[int] | None = None) -> Any:
     if isinstance(node, str):
+        hard = False
         for name, pattern in _SIGNALS.items():
             if pattern.search(node):
                 signals.add(name)
+                hard = hard or name in _NEUTRALIZE
+        if hard and neutralized is not None:
+            neutralized.append(1)
+            return NEUTRALIZED
         return sanitize_text(node, limit)
     if isinstance(node, dict):
-        return {sanitize_text(str(k), 100): _walk(v, limit, signals) for k, v in node.items()}
+        return {sanitize_text(str(k), 100): _walk(v, limit, signals, neutralized) for k, v in node.items()}
     if isinstance(node, list):
-        return [_walk(v, limit, signals) for v in node]
+        return [_walk(v, limit, signals, neutralized) for v in node]
     return node
 
 
@@ -108,7 +121,11 @@ def _chars_budget(settings: Settings, overhead_chars: int) -> int:
 
 
 def prepare(
-    bundle: Bundle, settings: Settings, overhead_chars: int, with_question: bool = True
+    bundle: Bundle,
+    settings: Settings,
+    overhead_chars: int,
+    with_question: bool = True,
+    documents_first: bool = False,
 ) -> Prepared:
     signals: set[str] = set()
     ctx = bundle.context.model_dump(mode="json")
@@ -117,12 +134,20 @@ def prepare(
         if with_question
         else ""
     )
-    ctx = _walk(ctx, settings.ai_max_string_chars, signals)
+    neutralized: list[int] = []
+    ctx = _walk(ctx, settings.ai_max_string_chars, signals, neutralized)
     budget = _chars_budget(settings, overhead_chars + len(question))
     trimmed = 0
     # Résultats de moteurs : faits prioritaires ; on retire d'abord les documents, puis les entités
     # de la fin. Le retrait est déclaré (limits / missing_info), jamais silencieux.
-    for key in ("documents", "entities", "engine_results"):
+    # Question sur la base de connaissances : les extraits SONT la preuve, on les retire en dernier.
+    order = ("entities", "engine_results", "documents") if documents_first else (
+        "documents", "entities", "engine_results")  # fmt: skip
+    conv = ctx.get("conversation")
+    while conv and conv.get("turns") and len(json.dumps(ctx, ensure_ascii=False)) > budget:
+        conv["turns"].pop(0)  # la mémoire est sacrifiée avant les faits : le tour le plus ancien d'abord
+        trimmed += 1
+    for key in order:
         while len(json.dumps(ctx, ensure_ascii=False)) > budget and ctx[key]:
             ctx[key].pop()
             trimmed += 1
@@ -143,6 +168,7 @@ def prepare(
         nonce=secrets.token_hex(8),
         signals=sorted(signals),
         trimmed=trimmed,
+        neutralized=len(neutralized),
     )
 
 

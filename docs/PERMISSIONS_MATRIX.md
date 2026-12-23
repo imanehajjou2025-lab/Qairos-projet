@@ -33,5 +33,9 @@ Source : `core/app/permissions.py` — régénérer avec `python scripts/export_
 | `ledger.seal` **H** | Sceller le registre de preuves | ✅ | ✅ |  | ✅ |  |  |
 | `ledger.verify` | Vérifier l'intégrité du registre | ✅ | ✅ |  | ✅ |  |  |
 | `ai.use` | Interroger l'assistant IA et consulter ses brouillons | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `knowledge.read` | Consulter et interroger la base de connaissances | ✅ | ✅ | ✅ | ✅ | ✅ |  |
+| `knowledge.read.confidential` | Lire les documents classés confidentiels | ✅ | ✅ |  | ✅ |  |  |
+| `knowledge.write` | Importer des documents dans la base de connaissances | ✅ | ✅ | ✅ |  |  |  |
+| `knowledge.manage` | Charger les référentiels, archiver, réindexer la base | ✅ | ✅ |  |  |  |  |
 | `ai.context.read` | Lire le contexte autorisé (service IA) |  |  |  |  |  | ✅ |
 | `ai.draft.write` | Déposer des brouillons d'analyse (service IA) |  |  |  |  |  | ✅ |

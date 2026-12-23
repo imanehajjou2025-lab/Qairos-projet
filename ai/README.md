@@ -31,7 +31,7 @@ ollama pull qwen2.5:7b                                              # ~4,7 Go (A
 | `AI_PROVIDER` / `AI_MODEL` | `ollama` / `qwen2.5:7b` | **moteur et modèle : seuls réglages à changer pour changer de modèle** |
 | `OLLAMA_URL` | `http://localhost:11434` | |
 | `AI_THINK` | `unset` | `false` pour les modèles à raisonnement (Qwen3) |
-| `AI_NUM_CTX` / `AI_MAX_OUTPUT_TOKENS` | `4096` / `1024` | fenêtre et plafond de sortie (RAM, latence) |
+| `AI_NUM_CTX` / `AI_MAX_OUTPUT_TOKENS` | `6144` / `1024` | fenêtre et plafond de sortie (RAM, latence) |
 | `AI_REQUEST_TIMEOUT_SECONDS` | `240` | délai global ; le Core attend `AI_TIMEOUT_SECONDS` (300) |
 | `AI_STREAM_IDLE_TIMEOUT_SECONDS` | `90` | délai sans aucun jeton |
 | `AI_QUEUE_WAIT_SECONDS` | `20` | attente d'un créneau avant `busy` |

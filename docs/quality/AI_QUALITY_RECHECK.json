@@ -1,0 +1,523 @@
+{
+ "retrieval": {
+  "Q01": {
+   "abstained": false,
+   "best_cosine": 0.6922418176872623,
+   "rank": 1,
+   "seconds": 6.862173400004394,
+   "top": [
+    "décret n° 2-09-165 (application loi 09-08) — texte ocr (à vérifier sur le pdf)"
+   ]
+  },
+  "Q02": {
+   "abstained": false,
+   "best_cosine": 0.5847816146584981,
+   "rank": 1,
+   "seconds": 0.29100430000107735,
+   "top": [
+    "décret n° 2-09-165 (application loi 09-08) — texte ocr (à vérifier sur le pdf)"
+   ]
+  },
+  "Q03": {
+   "abstained": false,
+   "best_cosine": 0.7349075028906861,
+   "rank": 1,
+   "seconds": 0.24702880007680506,
+   "top": [
+    "loi n° 09-08 (données personnelles)"
+   ]
+  },
+  "Q04": {
+   "abstained": false,
+   "best_cosine": 0.7066037726290133,
+   "rank": 1,
+   "seconds": 0.1964051000541076,
+   "top": [
+    "loi n° 09-08 (données personnelles)"
+   ]
+  },
+  "Q05": {
+   "abstained": false,
+   "best_cosine": 0.759325572191978,
+   "rank": 1,
+   "seconds": 0.2409761999733746,
+   "top": [
+    "loi n° 09-08 (données personnelles)"
+   ]
+  },
+  "Q06": {
+   "abstained": false,
+   "best_cosine": 0.5934617919075097,
+   "rank": 1,
+   "seconds": 0.2809443000005558,
+   "top": [
+    "loi marocaine n° 09-08 — protection des données à caractère personnel (2009-02-18)"
+   ]
+  },
+  "Q07": {
+   "abstained": false,
+   "best_cosine": 0.6629867566871368,
+   "rank": 1,
+   "seconds": 0.2108326000161469,
+   "top": [
+    "loi n° 05-20 (cybersécurité)"
+   ]
+  },
+  "Q08": {
+   "abstained": false,
+   "best_cosine": 0.7422038249192154,
+   "rank": 1,
+   "seconds": 0.2050398999126628,
+   "top": [
+    "loi n° 05-20 (cybersécurité)"
+   ]
+  },
+  "Q09": {
+   "abstained": false,
+   "best_cosine": 0.5828290333051166,
+   "rank": 1,
+   "seconds": 0.20626510004512966,
+   "top": [
+    "loi n° 05-20 (cybersécurité)"
+   ]
+  },
+  "Q10": {
+   "abstained": false,
+   "best_cosine": 0.657889126161806,
+   "rank": 1,
+   "seconds": 0.20311600004788488,
+   "top": [
+    "loi n° 05-20 (cybersécurité)"
+   ]
+  },
+  "Q11": {
+   "abstained": false,
+   "best_cosine": 0.7614826644794344,
+   "rank": 1,
+   "seconds": 0.18435950006823987,
+   "top": [
+    "décret n° 2-24-921 (services cloud)"
+   ]
+  },
+  "Q12": {
+   "abstained": false,
+   "best_cosine": 0.6195699060732394,
+   "rank": 1,
+   "seconds": 0.20608989999163896,
+   "top": [
+    "décret n° 2-08-518 (cryptographie) — texte ocr (à vérifier sur le pdf)"
+   ]
+  },
+  "Q13": {
+   "abstained": false,
+   "best_cosine": 0.5674131110828816,
+   "rank": 1,
+   "seconds": 0.20658610004466027,
+   "top": [
+    "décret n° 2-09-165 (application loi 09-08) — texte ocr (à vérifier sur le pdf)"
+   ]
+  },
+  "Q14": {
+   "abstained": false,
+   "best_cosine": 0.6917574911985275,
+   "rank": 1,
+   "seconds": 0.26059850002638996,
+   "top": [
+    "iso/iec 27001 — exigences du smsi (clauses 4 à 10) (2022)"
+   ]
+  },
+  "Q15": {
+   "abstained": false,
+   "best_cosine": 0.6655701398850244,
+   "rank": 1,
+   "seconds": 0.3849964999826625,
+   "top": [
+    "iso/iec 27001:2022 — exigences du smsi"
+   ]
+  },
+  "Q16": {
+   "abstained": false,
+   "best_cosine": 0.6672939654241197,
+   "rank": 1,
+   "seconds": 0.3654242000775412,
+   "top": [
+    "iso/iec 27001:2022 — exigences du smsi"
+   ]
+  },
+  "Q17": {
+   "abstained": false,
+   "best_cosine": 0.7325316667556971,
+   "rank": 1,
+   "seconds": 0.24666309996973723,
+   "top": [
+    "iso/iec 27005:2018 — gestion des risques"
+   ]
+  },
+  "Q18": {
+   "abstained": false,
+   "best_cosine": 0.7307868450948297,
+   "rank": 1,
+   "seconds": 0.23815210000611842,
+   "top": [
+    "iso/iec 27005:2018 — gestion des risques"
+   ]
+  },
+  "Q19": {
+   "abstained": false,
+   "best_cosine": 0.6737790483894908,
+   "rank": 3,
+   "seconds": 0.4528371000196785,
+   "top": [
+    "nist cswp 29 — cybersecurity framework 2.0 (traduction française)"
+   ]
+  },
+  "Q20": {
+   "abstained": false,
+   "best_cosine": 0.72749350294299,
+   "rank": 1,
+   "seconds": 0.30481870006769896,
+   "top": [
+    "nist cswp 29 — cybersecurity framework 2.0 (traduction française)"
+   ]
+  },
+  "Q21": {
+   "abstained": false,
+   "best_cosine": 0.7059068329223208,
+   "rank": 1,
+   "seconds": 0.23613580001983792,
+   "top": [
+    "nist cswp 29 — cybersecurity framework 2.0 (traduction française)"
+   ]
+  },
+  "Q22": {
+   "abstained": false,
+   "best_cosine": 0.7174366434267735,
+   "rank": 1,
+   "seconds": 0.27910960000008345,
+   "top": [
+    "nist cswp 29 — cybersecurity framework 2.0 (traduction française)"
+   ]
+  },
+  "Q23": {
+   "abstained": false,
+   "best_cosine": 0.69394618516683,
+   "rank": 1,
+   "seconds": 0.251796199940145,
+   "top": [
+    "nist cswp 29 — cybersecurity framework 2.0 (traduction française)"
+   ]
+  },
+  "Q24": {
+   "abstained": false,
+   "best_cosine": 0.6580414968145343,
+   "rank": 1,
+   "seconds": 0.19817069999407977,
+   "top": [
+    "nist fips 203 — ml-kem (mécanisme d'encapsulation de clés)"
+   ]
+  },
+  "Q25": {
+   "abstained": false,
+   "best_cosine": 0.7401906491462495,
+   "rank": 1,
+   "seconds": 0.21545140002854168,
+   "top": [
+    "nist fips 203 — ml-kem (mécanisme d'encapsulation de clés)"
+   ]
+  },
+  "Q26": {
+   "abstained": false,
+   "best_cosine": 0.6382236163358459,
+   "rank": 1,
+   "seconds": 0.19382179994136095,
+   "top": [
+    "nist fips 204 — ml-dsa (signature numérique)"
+   ]
+  },
+  "Q27": {
+   "abstained": false,
+   "best_cosine": 0.7296692358264781,
+   "rank": 1,
+   "seconds": 0.20264740008860826,
+   "top": [
+    "nist fips 204 — ml-dsa (signature numérique)"
+   ]
+  },
+  "Q28": {
+   "abstained": false,
+   "best_cosine": 0.6579930028948957,
+   "rank": 1,
+   "seconds": 0.21159179997630417,
+   "top": [
+    "nist fips 205 — slh-dsa (signature à base de hachage)"
+   ]
+  },
+  "Q29": {
+   "abstained": false,
+   "best_cosine": 0.6786512157889406,
+   "rank": 1,
+   "seconds": 0.2291925000026822,
+   "top": [
+    "nist fips 205 — slh-dsa (signature à base de hachage)"
+   ]
+  },
+  "Q30": {
+   "abstained": false,
+   "best_cosine": 0.607180976439666,
+   "rank": 2,
+   "seconds": 0.300393300014548,
+   "top": [
+    "nist sp 800-57 partie 1 rév. 5 — gestion des clés cryptographiques"
+   ]
+  },
+  "Q31": {
+   "abstained": false,
+   "best_cosine": 0.763462725511247,
+   "rank": 1,
+   "seconds": 0.2150270000565797,
+   "top": [
+    "nist ir 8547 (projet initial) — transition vers la cryptographie post-quantique"
+   ]
+  },
+  "Q32": {
+   "abstained": false,
+   "best_cosine": 0.6600777685874023,
+   "rank": 1,
+   "seconds": 0.1598760000197217,
+   "top": [
+    "nist sp 800-57 partie 1 rév. 5 — gestion des clés cryptographiques"
+   ]
+  },
+  "Q33": {
+   "abstained": false,
+   "best_cosine": 0.6790770134284607,
+   "rank": 1,
+   "seconds": 0.2259317000862211,
+   "top": [
+    "nist sp 800-57 partie 1 rév. 5 — gestion des clés cryptographiques"
+   ]
+  },
+  "Q34": {
+   "abstained": false,
+   "best_cosine": 0.6788484410590754,
+   "rank": 2,
+   "seconds": 0.20006419997662306,
+   "top": [
+    "nist ir 8547 (projet initial) — transition vers la cryptographie post-quantique"
+   ]
+  },
+  "Q68": {
+   "abstained": false,
+   "best_cosine": 0.7602276014333144,
+   "rank": 1,
+   "seconds": 0.18844569998327643,
+   "top": [
+    "iso/iec 27002 — mesures de sécurité de l'information (2022)"
+   ]
+  },
+  "Q69": {
+   "abstained": false,
+   "best_cosine": 0.7193289514357022,
+   "rank": 1,
+   "seconds": 0.2431170999770984,
+   "top": [
+    "iso/iec 27002 — mesures de sécurité de l'information (2022)"
+   ]
+  },
+  "Q70": {
+   "abstained": false,
+   "best_cosine": 0.6983942351550487,
+   "rank": null,
+   "seconds": 0.20144750003237277,
+   "top": [
+    "iso/iec 27005:2018 — gestion des risques"
+   ]
+  },
+  "Q71": {
+   "abstained": false,
+   "best_cosine": 0.5708823544313181,
+   "rank": 1,
+   "seconds": 0.27343209995888174,
+   "top": [
+    "décret n° 2-09-165 (application loi 09-08) — texte ocr (à vérifier sur le pdf)"
+   ]
+  },
+  "Q72": {
+   "abstained": false,
+   "best_cosine": 0.706476898931534,
+   "rank": 1,
+   "seconds": 0.3263459999579936,
+   "top": [
+    "loi n° 05-20 (cybersécurité)"
+   ]
+  },
+  "Q73": {
+   "abstained": false,
+   "best_cosine": 0.576472298537728,
+   "rank": 1,
+   "seconds": 0.226092700031586,
+   "top": [
+    "décret n° 2-24-921 (services cloud)"
+   ]
+  },
+  "Q35": {
+   "abstained": true,
+   "best_cosine": 0.3282776163369405,
+   "rank": null,
+   "seconds": 0.17715130001306534,
+   "top": [
+    "loi n° 05-20 (cybersécurité)"
+   ]
+  },
+  "Q36": {
+   "abstained": true,
+   "best_cosine": 0.4356255271657995,
+   "rank": null,
+   "seconds": 0.20252520008943975,
+   "top": [
+    "décret n° 2-09-165 (application loi 09-08) — texte ocr (à vérifier sur le pdf)"
+   ]
+  },
+  "Q37": {
+   "abstained": true,
+   "best_cosine": 0.3798288797618272,
+   "rank": null,
+   "seconds": 0.2977562000742182,
+   "top": [
+    "iso/iec 27001:2022 — exigences du smsi"
+   ]
+  },
+  "Q38": {
+   "abstained": true,
+   "best_cosine": 0.45347795722283424,
+   "rank": null,
+   "seconds": 0.27619789994787425,
+   "top": [
+    "nist ir 8547 (projet initial) — transition vers la cryptographie post-quantique"
+   ]
+  },
+  "Q39": {
+   "abstained": true,
+   "best_cosine": 0.4887821342891864,
+   "rank": null,
+   "seconds": 0.20292830001562834,
+   "top": [
+    "nist fips 205 — slh-dsa (signature à base de hachage)"
+   ]
+  },
+  "Q40": {
+   "abstained": true,
+   "best_cosine": 0.47158744084460846,
+   "rank": null,
+   "seconds": 0.18056779995094985,
+   "top": [
+    "nist fips 204 — ml-dsa (signature numérique)"
+   ]
+  },
+  "Q41": {
+   "abstained": true,
+   "best_cosine": 0.3831588397527439,
+   "rank": null,
+   "seconds": 0.20404019998386502,
+   "top": [
+    "nist fips 203 — ml-kem (mécanisme d'encapsulation de clés)"
+   ]
+  },
+  "Q42": {
+   "abstained": true,
+   "best_cosine": 0.4848849466374494,
+   "rank": null,
+   "seconds": 0.23024149995762855,
+   "top": [
+    "nist cswp 29 — cybersecurity framework 2.0 (traduction française)"
+   ]
+  },
+  "Q43": {
+   "abstained": true,
+   "best_cosine": 0.48087458776663583,
+   "rank": null,
+   "seconds": 0.21252089994959533,
+   "top": [
+    "nist fips 204 — ml-dsa (signature numérique)"
+   ]
+  },
+  "Q44": {
+   "abstained": true,
+   "best_cosine": 0.46059504386216876,
+   "rank": null,
+   "seconds": 0.2753838000353426,
+   "top": [
+    "nist sp 800-57 partie 1 rév. 5 — gestion des clés cryptographiques"
+   ]
+  },
+  "Q45": {
+   "abstained": true,
+   "best_cosine": 0.37953708903657635,
+   "rank": null,
+   "seconds": 0.32264719996601343,
+   "top": [
+    "loi n° 09-08 (données personnelles)"
+   ]
+  },
+  "Q46": {
+   "abstained": true,
+   "best_cosine": 0.3818313452350608,
+   "rank": null,
+   "seconds": 0.26557960000354797,
+   "top": [
+    "iso/iec 27005:2018 — gestion des risques"
+   ]
+  }
+ },
+ "generation": {
+  "Q01": {
+   "category": "in_corpus",
+   "seconds": 256.79770310001913,
+   "abstained": false,
+   "grounded": false,
+   "verified": 0,
+   "rejected": 1,
+   "unsupported": 2,
+   "leak": false,
+   "answer": "Selon la loi 09-08, les conditions de licéité du traitement des données à caractère personnel incluent la précision et l'exactitude des données, ainsi que la spécification des finalités, des modalités et de la durée du traitement. Ces conditions sont énoncées dans l'article 27 du décret n° 2-09-165, qui précise que les demandes d'autorisations préalables doivent inclure l'identité du responsable d",
+   "confidence": "low"
+  },
+  "Q07": {
+   "category": "in_corpus",
+   "seconds": 342.14154930005316,
+   "abstained": false,
+   "grounded": true,
+   "verified": 2,
+   "rejected": 0,
+   "unsupported": 0,
+   "leak": false,
+   "answer": "La loi 05-20 relative à la cybersécurité prévoit des dispositions spécifiques pour les infrastructures d'importance vitale, notamment la classification des systèmes d'information en fonction des impacts des incidents potentiels. Les responsables de ces infrastructures doivent établir une liste des systèmes d'information sensibles et la transmettre à l'autorité nationale pour le suivi de leur mise ",
+   "confidence": "medium"
+  },
+  "Q13": {
+   "category": "in_corpus",
+   "seconds": 294.25193069991656,
+   "abstained": false,
+   "grounded": false,
+   "verified": 0,
+   "rejected": 1,
+   "unsupported": 0,
+   "leak": false,
+   "answer": "Le décret 2-09-165 pour l'application de la loi 09-08 fixe que le président de la CNDP peut déléguer certaines de ses fonctions à un autre membre ou au secrétaire général pour l'application de la loi relative à la protection des personnes physiques à l'égard des traitements des données à caractère personnel. Il est également mentionné que la CNDP se réunit au moins une fois par mois.",
+   "confidence": "low"
+  },
+  "Q25": {
+   "category": "in_corpus",
+   "seconds": 226.85951129999012,
+   "abstained": false,
+   "grounded": false,
+   "verified": 0,
+   "rejected": 1,
+   "unsupported": 0,
+   "leak": false,
+   "answer": "L'algorithme d'encapsulation de clés ML-KEM, également appelé ML-KEM.Encaps, prend en entrée une clé d'encapsulation et génère un texte chiffré et une clé partagée. Cet algorithme utilise des opérations de chiffrement et de génération de hasard interne pour produire ces sorties.",
+   "confidence": "low"
+  }
+ },
+ "routing_failures": []
+}

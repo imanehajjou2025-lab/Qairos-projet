@@ -18,6 +18,7 @@ from app.deps import get_in_org
 from app.errors import unprocessable
 from app.models import (
     Asset,
+    AuditFinding,
     BusinessService,
     CryptoAsset,
     QuantumAssessment,
@@ -184,6 +185,140 @@ def add_entity(db: Session, org: uuid.UUID, b: Bundle, type_: str, id_: uuid.UUI
         add_crypto(b, c)
         if c.asset_id:
             add_asset(db, org, b, get_in_org(db, Asset, c.asset_id, org), deep=False)
+
+
+def compliance_context(
+    db: Session, org: uuid.UUID, b: Bundle, framework_id: uuid.UUID | None
+) -> None:
+    """Écarts de conformité : taux et exigences à traiter, calculés par le moteur de conformité."""
+    from app.services import compliance  # import tardif : évite un cycle de modules
+
+    summaries = compliance.summary(db, org, framework_id)
+    if not summaries:
+        raise unprocessable("Aucun référentiel à analyser")
+    for s in summaries:
+        b.engine_results.append({
+            "name": "compliance_summary", "entity": None, "value": s["compliance_rate"],
+            "factors": {k: s[k] for k in ("code", "name", "version", "applicable", "counts",
+                                          "coverage_rate", "unverified_sources")},
+        })  # fmt: skip
+        for gap in compliance.gaps(db, org, s["framework_id"])[:25]:
+            b.add("requirement", gap["requirement_id"], {
+                "framework": s["code"], "ref": gap["ref"], "type": gap["type"],
+                "state": gap["state"], "controls_linked": len(gap["controls"]),
+                "untrusted": _untrusted(title=gap["title"]),
+            })  # fmt: skip
+
+
+def risks_context(db: Session, org: uuid.UUID, b: Bundle) -> None:
+    """Registre des risques ouverts (les plus élevés d'abord) et indicateurs du tableau de bord."""
+    from app.services import dashboard  # import tardif : évite un cycle de modules
+
+    rows = [r for r in db.scalars(select(Risk).where(Risk.org_id == org))
+            if r.status.value in ("open", "treated")]  # fmt: skip
+    for r in sorted(rows, key=lambda r: r.level, reverse=True)[:15]:
+        add_risk(b, r)
+    b.engine_results.append({"name": "risk_register_summary", "entity": None, "value": None,
+                             "factors": dashboard.risks(db, org)})  # fmt: skip
+
+
+def audit_context(db: Session, org: uuid.UUID, b: Bundle) -> None:
+    """Préparation d'audit : missions, constats ouverts, remédiations, conformité (Core)."""
+    from app.services import compliance, dashboard  # import tardif : évite un cycle de modules
+
+    b.engine_results.append({"name": "audit_summary", "entity": None, "value": None,
+                             "factors": dashboard.audits(db, org)})  # fmt: skip
+    b.engine_results.append({"name": "remediation_summary", "entity": None, "value": None,
+                             "factors": dashboard.remediations(db, org)})  # fmt: skip
+    for s in compliance.summary(db, org):
+        b.engine_results.append({
+            "name": "compliance_summary", "entity": None, "value": s["compliance_rate"],
+            "factors": {k: s[k] for k in ("code", "applicable", "counts", "coverage_rate")},
+        })  # fmt: skip
+    for f in db.scalars(
+        select(AuditFinding).where(AuditFinding.org_id == org, AuditFinding.status == "open")
+        .order_by(AuditFinding.created_at.desc()).limit(15)
+    ):  # fmt: skip
+        b.add("audit_finding", f.id, {"severity": f.severity, "status": f.status,
+                                      "untrusted": _untrusted(title=f.title)})  # fmt: skip
+
+
+def scenarios_context(
+    db: Session,
+    org: uuid.UUID,
+    b: Bundle,
+    asset_ids: list[uuid.UUID] | None,
+    scenarios: list[dict[str, Any]],
+) -> None:
+    """Scénarios « et si » Q-CLOCK, calculés par le moteur du Core (le scénario « Référence »
+    sert de point de comparaison) ; l'IA les compare sans rien recalculer."""
+    from app.services import quantum as quantum_svc  # import tardif : évite un cycle de modules
+
+    wanted = [{"name": "Référence"}] if all(s["name"] != "Référence" for s in scenarios) else []
+    out = quantum_svc.what_if(db, org, asset_ids, [*wanted, *scenarios])
+    kept = {row["asset_id"] for sc in out["scenarios"] for row in sc["assets"]}
+    assets = list(
+        db.scalars(
+            select(Asset).where(Asset.org_id == org, Asset.id.in_(kept))
+            .order_by(Asset.criticality.desc(), Asset.name).limit(20)
+        )
+    )  # fmt: skip
+    for asset in assets:
+        add_asset(db, org, b, asset, deep=False)
+        if qa := db.scalar(select(QuantumAssessment).where(QuantumAssessment.asset_id == asset.id)):
+            add_quantum(b, qa)
+    shown = {a.id for a in assets}
+    for sc in out["scenarios"]:
+        spec = next((s for s in scenarios if s["name"] == sc["name"]), {})
+        for row in sc["assets"]:
+            if row["asset_id"] not in shown:
+                continue
+            b.result("quantum_what_if", ("asset", row["asset_id"]), row["p_exposure"], {
+                "scenario": sc["name"],
+                "assumptions": {k: v for k, v in spec.items() if k != "name"},
+                "x_years": row["x_years"], "y_years": row["y_years"],
+                "d_star_years": row["d_star_years"], "late": row["late"],
+                "parameters_version": out["parameters_version"],
+            })  # fmt: skip
+    for sc in out["scenarios"]:
+        b.engine_results.append({
+            "name": "quantum_what_if_summary", "entity": None, "value": sc["mean_p_exposure"],
+            "factors": {"scenario": sc["name"], "late_count": sc["late_count"],
+                        "assets_evaluated": len(sc["assets"])},
+        })  # fmt: skip
+    if not kept:
+        raise unprocessable("Aucun actif vulnérable au quantique à simuler")
+
+
+def paths_context(
+    db: Session,
+    org: uuid.UUID,
+    b: Bundle,
+    source: uuid.UUID,
+    target: uuid.UUID,
+    isolate: list[uuid.UUID],
+    max_depth: int,
+) -> None:
+    """Chemins entre deux actifs et impact d'un isolement : faits calculés par le Core."""
+    from app.services import exposure  # import tardif : évite un cycle de modules
+
+    names = {a.id: a for a in db.scalars(select(Asset).where(Asset.org_id == org))}
+    paths = exposure.find_paths(db, org, source, target, max_depth)
+    on_path = list(dict.fromkeys(n for p in paths for n in p)) or [source, target]
+    for asset_id in [*on_path, *isolate][:12]:
+        if asset_id in names:
+            add_asset(db, org, b, names[asset_id], deep=True)
+    b.engine_results.append({
+        "name": "graph_paths", "entity": None, "value": len(paths),
+        "factors": {"source": names[source].name, "target": names[target].name,
+                    "paths": [[names[n].name if n in names else str(n) for n in p] for p in paths]},
+    })  # fmt: skip
+    if isolate:
+        impact = exposure.what_if_isolate(db, org, set(isolate))
+        b.engine_results.append({
+            "name": "graph_isolate", "entity": None, "value": len(impact.get("services", [])),
+            "factors": {"isolated": [names[i].name for i in isolate if i in names], **impact},
+        })  # fmt: skip
 
 
 def migration_context(

@@ -6,8 +6,11 @@ lenteur, silence, panne.
 """
 
 import asyncio
+import hashlib
 import json
+import math
 import re
+import unicodedata
 from collections.abc import AsyncIterator, Callable
 from datetime import date, timedelta
 from typing import Any
@@ -27,6 +30,22 @@ MODES = {
     "bad_algo",
 }
 _DATA = re.compile(r"<<<DATA-(?P<n>[0-9a-f]+)\n(?P<d>.*?)\nDATA-(?P=n)>>>", re.DOTALL)
+
+
+_WORD = re.compile(r"[a-z0-9]{3,}")
+
+
+def hash_embedding(text: str, dim: int) -> list[float]:
+    """Embedding déterministe pour les tests : sac de mots (accents ôtés, radical de 5 lettres) haché
+    sur `dim` dimensions, puis normalisé. Deux textes qui partagent des mots sont proches ; des textes
+    sans mot commun sont orthogonaux. Ce n'est PAS un modèle sémantique."""
+    folded = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+    vec = [0.0] * dim
+    for word in _WORD.findall(folded):
+        h = int.from_bytes(hashlib.blake2b(word[:5].encode(), digest_size=8).digest(), "big")
+        vec[h % dim] += 1.0 if (h >> 63) & 1 else -1.0
+    norm = math.sqrt(sum(x * x for x in vec))
+    return [x / norm for x in vec] if norm else vec
 
 
 class MockProvider:
@@ -49,6 +68,8 @@ class MockProvider:
             delay,
             script,
         )
+        self.embed_dim = 1024
+        self.embed_calls: list[list[str]] = []
         self.calls: list[GenRequest] = []
         self.active = 0  # flux ouverts : doit revenir à 0 après annulation / délai
         self.closed_streams = 0
@@ -68,6 +89,8 @@ class MockProvider:
         wants_plan = request.json_schema is not None and "steps" in json.dumps(request.json_schema)
         if wants_plan:
             return self._plan(data)
+        if data.get("task") == "ask-knowledge":
+            return self._knowledge(data)
         return {
             "answer": f"Analyse simulée de {len(ents)} objet(s) du contexte.",
             "recommendations": [{
@@ -77,6 +100,20 @@ class MockProvider:
                 "assumptions": ["Contexte fourni complet."]}],
             "citations": [], "missing_info": [], "confidence": "medium",
             "limits": "Réponse simulée : aucune analyse réelle.",
+        }  # fmt: skip
+
+    def _knowledge(self, data: dict[str, Any]) -> dict[str, Any]:
+        docs = data.get("context", {}).get("documents", [])
+        if not docs:
+            return {"answer": "Cette information n'est pas disponible dans la base de connaissances.",
+                    "citations": [], "missing_info": ["Aucun extrait pertinent."], "confidence": "low"}  # fmt: skip
+        d = docs[0]
+        quote = " ".join(str(d.get("excerpt", "")).split()[:12])
+        return {
+            "answer": f"D'après « {d.get('title', '')} » : {quote}",
+            "citations": [{"doc_id": d["doc_id"], "title": d.get("title", ""), "page": d.get("page"),
+                           "excerpt": quote}],
+            "missing_info": [], "confidence": "medium",
         }  # fmt: skip
 
     def _plan(self, data: dict[str, Any]) -> dict[str, Any]:
@@ -143,6 +180,12 @@ class MockProvider:
         finally:
             self.active -= 1
             self.closed_streams += 1
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        if self.mode == "error":
+            raise model_unavailable()
+        self.embed_calls.append(list(texts))
+        return [hash_embedding(t, self.embed_dim) for t in texts]
 
     async def health(self) -> ProviderHealth:
         return ProviderHealth(self.mode != "error", self.model, True, "simulé")

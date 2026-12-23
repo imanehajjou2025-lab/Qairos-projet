@@ -27,6 +27,10 @@ GLOBAL_TABLES = {
     "epss_scores",
     "frameworks",
     "requirements",
+    # Base de connaissances : org_id vide = corpus commun (lois, normes, référentiels), jamais une
+    # donnée d'organisation ; chaque lecture est filtrée sur « org_id = X OU org_id IS NULL ».
+    "kb_documents",
+    "kb_chunks",
 }
 
 

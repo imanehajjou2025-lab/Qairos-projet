@@ -24,6 +24,7 @@ dependencies = [
     "defusedxml>=0.7,<1",  # analyse sûre des rapports XML (Nmap, OpenVAS, OpenSCAP)
     "httpx>=0.27,<1",  # passerelle vers le service IA (licence BSD)
     "opentimestamps>=0.4.5,<1",  # ancrage Bitcoin (LGPL-3.0, bibliothèque pure Python)
+    "pypdf>=5,<7",  # extraction de texte des PDF importés dans la base de connaissances (BSD-3)
 ]
 
 [project.optional-dependencies]
@@ -64,6 +65,13 @@ ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "E501"]  # échantillons de rapports : lignes longues
+"app/services/knowledge.py" = ["E501"]
+"app/services/ai_numbers.py" = ["E501"]
+"app/api/knowledge.py" = ["E501"]
+"app/api/conversations.py" = ["E501"]
+"app/services/conversation.py" = ["E501"]
+"app/connectors/importers/osint.py" = ["E501"]  # lignes d'exemple de sorties Amass/SpiderFoot
+"app/models/knowledge.py" = ["E501"]  # motifs d'injection et requêtes SQL lisibles
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
