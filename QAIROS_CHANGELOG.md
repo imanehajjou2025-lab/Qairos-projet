@@ -13,7 +13,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 - **Passerelle des agents** : sonde de santé propre (HTTPS 8443) ; elle était « unhealthy » à cause de la sonde héritée du Core, la passerelle fonctionnait.
 - **Tests** : suite complète du Core **684 réussis, 6 ignorés, 0 échec** (21 min). Un premier lancement avait échoué sur un test du certificat à cause d'une variable d'encodage que j'avais forcée, et un second avait été faussé par des tests lancés en parallèle sur la même base : les deux ont été refaits seuls.
 - **Décisions** : Phase 1 validée par l'utilisatrice (2026-12-22). Mémoire du projet resynchronisée (5A faite, 5B et frontend en cours).
-- **État** : phase 3 prête pour la validation ; Amass / SpiderFoot à valider en réel (reconnaissance passive sur `nmap.org`).
+- **État** : phase 3 prête pour la validation ; Amass / SpiderFoot validés en réel (voir ci-dessous).
+- **Amass et SpiderFoot validés en réel** (reconnaissance passive de `nmap.org`, domaine public, aucun scan actif) :
+  - **Amass 5.1.1** n'a plus d'option `-json` : l'importeur lit maintenant le texte de `amass subs -names -ip`. 3 observations (`nmap.org`, `chat.nmap.org`, `scanme.nmap.org`, adresses IPv6).
+  - **SpiderFoot** : export JSON réel de 294 événements, 52 observations d'exposition (confiance moyenne). Le scan a été arrêté par la limite de 15 minutes : l'export n'avait que son crochet final manquant, ajouté à la main pour l'import ; l'export tronqué d'origine est refusé par l'importeur (vérifié en réel).
+  - **Défaut trouvé par le test réel** : le Core en cours d'exécution était une image Docker antérieure aux importeurs (« aucun importeur pour cet outil ») ; image reconstruite.
+  - Quelques noms ressemblent à des fautes de frappe de `scanme` : ils proviennent de sources publiques, ils n'ont pas été vérifiés.
 
 ---
 
