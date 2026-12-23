@@ -11,7 +11,8 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 - Corrigé : plan de migration au-delà du délai (grands plafonds réservés à la base de connaissances, délais 840/900 s) ;
   `e2e_stack.py` rejouable ; images Docker à jour (Debian 0 alerte HIGH) ; `pypdf >= 7.2`.
 - Revue : Gitleaks (faux positifs seulement), Trivy. Détail : `docs/PHASE5B_BILAN.md`.
-- État : en attente de validation.
+- Confirmation Bitcoin de 5A constatée (bloc 981348).
+- État : **5A et 5B VALIDÉES par l'utilisatrice le 2026-12-24.**
 
 ---
 
