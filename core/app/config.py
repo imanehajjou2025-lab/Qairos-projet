@@ -27,8 +27,7 @@ class Settings(BaseSettings):
     # Le Core fonctionne sans l'IA : désactivée par défaut, activée explicitement par l'exploitant.
     ai_enabled: bool = False
     ai_service_token: str = ""  # jeton Bearer fourni au service IA (variable AI_SERVICE_TOKEN)
-    # Doit dépasser le délai du service IA (AI_REQUEST_TIMEOUT_SECONDS 840 s + file d'attente 20 s) : sur CPU,
-    # une sortie de 1 536 jetons (plan de migration, énumération) dépassait 540 s.
+    # Plus long que le délai du service IA (840 s + 20 s de file) : sur CPU, une réponse longue dépasse 540 s.
     ai_timeout_seconds: int = Field(default=900, ge=1, le=900)
     # Flux IA : le service envoie un battement toutes les 10 s ; silence max avant abandon.
     ai_stream_read_seconds: int = Field(default=60, ge=5, le=600)
