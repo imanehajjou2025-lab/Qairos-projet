@@ -2810,6 +2810,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/remediations/assignees:
+    get:
+      tags:
+      - remédiation (Q-CONTROL)
+      summary: Assignees
+      description: 'Personnes pouvant porter une action (droit de soumettre une correction) : sans e-mail, pour que
+
+        l''affectation ne demande pas le droit de gestion des utilisateurs.'
+      operationId: assignees_api_v1_remediations_assignees_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AssigneeOut'
+                type: array
+                title: Response Assignees Api V1 Remediations Assignees Get
+      security:
+      - HTTPBearer: []
   /api/v1/remediations/{remediation_id}:
     get:
       tags:
@@ -8728,6 +8749,24 @@ components:
       - owner_id
       - due_date
       title: AssignIn
+    AssigneeOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          type: string
+          title: Full Name
+        role:
+          type: string
+          title: Role
+      type: object
+      required:
+      - id
+      - full_name
+      - role
+      title: AssigneeOut
     AuditLogOut:
       properties:
         id:

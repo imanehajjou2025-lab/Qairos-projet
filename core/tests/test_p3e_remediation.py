@@ -494,3 +494,11 @@ def test_audit_roles_and_isolation(client, env, org_b, login):
         ).status_code
         == 404
     )
+
+def test_assignees_are_listed_without_user_management_right(client, env):
+    """Le RSSI affecte sans `users.manage` : seuls ceux qui peuvent soumettre sont proposés, sans e-mail."""
+    r = client.get(f"{API}/remediations/assignees", headers=env["rssi"])
+    assert r.status_code == 200, r.text
+    assert [u["id"] for u in r.json()] == [env["owner_id"]]
+    assert set(r.json()[0]) == {"id", "full_name", "role"}
+    assert client.get(f"{API}/remediations/assignees", headers=env["analyst"]).status_code == 403
