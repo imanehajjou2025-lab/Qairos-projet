@@ -16,7 +16,7 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
   (`scripts/ocr/ocr_decrees_columns.sh`, option `--replace-ocr`).
 - **Pile Docker** : image du Core reconstruite, migration `p4e1` appliquée à la base de développement (ports de test 5543/6479/8100).
 - **Mesure** : recherche 88 % (1er) / 98 % (top 5), abstention hors corpus 12/12 ; génération sur 17 questions + 6 refaites : 9 étayées sur 10 questions du corpus, 0 fuite d'injection.
-- État : en attente de validation.
+- État : **phase 4 (4A à 4F) VALIDÉE par l'utilisatrice le 2026-12-24.**
 
 ---
 
