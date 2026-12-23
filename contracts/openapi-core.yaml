@@ -8149,6 +8149,12 @@ components:
             type: object
           type: array
           title: Recommendations
+        citations:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Citations
         missing_info:
           items:
             type: string

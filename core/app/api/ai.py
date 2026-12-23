@@ -120,6 +120,7 @@ class AnalysisOut(BaseModel):
     source: str
     answer: str
     recommendations: list[dict[str, Any]]
+    citations: list[dict[str, Any]] = Field(default_factory=list)
     missing_info: list[str]
     confidence: str | None
     limits: str | None

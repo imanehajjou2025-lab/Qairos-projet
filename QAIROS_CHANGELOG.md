@@ -5,6 +5,16 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-24 — Frontend : Assistant IA, Q-THREAT, actions correctives, reporting
+
+- Quatre écrans branchés sur le Core ; plus aucun module « à venir ».
+- Core : `AnalysisOut.citations` ajouté (les citations vérifiées n’étaient pas renvoyées) ; contrat OpenAPI régénéré.
+- Vérifié : typecheck, lint, 21 tests, build ; navigateur (question réelle à Qwen, simulation, exports, instantané) ; Core : tests IA, connaissances, conversations et matrice des routes.
+- Non vérifié à l’écran : cycle complet d’une action corrective (le compte admin ne crée pas d’action), plans de migration, chemins, isolement d’un actif.
+- État : en attente de validation.
+
+---
+
 ## 2026-12-24 — Phase 5B : stabilisation finale
 
 - Scénario de bout en bout sur pile Docker neuve (base vide) ; suite Core 772 réussis / 0 échec, IA 83 réussis.

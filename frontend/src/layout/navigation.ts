@@ -70,11 +70,30 @@ export const navigation: NavSection[] = [
     ],
   },
   {
+    title: 'Q-THREAT',
+    items: [
+      { key: 'threat', label: 'Menaces et exposition', path: '/q-threat', icon: Swords, status: 'available' },
+    ],
+  },
+  {
     title: 'Risques & conformité',
     items: [
       { key: 'risks', label: 'Gestion des risques', path: '/risks', icon: ShieldAlert, status: 'available' },
       { key: 'compliance', label: 'Conformité', path: '/compliance', icon: BadgeCheck, status: 'available' },
       { key: 'audits', label: 'Audits', path: '/audits', icon: ClipboardCheck, status: 'available' },
+    ],
+  },
+  {
+    title: 'Pilotage des actions',
+    items: [
+      {
+        key: 'control',
+        label: 'Actions correctives',
+        path: '/q-control',
+        icon: Workflow,
+        status: 'available',
+      },
+      { key: 'reporting', label: 'Reporting', path: '/reporting', icon: FileBarChart, status: 'available' },
     ],
   },
   {
@@ -95,6 +114,19 @@ export const navigation: NavSection[] = [
         icon: ShieldCheck,
         status: 'available',
         permission: 'ledger.verify',
+      },
+    ],
+  },
+  {
+    title: 'Intelligence artificielle',
+    items: [
+      {
+        key: 'assistant',
+        label: 'Assistant IA',
+        path: '/assistant',
+        icon: Bot,
+        status: 'available',
+        permission: 'ai.use',
       },
     ],
   },
@@ -148,64 +180,6 @@ export const navigation: NavSection[] = [
         icon: Bell,
         status: 'available',
         permission: 'events.manage',
-      },
-    ],
-  },
-  {
-    title: 'À venir',
-    items: [
-      {
-        key: 'threat',
-        label: 'Q-THREAT',
-        path: '/q-threat',
-        icon: Swords,
-        status: 'soon',
-        summary: 'Vulnérabilités, menaces et surface d’attaque priorisées.',
-        features: [
-          'Vulnérabilités (KEV, EPSS, NVD) rattachées aux actifs',
-          'Surface d’attaque (Amass, SpiderFoot)',
-          'Chemins d’attaque',
-        ],
-        blocker:
-          'Le back-end des vulnérabilités est prêt ; l’importeur de surface d’attaque (M5) reste à écrire.',
-      },
-      {
-        key: 'control',
-        label: 'Q-CONTROL',
-        path: '/q-control',
-        icon: Workflow,
-        status: 'soon',
-        summary: 'Contrôles, remédiations et plans de traitement.',
-        features: [
-          'Plans de traitement et approbation humaine',
-          'Suivi des remédiations',
-          'Efficacité des contrôles',
-        ],
-        blocker: 'Écrans de remédiation à construire sur les routes existantes.',
-      },
-      {
-        key: 'reporting',
-        label: 'Reporting',
-        path: '/reporting',
-        icon: FileBarChart,
-        status: 'soon',
-        summary: 'Rapports de synthèse par rôle et exports.',
-        features: ['Rapport PDF', 'Comparaison d’instantanés', 'Export CBOM'],
-        blocker: 'Rapport JSON prêt côté Core ; mise en page et export à construire.',
-      },
-      {
-        key: 'assistant',
-        label: 'Assistants IA',
-        path: '/assistant',
-        icon: Bot,
-        status: 'soon',
-        summary: 'Assistant avec citations et agent de migration (brouillons validés par un humain).',
-        features: [
-          'Base de connaissances et citations (phase 4B)',
-          'Analyste cybersécurité et quantique',
-          'Agent de migration avec validateur',
-        ],
-        blocker: 'Phase 4B à 4F non commencée (validation du bilan en attente).',
       },
     ],
   },

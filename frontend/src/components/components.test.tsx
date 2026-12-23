@@ -1,3 +1,4 @@
+import { Bot } from 'lucide-react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,6 @@ import { ApiError } from '../services/api';
 import { ModulePage } from '../features/pages/ModulePage';
 import { RequirePermission } from '../features/auth/guards';
 import { AuthProvider } from '../features/auth/AuthContext';
-import { allItems } from '../layout/navigation';
 
 const state = (over: object) => ({
   data: undefined,
@@ -81,15 +81,21 @@ describe('composants', () => {
   });
 
   it('page « bientôt » : explique l’état sans aucune donnée simulée', () => {
-    const item = allItems.find((i) => i.key === 'assistant');
-    if (!item) throw new Error('assistant absent');
+    const item = {
+      key: 'demo',
+      label: 'Module',
+      path: '/demo',
+      icon: Bot,
+      status: 'soon' as const,
+      blocker: 'Raison du blocage',
+    };
     render(
       <MemoryRouter>
         <ModulePage item={item} />
       </MemoryRouter>,
     );
     expect(screen.getByText('Bientôt disponible')).toBeInTheDocument();
-    expect(screen.getByText(/Phase 4B/)).toBeInTheDocument();
+    expect(screen.getByText(/Raison du blocage/)).toBeInTheDocument();
   });
 
   it('garde de permission : accès refusé sans la permission', () => {
