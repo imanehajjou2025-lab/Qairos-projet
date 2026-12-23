@@ -5,6 +5,16 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-24 — Phase 5B : stabilisation finale
+
+- Scénario de bout en bout sur pile Docker neuve (base vide) ; suite Core 772 réussis / 0 échec, IA 83 réussis.
+- Corrigé : plan de migration au-delà du délai (grands plafonds réservés à la base de connaissances, délais 840/900 s) ;
+  `e2e_stack.py` rejouable ; images Docker à jour (Debian 0 alerte HIGH) ; `pypdf >= 7.2`.
+- Revue : Gitleaks (faux positifs seulement), Trivy. Détail : `docs/PHASE5B_BILAN.md`.
+- État : en attente de validation.
+
+---
+
 ## 2026-12-24 — Phase 4 : corrections des limites (citations, corpus, OCR, pile Docker)
 
 - **Citations** : réparation déterministe des extraits paraphrasés (`nearest_sentence`) et citations déduites par le Core quand

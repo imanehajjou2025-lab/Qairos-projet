@@ -131,3 +131,18 @@ def test_embed_under_concurrent_load_serves_everyone_without_errors():
     assert len(provider.embed_calls) == 24
     expected = hash_embedding("texte numéro 7 sur le chiffrement", 1024)
     assert results[7][1] == pytest.approx(expected)  # chaque réponse correspond à SA demande
+
+
+def test_only_the_knowledge_task_gets_the_larger_output():
+    """Le plan de migration dépassait le délai quand toutes les tâches recevaient 1 536 jetons (5B)."""
+    settings = make_settings(ai_max_output_tokens=200, ai_knowledge_max_output_tokens=300)
+    provider = MockProvider()
+    client = TestClient(create_app(settings, provider, MemoryQuotaStore()))
+    b = make_bundle(question="Que dit la mesure ?", entities=[])
+    b["task"] = "ask-knowledge"
+    b["context"]["documents"] = [DOC]
+    assert client.post("/v1/ask-knowledge", json=b).status_code == 200
+    other = make_bundle(question="Explique ce risque.")
+    other["task"] = "chat"
+    assert client.post("/v1/chat", json=other).status_code == 200
+    assert [c.max_tokens for c in provider.calls] == [300, 200]

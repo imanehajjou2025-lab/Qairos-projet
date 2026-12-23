@@ -8,8 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     XDG_CACHE_HOME=/tmp/.cache
 
-# git : puits d'ancrage externe du registre (ANCHOR_SINKS=git).
-RUN apt-get update && apt-get install -y --no-install-recommends git libpango-1.0-0 libpangoft2-1.0-0 \
+# git : puits d'ancrage externe du registre (ANCHOR_SINKS=git). `upgrade` : correctifs Debian publiés après
+# l'image de base (openssl, glibc…, revue Trivy de la 5B).
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends git libpango-1.0-0 libpangoft2-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system qairos && useradd --system --gid qairos --home /app qairos
@@ -17,7 +18,7 @@ RUN groupadd --system qairos && useradd --system --gid qairos --home /app qairos
 WORKDIR /app
 COPY pyproject.toml ./
 COPY app ./app
-RUN pip install --upgrade pip && pip install ".[scanners,pqc,reports]"
+RUN pip install --upgrade pip "setuptools>=78.1.1" "wheel>=0.46.2" "jaraco.context>=6.1" && pip install ".[scanners,pqc,reports]"
 
 COPY alembic.ini ./
 COPY alembic ./alembic

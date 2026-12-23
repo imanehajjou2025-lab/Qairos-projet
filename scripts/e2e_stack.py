@@ -55,15 +55,15 @@ def main() -> int:
         users[role] = login(email, a.password)
     rssi, analyst, auditor = users["rssi"], users["analyst"], users["auditor"]
 
-    scope = c.post("/api/v1/scopes", headers=admin, json={"name": "Labs", "targets": a.targets})
+    scope = c.post("/api/v1/scopes", headers=admin, json={"name": f"Labs-{int(time.time())}", "targets": a.targets})
     check("périmètre créé", scope.status_code == 201, scope.text)
     scope_id = scope.json()["id"]
     svc = c.post("/api/v1/services", headers=analyst, json={
-        "name": "Dossier patient", "dgssi_level": 4, "confidentiality_years": 25}).json()
+        "name": f"Dossier patient {int(time.time())}", "dgssi_level": 4, "confidentiality_years": 25}).json()
     asset_ids = {}
     for name in a.targets:
         r = c.post("/api/v1/assets", headers=analyst, json={
-            "name": name, "type": "network", "hostname": name, "criticality": 4,
+            "name": f"{name}-{int(time.time())}", "type": "network", "hostname": name, "criticality": 4,
             "internet_exposed": True})
         check(f"actif {name}", r.status_code == 201, r.text)
         asset_ids[name] = r.json()["id"]
@@ -116,9 +116,10 @@ def main() -> int:
     r = c.post("/api/v1/ai/migration-plan", headers=analyst, json={}, timeout=900)
     check("plan de migration (brouillon validé par le Core)",
           r.status_code == 201 and r.json()["status"] == "draft", r.text)
-    check("l'analyste ne peut pas approuver le plan",
-          c.post(f"/api/v1/ai/migration-plans/{r.json()['id']}/approve", headers=analyst,
-                 json={}).status_code == 403)
+    if r.status_code == 201:
+        check("l'analyste ne peut pas approuver le plan",
+              c.post(f"/api/v1/ai/migration-plans/{r.json()['id']}/approve", headers=analyst,
+                     json={}).status_code == 403)
 
     print(json.dumps({"echecs": FAILS}, ensure_ascii=False))
     return 1 if FAILS else 0

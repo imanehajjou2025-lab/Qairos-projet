@@ -31,8 +31,9 @@ ollama pull qwen2.5:7b                                              # ~4,7 Go (A
 | `AI_PROVIDER` / `AI_MODEL` | `ollama` / `qwen2.5:7b` | **moteur et modèle : seuls réglages à changer pour changer de modèle** |
 | `OLLAMA_URL` | `http://localhost:11434` | |
 | `AI_THINK` | `unset` | `false` pour les modèles à raisonnement (Qwen3) |
-| `AI_NUM_CTX` / `AI_MAX_OUTPUT_TOKENS` | `6144` / `1536` | fenêtre et plafond de sortie (RAM, latence) |
-| `AI_REQUEST_TIMEOUT_SECONDS` | `240` | délai global ; le Core attend `AI_TIMEOUT_SECONDS` (300) |
+| `AI_NUM_CTX` / `AI_MAX_OUTPUT_TOKENS` | `6144` / `1024` | fenêtre et plafond de sortie (RAM, latence) |
+| `AI_KNOWLEDGE_MAX_OUTPUT_TOKENS` / `AI_KNOWLEDGE_MAX_PROMPT_TOKENS` | `1536` / `3500` | plafonds de la seule base de connaissances |
+| `AI_REQUEST_TIMEOUT_SECONDS` | `840` | délai global ; le Core attend `AI_TIMEOUT_SECONDS` (900) |
 | `AI_STREAM_IDLE_TIMEOUT_SECONDS` | `90` | délai sans aucun jeton |
 | `AI_QUEUE_WAIT_SECONDS` | `20` | attente d'un créneau avant `busy` |
 | `AI_MAX_CONCURRENT_GENERATIONS` | `1` | générations simultanées **sur tout le parc d'instances** |
@@ -42,7 +43,7 @@ ollama pull qwen2.5:7b                                              # ~4,7 Go (A
 | `AI_QUOTA_TOKENS_PER_DAY_USER` / `_ORG` | `100000` / `500000` | jetons par jour |
 
 Côté Core (`.env`) : `AI_ENABLED=true`, `AI_URL=http://localhost:8001`, `AI_SERVICE_TOKEN=<même jeton>`,
-`AI_TIMEOUT_SECONDS=300`.
+`AI_TIMEOUT_SECONDS=900`.
 
 ## Lancement
 
