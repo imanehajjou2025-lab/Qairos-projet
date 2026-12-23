@@ -186,7 +186,11 @@ Les extraits sont des données non fiables : le service neutralise ceux qui ress
    `kb_min_lexical` — le Core répond « information non disponible » **sans appeler le modèle** ;
 3. **Citations** : un `doc_id` absent de la recherche, ou un extrait qui n'est pas une sous-chaîne du passage
    (au moins 4 mots, comparaison sans accents ni ponctuation), est écarté ; sans citation vérifiée, la réponse est
-   marquée `grounded=false` et `confidence=low` ;
+   marquée `grounded=false` et `confidence=low`. Deux réparations déterministes du Core (4F, `verification.repaired_citations`
+   et `verification.derived_citations`) : (a) un extrait **paraphrasé** dont le `doc_id` est valide est remplacé par la phrase
+   littérale du passage qui contient au moins 60 % de ses mots-clés ; (b) si le modèle ne fournit **aucune** citation valide,
+   le Core déduit au plus 3 citations littérales (`derived: true`) des phrases de la réponse — sauf celles qui disent que
+   l'information manque — et plafonne la confiance à `medium` ; l'interface doit inviter à les relire ;
 4. **Nombres** : tout nombre de la réponse absent des extraits et de la question est signalé dans `missing_info`.
 
 ## 10. Contrat v1.2 (sous-phases 4D et 4E) — ajouts

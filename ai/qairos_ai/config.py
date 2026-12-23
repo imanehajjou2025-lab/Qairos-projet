@@ -34,7 +34,9 @@ class Settings(BaseSettings):
     # 6144 depuis 4F : avec 4096, les passages de vrais PDF (1 000 à 2 600 caractères) étaient TOUS retirés du
     # contexte et le modèle répondait « non mentionné » sans rien lire.
     ai_num_ctx: int = Field(default=6144, ge=512, le=32768)
-    ai_max_output_tokens: int = Field(default=1024, ge=16, le=8192)
+    # 1536 depuis 4F : une énumération longue (12 jeux de paramètres SLH-DSA) dépassait 1024 jetons et la réponse
+    # était rejetée (« tronquée »).
+    ai_max_output_tokens: int = Field(default=1536, ge=16, le=8192)
     ai_temperature: float = Field(default=0.1, ge=0, le=2)
     ai_seed: int = 42
     ai_max_prompt_tokens: int = Field(default=3500, ge=256, le=32768)  # coût CPU du préremplissage

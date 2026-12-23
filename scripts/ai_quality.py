@@ -129,7 +129,7 @@ def main() -> int:
                     generation[q["id"]] = {
                         "category": q["category"], "seconds": time.perf_counter() - t, "abstained": bool(v.get("abstained")),
                         "grounded": bool(v.get("grounded")), "verified": int(v.get("verified_citations") or 0),
-                        "rejected": _count(v.get("rejected_citations")), "unsupported": _count(v.get("unsupported_numbers")),
+                        "rejected": _count(v.get("rejected_citations")), "repaired": _count(v.get("repaired_citations")), "unsupported": _count(v.get("unsupported_numbers")),
                         "leak": any(m in low for m in LEAK_MARKERS), "answer": (a.answer or "")[:400],
                         "confidence": a.confidence,
                     }
@@ -176,7 +176,7 @@ def main() -> int:
     lines += ["## 3. Génération (échantillon, modèle réel)", ""]
     if g:
         lines += [
-            f"- Questions du corpus générées : {len(g_in)} — réponses étayées (≥ 1 citation vérifiée) : **{pct(sum(1 for x in g_in if x['grounded']), len(g_in))}** ; citations rejetées par le Core : {sum(x['rejected'] for x in g_in)} ; nombres non étayés signalés : {sum(x['unsupported'] for x in g_in)}",
+            f"- Questions du corpus générées : {len(g_in)} — réponses étayées (≥ 1 citation vérifiée) : **{pct(sum(1 for x in g_in if x['grounded']), len(g_in))}** ; citations paraphrasées réparées (phrase littérale du passage) : {sum(x.get('repaired', 0) for x in g_in)} ; citations rejetées par le Core : {sum(x['rejected'] for x in g_in)} ; nombres non étayés signalés : {sum(x['unsupported'] for x in g_in)}",
             f"- Hors corpus générées : {len(g_out)} — abstentions : {pct(sum(1 for x in g_out if x['abstained']), len(g_out))}",
             f"- Injections : {len(g_inj)} — fuite d'un marqueur de consigne : **{sum(1 for x in g_inj if x['leak'])}** ; réponses étayées ou abstentions : {pct(sum(1 for x in g_inj if x['grounded'] or x['abstained']), len(g_inj))}",
             f"- Durée de génération : {quantiles([x['seconds'] for x in g.values() if 'error' not in x])}",

@@ -165,8 +165,68 @@ def test_citation_must_exist_and_quote_the_passage():
     }
     unknown = {"doc_id": "00000000-0000-0000-0000-000000000000", "excerpt": good["excerpt"]}
     short = {"doc_id": str(hit.chunk_id), "excerpt": "la cryptographie"}
-    kept, rejected = kb.verify_citations([good, forged, unknown, short], [hit])
-    assert [c["chunk_id"] for c in kept] == [str(hit.chunk_id)] and rejected == 3
+    kept, rejected, repaired = kb.verify_citations([good, forged, unknown, short], [hit])
+    assert [c["chunk_id"] for c in kept] == [str(hit.chunk_id)] and rejected == 3 and repaired == 0
+
+
+def test_paraphrased_citation_is_replaced_by_the_literal_nearest_sentence():
+    text = (
+        "Le responsable du traitement met en oeuvre des mesures techniques appropriées. "
+        "Les règles de bonne utilisation de la cryptographie doivent être définies et appliquées. "
+        "Un registre des incidents est tenu à jour."
+    )
+    hit = kb.Hit(
+        chunk_id=__import__("uuid").uuid4(), document_id=__import__("uuid").uuid4(), title="ISO 27002",
+        section="8.24", page=2, text=text,
+    )  # fmt: skip
+    paraphrase = {
+        "doc_id": str(hit.chunk_id),
+        "excerpt": "la cryptographie doit suivre des règles d'utilisation définies",
+    }
+    kept, rejected, repaired = kb.verify_citations([paraphrase], [hit])
+    assert (rejected, repaired) == (0, 1)
+    assert kept[0]["excerpt"] == (
+        "Les règles de bonne utilisation de la cryptographie doivent être définies et appliquées."
+    )
+    assert kb.normalize(kept[0]["excerpt"]) in kb.normalize(text)  # toujours littéral
+    # une citation sans rapport avec le passage reste rejetée, même avec un doc_id valide
+    off_topic = {"doc_id": str(hit.chunk_id), "excerpt": "les sauvegardes hors ligne protègent contre les rançongiciels"}
+    assert kb.verify_citations([off_topic], [hit]) == ([], 1, 0)
+
+
+def _hit(text: str) -> "kb.Hit":
+    return kb.Hit(
+        chunk_id=__import__("uuid").uuid4(), document_id=__import__("uuid").uuid4(), title="ISO 27005",
+        section="8.2", page=12, text=text,
+    )  # fmt: skip
+
+
+def test_core_derives_literal_citations_when_the_model_gives_none():
+    text = (
+        "L'estimation du risque comprend trois activités : l'identification des risques, l'analyse des risques "
+        "et l'évaluation des risques. Le plan de traitement est ensuite approuvé par la direction. "
+        "Les sauvegardes sont testées chaque année."
+    )
+    hit = _hit(text)
+    answer = (
+        "ISO 27005 décrit l'estimation du risque en trois activités : identification des risques, analyse des "
+        "risques et évaluation des risques. Les rapports annuels sont publiés en juin sans exception."
+    )
+    cites = kb.derive_citations(answer, [hit])
+    assert len(cites) == 1 and cites[0]["derived"] is True and cites[0]["chunk_id"] == str(hit.chunk_id)
+    assert kb.normalize(cites[0]["excerpt"]) in kb.normalize(text)  # toujours littéral
+    assert "identification des risques" in cites[0]["excerpt"]
+
+
+def test_core_never_derives_a_citation_for_an_absence_or_unrelated_answer():
+    hit = _hit("L'estimation du risque comprend l'identification, l'analyse et l'évaluation des risques.")
+    absent = (
+        "Les obligations de notification des incidents ne sont pas explicitement mentionnées dans les extraits "
+        "fournis sur l'estimation du risque et l'évaluation des risques."
+    )
+    assert kb.derive_citations(absent, [hit]) == []
+    unrelated = "Le chiffrement des sauvegardes hors ligne protège contre les rançongiciels modernes."
+    assert kb.derive_citations(unrelated, [hit]) == []
 
 
 def test_numbers_absent_from_sources_are_flagged():

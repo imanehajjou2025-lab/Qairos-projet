@@ -22,8 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "core"), str(ROOT / "ai")]
 
-# Texte OCR déjà produit pour les trois décrets scannés (les PDF n'ont pas de couche texte).
-OCR_FILES = {"DOC-001": "d2-21-406.txt", "DOC-002": "d2-08-518.txt", "DOC-003": "d2-09-165.txt"}
+# Texte OCR déjà produit pour les trois décrets scannés (les PDF n'ont pas de couche texte). Version
+# « .cols » : chaque colonne du Bulletin officiel est lue séparément (scripts/ocr/ocr_decrees_columns.sh),
+# ce qui rétablit l'ordre de lecture ; l'OCR de la page entière mélangeait les lignes des deux colonnes.
+OCR_FILES = {"DOC-001": "d2-21-406.cols.txt", "DOC-002": "d2-08-518.cols.txt", "DOC-003": "d2-09-165.cols.txt"}
 OCR_PAGE = re.compile(r"^=== PAGE p-(\d+) ===\s*$", re.MULTILINE)
 # Publications officielles du NIST (travaux du gouvernement fédéral américain, libres de droits),
 # téléchargées depuis nvlpubs.nist.gov avec l'accord de l'utilisatrice (2026-12-23).
@@ -56,6 +58,7 @@ def main() -> int:
     ap.add_argument("--ocr-dir", default=str(ROOT / "validation" / "ocr"))
     ap.add_argument("--dry-run", action="store_true", help="découpe seulement, sans base ni modèle")
     ap.add_argument("--frameworks", action="store_true", help="ingère aussi les référentiels (identifiants et intitulés courts)")
+    ap.add_argument("--replace-ocr", action="store_true", help="remplace les décrets OCR déjà chargés (nouvel OCR)")
     ap.add_argument("--update-inventory", action="store_true", help="marque les documents chargés")
     args = ap.parse_args()
 
@@ -140,6 +143,19 @@ def main() -> int:
                 print("Aucun compte administrateur : créez une organisation d'abord.")
                 return 1
             for row, path, pages, title, classification in plan:
+                if args.replace_ocr and pages is not None:
+                    from app.models.knowledge import KbDocument
+
+                    old = db.scalar(
+                        select(KbDocument).where(
+                            KbDocument.org_id.is_(None),
+                            KbDocument.sha256 == hashlib.sha256(path.read_bytes()).hexdigest(),
+                        )
+                    )
+                    if old is not None:
+                        db.delete(old)
+                        db.commit()
+                        print(f"{row['doc_id']}: ancien texte OCR retiré")
                 try:
                     res = kb.ingest_document(
                         db,
