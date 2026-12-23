@@ -8,9 +8,12 @@ Sécurité : la cible déclarée dans le manifeste (domaine ou réseau) borne l'
 adresse qui n'en fait pas partie est ignoré, car le Core refuse un lot entier dès qu'une cible sort
 du périmètre.
 
-Statut de validation : formats documentés (Amass v3/v4 `-json`, SpiderFoot `-o json`), testés sur
-des échantillons SYNTHÉTIQUES uniquement. Non validés sur une vraie sortie : à faire sur le domaine
-d'une cible autorisée."""
+Statut de validation (23/12/2026, reconnaissance passive de nmap.org depuis Kali) :
+- Amass 5.1.1 : validé sur la sortie réelle de `amass subs -names -ip` (3 noms). Amass 5 n'a plus de
+  JSON ; le JSON des versions 3 et 4 n'est testé que sur des échantillons SYNTHÉTIQUES.
+- SpiderFoot : validé sur un export JSON réel (294 événements, 52 noms). Un export interrompu avant son
+  crochet final est refusé volontairement (JSON invalide), il ne faut pas importer un résultat incomplet.
+- Les noms viennent de sfp_dnsresolve et de sources publiques : confiance « moyenne », jamais vérifiés."""
 
 import ipaddress
 import json
