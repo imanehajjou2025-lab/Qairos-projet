@@ -1,6 +1,6 @@
 # Frontend QAIROS (React) — socle et modules livrés
 
-Statut : **socle initial + 17 écrans branchés sur le Core, mode jour / nuit** (2026-12-16). Référence de design : le frontend ARGYX (archive déposée dans `reference/`, jamais commitée) sert **uniquement d'inspiration** ; QAIROS garde son architecture, son API, son RBAC et ses données.
+Statut : **socle initial + 21 écrans branchés sur le Core, mode jour / nuit** (2026-12-16). Référence de design : le frontend ARGYX (archive déposée dans `reference/`, jamais commitée) sert **uniquement d'inspiration** ; QAIROS garde son architecture, son API, son RBAC et ses données.
 
 ## Stack et conventions
 React 19 + TypeScript strict + Vite + Tailwind 4 + React Router + Recharts + Lucide ; tests Vitest + Testing Library. Même organisation qu'ARGYX : `layout/` (sidebar, topbar, recherche Ctrl K), `components/ui` (Button, Card, Badge, Form, Overlay, Table, Toast, States), `components/blocks` (DataTable, KpiCard, Drawer, Tabs), `features/` par domaine, `hooks/useApi` (états chargement / erreur / « dernières valeurs connues »).
@@ -21,8 +21,13 @@ Journal d'audit (`auditlog.read`) · Agents de scan (`agents.manage`) · Imports
 ## Mode nuit
 Bouton soleil / lune dans la barre du haut ; choix mémorisé (`localStorage`, clé `qairos.theme`) et appliqué avant le premier affichage (pas de flash). Thème de référence : clair. Le thème sombre garde l'identité (bleu roi, turquoise) sur fonds bleu nuit ; tout passe par les jetons de `src/styles/index.css`.
 
-## Modules « à venir » (page d'information honnête, aucune donnée simulée)
-Q-THREAT · Q-CONTROL · Reporting · Assistants IA (phases 4B à 4F non commencées).
+## Écrans ajoutés le 2026-12-24
+- **Assistant IA** (`ai.use`) : conversations, réponse en flux (aperçu non vérifié), citations, recommandations, revue du brouillon, plans de migration (approbation `plan.approve`).
+- **Q-THREAT** : vulnérabilités priorisées, surface exposée, chemins entre actifs, « et si » (isolement d’un actif, calendrier de migration).
+- **Actions correctives (Q-CONTROL)** : cycle affectation → correction → vérification → clôture, selon les permissions.
+- **Reporting** : rapport PDF / HTML, CBOM CycloneDX, instantanés et comparaison avant / après.
+
+Il n’y a plus de module « à venir » dans le menu.
 
 ## Lancer
 ```powershell

@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { AuthProvider } from './features/auth/AuthContext';
 import { RequireAuth, RequirePermission } from './features/auth/guards';
 import { LoginPage } from './features/auth/LoginPage';
+import { AssistantPage } from './features/pages/AssistantPage';
 import { AssetsPage, ServicesPage } from './features/pages/InventoryPages';
 import { AuditsPage, CompliancePage, RisksPage } from './features/pages/GrcPages';
 import { CertificatesPage, LedgerPage } from './features/pages/LedgerPages';
@@ -18,6 +19,9 @@ import {
 } from './features/pages/PlatformPages';
 import { ModulePage } from './features/pages/ModulePage';
 import { CryptoPage, QuantumPage } from './features/pages/QuantumPages';
+import { ThreatPage } from './features/pages/ThreatPage';
+import { ControlPage } from './features/pages/ControlPage';
+import { ReportingPage } from './features/pages/ReportingPage';
 import { AppLayout } from './layout/AppLayout';
 import { allItems } from './layout/navigation';
 import { ThemeProvider } from './features/theme/ThemeContext';
@@ -41,6 +45,10 @@ const PAGES: Record<string, ReactElement> = {
   audits: <AuditsPage />,
   ledger: <LedgerPage />,
   certificates: <CertificatesPage />,
+  assistant: <AssistantPage />,
+  threat: <ThreatPage />,
+  control: <ControlPage />,
+  reporting: <ReportingPage />,
 };
 
 const routes = allItems.map((item) => {
