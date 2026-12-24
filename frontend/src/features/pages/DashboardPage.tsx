@@ -14,6 +14,8 @@ import { Async } from '../../components/ui/Async';
 import { BAND_LABEL, Badge, bandKey, type BandKey } from '../../components/ui/Badge';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { RobotGreeter } from '../../components/ui/RobotGreeter';
+import { ProgressBar } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { formatDate } from '../../services/format';
 import { ROLE_LABEL, type Dashboard } from '../../types/api';
@@ -53,13 +55,21 @@ function BandChart({ title, data }: { title: string; data: Record<string, number
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows}>
+              <defs>
+                {rows.map((r) => (
+                  <linearGradient key={r.band} id={`bar-${r.band}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor={BAND_COLOR[r.band] ?? '#718096'} />
+                    <stop offset="1" stopColor={BAND_COLOR[r.band] ?? '#718096'} stopOpacity={0.35} />
+                  </linearGradient>
+                ))}
+              </defs>
               <CartesianGrid stroke="var(--qairos-line)" vertical={false} />
               <XAxis dataKey="label" tick={{ fill: 'var(--qairos-fg-muted)', fontSize: 12 }} />
               <YAxis allowDecimals={false} tick={{ fill: 'var(--qairos-fg-muted)', fontSize: 12 }} />
               <Tooltip contentStyle={tip} cursor={{ fill: 'rgb(23 59 112 / 0.06)' }} />
               <Bar dataKey="n" name="Nombre" radius={[6, 6, 0, 0]}>
                 {rows.map((r) => (
-                  <Cell key={r.band} fill={BAND_COLOR[r.band] ?? '#718096'} />
+                  <Cell key={r.band} fill={`url(#bar-${r.band})`} />
                 ))}
               </Bar>
             </BarChart>
@@ -71,11 +81,12 @@ function BandChart({ title, data }: { title: string; data: Record<string, number
 }
 
 export function DashboardPage() {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const role = user?.role ?? 'analyst';
   const state = useApi<Dashboard>(`/dashboard/${role}`, { pollMs: 60000 });
   return (
-    <>
+    <div className="sm:pb-64">
+      {can('ai.use') && <RobotGreeter />}
       <PageHeader
         icon={<Gauge className="size-7" />}
         title="Tableau de bord"
@@ -95,7 +106,7 @@ export function DashboardPage() {
             aud = s.audits;
           return (
             <div className="space-y-6">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="fx-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {inv && (
                   <KpiCard
                     label="Actifs"
@@ -195,14 +206,17 @@ export function DashboardPage() {
                         coverage_rate: number | null;
                       }[]
                     ).map((f) => (
-                      <li key={f.code} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
-                        <span className="text-fg">{f.name}</span>
-                        <span className="text-fg-muted">
-                          conformité{' '}
-                          {f.compliance_rate === null ? '—' : `${Math.round(f.compliance_rate * 100)} %`} ·
-                          couverture{' '}
-                          {f.coverage_rate === null ? '—' : `${Math.round(f.coverage_rate * 100)} %`}
-                        </span>
+                      <li key={f.code} className="space-y-2 px-5 py-3 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                          <span className="font-medium text-fg">{f.name}</span>
+                          <span className="text-fg-muted">
+                            conformité{' '}
+                            {f.compliance_rate === null ? '—' : `${Math.round(f.compliance_rate * 100)} %`} ·
+                            couverture{' '}
+                            {f.coverage_rate === null ? '—' : `${Math.round(f.coverage_rate * 100)} %`}
+                          </span>
+                        </div>
+                        <ProgressBar value={Math.round((f.compliance_rate ?? 0) * 100)} />
                       </li>
                     ))}
                   </ul>
@@ -212,6 +226,6 @@ export function DashboardPage() {
           );
         }}
       </Async>
-    </>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { Input, Select } from '../../components/ui/Form';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { RobotGreeter } from '../../components/ui/RobotGreeter';
 import { Tabs } from '../../components/blocks/Tabs';
 import { useToast } from '../../components/ui/Toast';
 import { useApi } from '../../hooks/useApi';
@@ -141,6 +142,13 @@ function useEntities() {
   ];
 }
 
+const SUGGESTIONS = [
+  'Que demande la loi 05-20 sur la classification ?',
+  'Quels actifs doivent migrer en premier, et pourquoi ?',
+  'Qu’est-ce que la collecte maintenant, déchiffrement plus tard ?',
+  'Quels contrôles sont non conformes ?',
+];
+
 function Chat() {
   const conversations = useApi<Conversation[]>('/ai/conversations');
   const entities = useEntities();
@@ -241,56 +249,81 @@ function Chat() {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <Card className="self-start">
-        <CardHeader
-          title="Mes conversations"
-          actions={
-            <Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => void open(null)}>
-              Nouvelle
-            </Button>
-          }
-        />
-        <Async state={conversations}>
-          {(rows) => (
-            <ul className="max-h-[28rem] overflow-y-auto p-2">
-              {rows.length === 0 && <li className="px-3 py-4 text-xs text-fg-muted">Aucune conversation.</li>}
-              {rows.map((c) => (
-                <li key={c.id} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => void open(c.id)}
-                    className={`min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-sm ${c.id === current ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-surface-2'}`}
-                  >
-                    <span className="block truncate">{c.title}</span>
-                    <span className="text-[11px] text-fg-subtle">{formatDate(c.updated_at)}</span>
-                  </button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`Supprimer ${c.title}`}
-                    icon={<Trash2 className="size-3.5" />}
-                    onClick={() => void remove(c.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Async>
-      </Card>
+    <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="space-y-4 self-start">
+        <div className="hidden xl:block">
+          <RobotGreeter variant="assistant" />
+        </div>
+        <Card>
+          <CardHeader
+            title="Mes conversations"
+            actions={
+              <Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => void open(null)}>
+                Nouvelle
+              </Button>
+            }
+          />
+          <Async state={conversations}>
+            {(rows) => (
+              <ul className="max-h-[28rem] overflow-y-auto p-2">
+                {rows.length === 0 && (
+                  <li className="px-3 py-4 text-xs text-fg-muted">Aucune conversation.</li>
+                )}
+                {rows.map((c) => (
+                  <li key={c.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void open(c.id)}
+                      className={`min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-sm ${c.id === current ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-surface-2'}`}
+                    >
+                      <span className="block truncate">{c.title}</span>
+                      <span className="text-[11px] text-fg-subtle">{formatDate(c.updated_at)}</span>
+                    </button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Supprimer ${c.title}`}
+                      icon={<Trash2 className="size-3.5" />}
+                      onClick={() => void remove(c.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Async>
+        </Card>
+      </div>
 
-      <Card className="flex flex-col">
-        <div className="min-h-72 space-y-4 p-4" aria-live="polite">
+      <Card className="flex min-h-[32rem] flex-col">
+        <div className="min-h-72 flex-1 space-y-4 p-4" aria-live="polite">
           {messages.length === 0 && !busy && (
-            <p className="py-16 text-center text-sm text-fg-muted">
-              Posez une question sur vos actifs, vos risques, la menace quantique ou les textes de la base de
-              connaissances (ex. « Que demande la loi 05-20 sur la classification ? »).
-            </p>
+            <div className="flex flex-col items-center py-10 text-center">
+              <span className="fx-float mb-4 flex size-16 items-center justify-center rounded-2xl border border-accent/50 bg-accent/10 text-accent shadow-[0_0_28px_-6px_var(--color-accent)]">
+                <Bot className="size-8" aria-hidden />
+              </span>
+              <h2 className="text-xl font-semibold text-fg">Comment puis-je vous aider ?</h2>
+              <p className="mt-1 max-w-md text-sm text-fg-muted">
+                Une question sur vos actifs, vos risques, la menace quantique ou les textes de la base de
+                connaissances.
+              </p>
+              <div className="fx-stagger mt-6 grid w-full max-w-2xl gap-2.5 sm:grid-cols-2">
+                {SUGGESTIONS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setQuestion(s)}
+                    className="rounded-xl border border-line bg-surface/70 px-4 py-3 text-left text-sm text-fg-muted transition duration-200 hover:-translate-y-0.5 hover:border-accent/70 hover:text-fg hover:shadow-[0_0_18px_-6px_var(--color-accent)]"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {messages.map((m) => (
-            <div key={m.id} className={m.role === 'user' ? 'flex justify-end' : ''}>
+            <div key={m.id} className={`fx-modal ${m.role === 'user' ? 'flex justify-end' : ''}`}>
               <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-primary text-white' : 'border border-line bg-surface text-fg'}`}
+                className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'rounded-br-md bg-[image:var(--qairos-action)] text-white shadow-[0_0_18px_-6px_var(--color-accent)]' : 'rounded-bl-md border border-accent/30 bg-surface text-fg shadow-[var(--shadow-card)]'}`}
               >
                 {m.content}
                 {m.role !== 'user' && m.analysis_id && (
@@ -301,6 +334,15 @@ function Chat() {
           ))}
           {busy && (
             <div className="max-w-[85%] rounded-2xl border border-dashed border-line px-4 py-3 text-sm">
+              <span className="mb-2 flex gap-1.5" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="animate-pulse-dot size-2 rounded-full bg-accent"
+                    style={{ animationDelay: `${i * 0.25}s` }}
+                  />
+                ))}
+              </span>
               <p className="text-xs text-fg-muted">
                 Génération en cours ({seconds} s). Sur ce poste sans carte graphique, comptez quelques
                 minutes.

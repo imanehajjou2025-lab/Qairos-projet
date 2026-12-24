@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { formatDate } from '../../services/format';
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-md bg-surface-3/70 ${className}`} aria-hidden />;
+  return <div className={`fx-skeleton rounded-md ${className}`} aria-hidden />;
 }
 
 export function LoadingState({ rows = 4, label = 'Chargement…' }: { rows?: number; label?: string }) {
@@ -62,7 +62,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <div className="flex size-11 items-center justify-center rounded-full border border-line bg-surface-2 text-fg-subtle">
+      <div className="fx-float flex size-12 items-center justify-center rounded-2xl border border-accent/35 bg-accent/10 text-accent shadow-[0_0_20px_-6px_var(--color-accent)]">
         {icon ?? <Inbox className="size-5" aria-hidden />}
       </div>
       <p className="font-semibold text-fg">{title}</p>
@@ -88,7 +88,7 @@ export function ProgressBar({
       aria-valuemax={100}
     >
       <div
-        className={`h-full rounded-full transition-[width] duration-500 ${color}`}
+        className={`fx-bar h-full rounded-full shadow-[0_0_10px_-2px_var(--color-accent)] transition-[width] duration-500 ${color}`}
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
       />
     </div>

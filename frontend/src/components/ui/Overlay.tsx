@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button';
@@ -34,9 +35,9 @@ export function Modal({
     if (open) panel.current?.focus();
   }, [open]);
   if (!open) return null;
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-brand-slate/50 p-4 pt-[12vh] backdrop-blur-[2px]"
+      className="fx-overlay fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-brand-slate/50 p-4 pt-[12vh] backdrop-blur-[2px]"
       onMouseDown={onClose}
     >
       <div
@@ -46,9 +47,9 @@ export function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
-        className={`w-full ${width} rounded-[var(--radius-card)] border border-line-strong bg-surface shadow-[var(--shadow-pop)] outline-none`}
+        className={`fx-modal overflow-hidden w-full ${width} rounded-[var(--radius-card)] border border-accent/40 bg-surface shadow-[var(--shadow-pop)] outline-none`}
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+        <div className="fx-head flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 id={titleId} className="font-semibold text-fg">
             {title}
           </h2>
@@ -64,7 +65,8 @@ export function Modal({
         <div className="max-h-[65vh] overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -125,19 +127,19 @@ export function Drawer({
 }) {
   useEscape(open, onClose);
   if (!open) return null;
-  return (
+  return createPortal(
     <>
       <div
-        className="fixed inset-x-0 top-14 bottom-0 z-40 bg-brand-slate/35"
+        className="fx-overlay fixed inset-x-0 top-14 bottom-0 z-40 bg-brand-slate/35 backdrop-blur-[2px]"
         onMouseDown={onClose}
         aria-hidden
       />
       <aside
         role="dialog"
         aria-modal="true"
-        className="fixed top-14 right-0 bottom-0 z-40 flex w-full max-w-xl flex-col border-l border-line-strong bg-surface shadow-[var(--shadow-pop)]"
+        className="fx-drawer fixed top-14 right-0 bottom-0 z-40 flex w-full max-w-xl flex-col border-l border-line-strong bg-surface shadow-[var(--shadow-pop)]"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="fx-head flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold text-fg">{title}</h2>
             {subtitle && <div className="mt-1 text-xs text-fg-muted">{subtitle}</div>}
@@ -153,6 +155,7 @@ export function Drawer({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
       </aside>
-    </>
+    </>,
+    document.body,
   );
 }

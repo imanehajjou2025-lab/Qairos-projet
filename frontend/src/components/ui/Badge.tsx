@@ -42,7 +42,7 @@ export function Badge({
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${TONES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${TONES[tone]} ${tone === 'critical' && dot ? 'fx-badge-alert shadow-[0_0_12px_-4px_var(--color-sev-critical)]' : ''}`}
     >
       {dot && <span className="size-1.5 rounded-full bg-current" aria-hidden />}
       {children}

@@ -40,18 +40,21 @@ function NavEntry({
       onFocus={(e) => collapsed && onTip(tipLabel, e.currentTarget)}
       onBlur={onHide}
       className={({ isActive }) =>
-        `group relative mx-2 flex items-center gap-3 rounded-lg py-2 text-[13px] transition-colors ${collapsed ? 'justify-center px-0' : 'px-2.5'} ${isActive ? 'bg-primary/16 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`
+        `group relative mx-2 flex items-center gap-3 rounded-xl py-2 text-[13px] transition-all duration-200 ${collapsed ? 'justify-center px-0' : 'px-2.5'} ${isActive ? 'bg-[linear-gradient(90deg,rgb(var(--qairos-glow)/0.2),rgb(var(--qairos-glow-2)/0.08))] font-semibold text-fg shadow-[inset_0_0_0_1px_rgb(var(--qairos-glow)/0.35),0_0_18px_-8px_rgb(var(--qairos-glow))]' : 'text-fg-muted hover:translate-x-0.5 hover:bg-accent/10 hover:text-fg'}`
       }
     >
       {({ isActive }) => (
         <>
           {isActive && (
             <span
-              className="bg-signature absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-full"
+              className="fx-pop absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-full bg-accent shadow-[0_0_10px_var(--color-accent)]"
               aria-hidden
             />
           )}
-          <Icon className={`size-[18px] shrink-0 ${isActive ? 'text-primary-strong' : ''}`} aria-hidden />
+          <Icon
+            className={`size-[18px] shrink-0 transition-transform duration-200 group-hover:scale-125 ${isActive ? 'text-accent drop-shadow-[0_0_6px_var(--color-accent)]' : ''}`}
+            aria-hidden
+          />
           {!collapsed && (
             <>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -120,7 +123,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         <div
           role="tooltip"
           style={{ top: tip.top, left: tip.left }}
-          className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-line-strong bg-surface-3 px-2.5 py-1.5 text-xs whitespace-nowrap text-fg shadow-[var(--shadow-pop)]"
+          className="fx-overlay pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg border border-accent/60 bg-surface px-2.5 py-1.5 font-semibold text-xs whitespace-nowrap text-fg shadow-[var(--shadow-pop)]"
         >
           {tip.label}
         </div>

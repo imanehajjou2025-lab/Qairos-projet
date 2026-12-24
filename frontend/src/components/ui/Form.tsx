@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 
 const control =
-  'h-10 w-full rounded-[var(--radius-control)] border border-line bg-canvas/60 px-3 text-sm text-fg placeholder:text-fg-subtle transition-colors hover:border-line-strong focus:border-primary focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50';
+  'h-10 w-full rounded-[var(--radius-control)] border border-line bg-canvas/60 px-3 text-sm text-fg placeholder:text-fg-subtle transition-[border-color,box-shadow,background-color] duration-200 hover:border-accent/60 focus:border-accent focus:bg-surface focus:outline-none focus-visible:outline-none focus:ring-4 focus:ring-accent/20 focus:shadow-[0_0_18px_-6px_var(--color-accent)] disabled:opacity-50';
 
 export function Field({
   label,
@@ -38,5 +38,5 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={`${control} pr-8 ${props.className ?? ''}`} />;
+  return <select {...props} className={`${control} pr-9 font-medium ${props.className ?? ''}`} />;
 }

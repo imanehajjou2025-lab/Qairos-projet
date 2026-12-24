@@ -5,6 +5,15 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-24 — Design complet inspiré d'ARGYX (en attente de validation)
+
+- Palette QAIROS et mode nuit conservés ; aucune donnée ajoutée ou simulée, aucune nouvelle dépendance.
+- Boutons à dégradé et reflet, champs et listes avec halo, barres de filtres, tableaux animés, onglets en pastilles.
+- En-têtes néon, cartes KPI lumineuses, graphiques en dégradé, conformité en barres de progression.
+- Menu et barre du haut, connexion, fenêtres et panneaux animés, mascotte (tableau de bord et assistant IA).
+- Fenêtres et panneaux rendus dans `<body>` : les styles de l'en-tête ne les atteignent plus.
+- Animations coupées si le système demande la réduction des mouvements.
+
 ## 2026-12-24 — Frontend complet et rapports (en attente de validation)
 
 - Saisie sur tous les écrans métier : actifs (dont import CSV), services, cartographie, périmètres et scans, Q-CLOCK, risques, conformité, audits, utilisateurs, agents, décisions sur les vulnérabilités, export du registre.

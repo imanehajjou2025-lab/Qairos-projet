@@ -28,7 +28,7 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
   };
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-brand-slate/50 p-4 pt-[14vh]"
+      className="fx-overlay fixed inset-0 z-50 flex items-start justify-center bg-brand-slate/50 p-4 pt-[14vh] backdrop-blur-[3px]"
       onMouseDown={onClose}
     >
       <div
@@ -36,7 +36,7 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Recherche"
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--shadow-pop)]"
+        className="fx-modal w-full max-w-xl overflow-hidden rounded-2xl border border-accent/55 bg-surface shadow-[0_0_46px_-10px_var(--color-accent)]"
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="size-4 text-fg-subtle" />
