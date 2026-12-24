@@ -56,11 +56,11 @@ export function DataTable<T>({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line/70 px-4 py-3">
         {searchText && (
-          <div className="relative w-full max-w-xs">
+          <div className="group relative w-full max-w-xs">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-subtle transition group-focus-within:scale-110 group-focus-within:text-accent"
               aria-hidden
             />
             <Input
@@ -71,14 +71,17 @@ export function DataTable<T>({
                 setPage(0);
               }}
               placeholder={searchPlaceholder}
-              className="pl-9"
+              className="rounded-full! pl-10"
             />
           </div>
         )}
         {toolbar && (
           <div className="flex flex-wrap items-center gap-3 [&_select]:w-full [&>*]:min-w-0">{toolbar}</div>
         )}
-        <span className="ml-auto text-xs text-fg-muted">
+        <span
+          key={filtered.length}
+          className="fx-pop ml-auto rounded-full border border-accent/35 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent"
+        >
           {filtered.length} résultat{filtered.length > 1 ? 's' : ''}
         </span>
       </div>
@@ -151,7 +154,7 @@ export function DataTable<T>({
               aria-label="Page précédente"
               disabled={safePage === 0}
               onClick={() => setPage(safePage - 1)}
-              className="rounded-md p-1.5 hover:bg-surface-2 disabled:opacity-40"
+              className="fx-btn rounded-full border border-line bg-surface p-1.5 hover:border-accent hover:text-accent disabled:opacity-40"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -160,7 +163,7 @@ export function DataTable<T>({
               aria-label="Page suivante"
               disabled={safePage >= pages - 1}
               onClick={() => setPage(safePage + 1)}
-              className="rounded-md p-1.5 hover:bg-surface-2 disabled:opacity-40"
+              className="fx-btn rounded-full border border-line bg-surface p-1.5 hover:border-accent hover:text-accent disabled:opacity-40"
             >
               <ChevronRight className="size-4" />
             </button>

@@ -192,7 +192,7 @@ export function LoginPage() {
             <ol className="mt-5 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[11px] font-medium">
               {PARCOURS.map((p, i) => (
                 <li key={p} className="flex items-center gap-1.5">
-                  <span className="rounded-full border border-primary/30 bg-primary/8 px-2.5 py-1 text-fg">
+                  <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-fg shadow-[0_0_12px_-6px_var(--color-accent)]">
                     {p}
                   </span>
                   {i < PARCOURS.length - 1 && <ArrowRight className="size-3.5 text-accent" aria-hidden />}
@@ -201,11 +201,11 @@ export function LoginPage() {
             </ol>
 
             {/* capacités */}
-            <ul className="mt-6 hidden gap-3 sm:grid sm:grid-cols-2">
+            <ul className="fx-stagger mt-6 hidden gap-3 sm:grid sm:grid-cols-2">
               {CAPABILITIES.map(({ icon: Icon, title, text }) => (
                 <li
                   key={title}
-                  className="rounded-2xl border border-line bg-surface/55 p-3.5 transition-colors hover:border-primary/50"
+                  className="fx-card rounded-2xl border border-line bg-surface/60 p-3.5 backdrop-blur-sm transition duration-300 hover:-translate-y-1"
                 >
                   <span className="mb-2 flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
                     <Icon className="size-5" aria-hidden />
@@ -225,7 +225,7 @@ export function LoginPage() {
             </div>
             <form
               onSubmit={submit}
-              className="relative mx-auto -mt-6 w-full max-w-md overflow-hidden rounded-3xl border border-line bg-surface/90 p-8 shadow-[0_24px_60px_-28px_rgb(23_59_112/0.45)]"
+              className="fx-modal relative mx-auto mt-3 w-full max-w-md overflow-hidden rounded-3xl border border-accent/45 bg-surface/90 p-8 shadow-[0_0_0_1px_rgb(21_154_145/0.1),0_0_46px_-12px_rgb(21_154_145/0.55),0_24px_60px_-28px_rgb(23_59_112/0.55)] backdrop-blur-md"
               noValidate
             >
               <div className="bg-signature absolute inset-x-8 top-0 h-px opacity-90" aria-hidden />

@@ -56,14 +56,14 @@ function CoreIndicator() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface-2/60 px-3 text-xs text-fg-muted hover:border-line-strong hover:text-fg"
+        className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition hover:shadow-[0_0_16px_-6px_var(--color-accent)] ${ok ? 'border-success/45 bg-success/10 text-success' : error ? 'border-danger/45 bg-danger/10 text-danger' : 'border-warning/45 bg-warning/10 text-warning'}`}
       >
         <span className={`size-2 rounded-full ${dot} ${ok ? 'animate-pulse-dot' : ''}`} aria-hidden />
         <span className="hidden xl:inline">{label}</span>
         <span className="sr-only xl:hidden">{label}</span>
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-line-strong bg-surface p-3 text-xs shadow-[var(--shadow-pop)]">
+        <div className="fx-pop absolute right-0 z-40 mt-2 w-72 rounded-xl border border-line-strong bg-surface p-3 text-xs shadow-[var(--shadow-pop)]">
           <p className="mb-2 font-semibold text-fg">QAIROS Core</p>
           {error ? (
             <p className="text-fg-muted">{error.detail}</p>
@@ -158,17 +158,17 @@ function AlertsBell() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={`Alertes (${alerts.length})`}
-        className="relative flex size-9 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg"
+        className="relative flex size-9 items-center justify-center rounded-full text-fg-muted transition hover:scale-110 hover:bg-accent/10 hover:text-accent"
       >
         <Bell className="size-[18px]" />
         {alerts.length > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white shadow-[0_0_10px_var(--color-danger)]">
             {alerts.length}
           </span>
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-96 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--shadow-pop)]">
+        <div className="fx-pop absolute right-0 z-40 mt-2 w-96 overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--shadow-pop)]">
           <p className="border-b border-line px-4 py-2.5 text-xs font-semibold text-fg">Alertes</p>
           <ul className="max-h-96 overflow-y-auto">
             {alerts.length ? (
@@ -216,7 +216,7 @@ function UserMenu() {
         aria-label="Menu utilisateur"
         className="flex h-9 items-center gap-2 rounded-lg pr-2 pl-1 hover:bg-surface-2"
       >
-        <span className="bg-signature flex size-7 items-center justify-center rounded-full text-xs font-bold text-white">
+        <span className="bg-signature flex size-8 items-center justify-center rounded-full text-xs font-bold text-white ring-2 ring-accent/45">
           {user.full_name.slice(0, 1).toUpperCase()}
         </span>
         <span className="hidden text-left leading-tight xl:block">
@@ -227,7 +227,7 @@ function UserMenu() {
         </span>
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-line-strong bg-surface p-1.5 shadow-[var(--shadow-pop)]">
+        <div className="fx-pop absolute right-0 z-40 mt-2 w-64 rounded-xl border border-line-strong bg-surface p-1.5 shadow-[var(--shadow-pop)]">
           <div className="px-3 py-2">
             <p className="text-sm font-semibold text-fg">{user.full_name}</p>
             <p className="text-xs text-fg-muted">{user.email}</p>
@@ -262,7 +262,7 @@ function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? 'Passer au mode jour' : 'Passer au mode nuit'}
       title={dark ? 'Mode jour' : 'Mode nuit'}
-      className="flex size-9 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg"
+      className="flex size-9 items-center justify-center rounded-full text-fg-muted transition hover:scale-110 hover:bg-accent/10 hover:text-accent"
     >
       {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
     </button>
@@ -284,7 +284,7 @@ export function Topbar({ left }: { left: number }) {
   return (
     <header
       style={{ left }}
-      className="fixed top-0 right-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-5 backdrop-blur-md transition-[left] duration-200"
+      className="fixed top-0 right-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas/70 px-5 shadow-[0_8px_24px_-20px_rgb(var(--qairos-glow))] backdrop-blur-xl transition-[left] duration-200"
     >
       <div className="min-w-0 flex-1">
         <Breadcrumbs />
@@ -292,7 +292,7 @@ export function Topbar({ left }: { left: number }) {
       <button
         type="button"
         onClick={() => setSearchOpen(true)}
-        className="hidden h-9 w-44 items-center xl:w-64 gap-2 rounded-lg border border-line bg-surface-2/60 px-3 text-xs text-fg-subtle hover:border-line-strong md:flex"
+        className="hidden h-9 w-44 items-center xl:w-64 gap-2 rounded-full border border-line bg-surface-2/60 px-3.5 text-xs text-fg-subtle transition hover:border-accent/70 hover:shadow-[0_0_16px_-6px_var(--color-accent)] md:flex"
       >
         <Search className="size-4" /> Rechercher…
         <kbd className="ml-auto rounded border border-line px-1.5 font-mono text-[10px]">Ctrl K</kbd>

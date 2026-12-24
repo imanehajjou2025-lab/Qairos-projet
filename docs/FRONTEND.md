@@ -43,3 +43,10 @@ npm run typecheck; npm run lint; npm test; npm run build
 
 ## Limites connues
 Responsive vérifié à l'écran sur une largeur d'environ 800 px et en test de navigation ; pas encore de test de bout en bout navigateur automatisé (Playwright) ; la cartographie n’affiche que services, actifs et dépendances (pas encore les flux ni les chemins d’attaque ni le « et si ») ; pas de thème sombre. Piège évité : la règle `data/` du `.gitignore` ignorait un dossier `components/data` (d’où `components/blocks`).
+
+## Design (effets et mouvements)
+
+Les effets sont centralisés dans `frontend/src/styles/index.css` (classes `fx-*`, règles de tableaux, listes et
+sélecteurs de fichier) et appliqués par les composants partagés : une nouvelle page en profite sans code dédié.
+Ne pas utiliser `animation-fill-mode: both` avec un `transform` sur un bloc de page : les éléments `fixed`
+(mascotte) y resteraient enfermés.

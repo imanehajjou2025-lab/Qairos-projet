@@ -31,7 +31,7 @@ export function AppLayout() {
 
   const width = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
   return (
-    <div className="h-full overflow-hidden">
+    <div className="fx-canvas h-full overflow-hidden">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <Topbar left={width} />
       <main
@@ -39,7 +39,7 @@ export function AppLayout() {
         style={{ marginLeft: width }}
         className="h-full overflow-x-hidden overflow-y-auto pt-14 transition-[margin] duration-200 [scrollbar-gutter:stable]"
       >
-        <div className="mx-auto w-full max-w-[1500px] px-6 pt-6 pb-16">
+        <div key={pathname} className="fx-page mx-auto w-full max-w-[1500px] px-6 pt-6 pb-16">
           <Outlet />
         </div>
       </main>

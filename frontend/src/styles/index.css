@@ -212,3 +212,318 @@
 .react-flow__controls-button svg {
   fill: currentColor;
 }
+
+/* ======================================================================
+ * Effets et mouvements (langage visuel d'ARGYX, palette QAIROS).
+ * Les animations sont coupées par `prefers-reduced-motion` (règle ci-dessus).
+ * ====================================================================== */
+:root {
+  --qairos-glow: 21 154 145; /* turquoise */
+  --qairos-glow-2: 23 59 112; /* bleu roi */
+  --qairos-action: linear-gradient(95deg, #173b70 0%, #1f5f9a 45%, #159a91 100%);
+  --qairos-panel-head: linear-gradient(90deg, rgb(23 59 112 / 0.09), rgb(21 154 145 / 0.05) 55%, transparent);
+}
+[data-theme='dark'] {
+  --qairos-glow: 44 189 178;
+  --qairos-glow-2: 47 103 179;
+  --qairos-action: linear-gradient(95deg, #2f67b3 0%, #247f9f 50%, #1fa89d 100%);
+  --qairos-panel-head: linear-gradient(90deg, rgb(47 103 179 / 0.3), rgb(44 189 178 / 0.1) 55%, transparent);
+}
+
+/* Fond : halos doux et fixes derrière le contenu */
+.fx-canvas {
+  background-image:
+    radial-gradient(60rem 34rem at 8% -8%, rgb(var(--qairos-glow-2) / 0.13), transparent 62%),
+    radial-gradient(52rem 32rem at 102% 6%, rgb(var(--qairos-glow) / 0.13), transparent 60%),
+    radial-gradient(48rem 36rem at 55% 112%, rgb(var(--qairos-glow) / 0.08), transparent 62%);
+}
+
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  /* `none` à la fin : aucun transform résiduel (sinon les éléments `fixed` seraient piégés) */
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fx-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fx-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fx-slide {
+  from {
+    opacity: 0.4;
+    transform: translateX(48px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fx-shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+@keyframes fx-grow {
+  from {
+    width: 0;
+  }
+}
+@keyframes fx-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes fx-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--qairos-glow) / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(var(--qairos-glow) / 0);
+  }
+}
+
+.fx-pop {
+  animation: fx-pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transform-origin: top right;
+}
+.fx-modal {
+  animation: fx-rise 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.fx-overlay {
+  animation: fx-fade 0.2s ease-out;
+}
+.fx-drawer {
+  animation: fx-slide 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fx-float {
+  animation: fx-float 3.6s ease-in-out infinite;
+}
+
+/* Entrée en cascade des blocs d'une page */
+.fx-page > * {
+  animation: fx-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.fx-page > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+.fx-page > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+.fx-page > :nth-child(4) {
+  animation-delay: 0.18s;
+}
+.fx-page > :nth-child(n + 5) {
+  animation-delay: 0.24s;
+}
+.fx-stagger > * {
+  animation: fx-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.fx-stagger > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+.fx-stagger > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+.fx-stagger > :nth-child(4) {
+  animation-delay: 0.15s;
+}
+.fx-stagger > :nth-child(5) {
+  animation-delay: 0.2s;
+}
+.fx-stagger > :nth-child(6) {
+  animation-delay: 0.25s;
+}
+.fx-stagger > :nth-child(n + 7) {
+  animation-delay: 0.3s;
+}
+
+/* Cartes : liseré lumineux en haut, halo au survol */
+.fx-card {
+  position: relative;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.fx-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 1.5rem auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--qairos-glow) / 0.8), transparent);
+  pointer-events: none;
+}
+.fx-card:hover {
+  border-color: rgb(var(--qairos-glow) / 0.45);
+  box-shadow:
+    0 0 0 1px rgb(var(--qairos-glow) / 0.08),
+    0 18px 40px -26px rgb(var(--qairos-glow) / 0.75),
+    var(--qairos-shadow-card);
+}
+.fx-head {
+  background: var(--qairos-panel-head);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.fx-head h2 {
+  position: relative;
+  padding-left: 0.75rem;
+}
+.fx-head h2::before {
+  content: '';
+  position: absolute;
+  inset: 0.1em auto 0.1em 0;
+  width: 3px;
+  border-radius: 9px;
+  background: var(--qairos-action);
+  box-shadow: 0 0 10px rgb(var(--qairos-glow) / 0.8);
+}
+
+/* Boutons : reflet qui traverse, léger soulèvement, enfoncement au clic */
+.fx-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.16s,
+    box-shadow 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    filter 0.2s;
+}
+.fx-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -75%;
+  width: 50%;
+  transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+.fx-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.fx-btn:hover:not(:disabled)::after {
+  left: 125%;
+}
+.fx-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+.fx-btn-primary {
+  background-image: var(--qairos-action);
+  box-shadow: 0 8px 20px -10px rgb(var(--qairos-glow) / 0.9);
+}
+.fx-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 0 24px -4px rgb(var(--qairos-glow) / 0.85);
+}
+
+/* Tableaux : en-tête teinté, lignes qui apparaissent, barre d'accent au survol */
+/* un seul dégradé sur toute la ligne d'en-tête (pas une bande par colonne) */
+table thead tr {
+  background-image: var(--qairos-panel-head);
+}
+table tbody tr {
+  animation: fx-fade 0.35s ease-out backwards;
+}
+table tbody tr:hover {
+  background-color: rgb(var(--qairos-glow) / 0.07);
+}
+table tbody tr > td:first-child {
+  transition: box-shadow 0.2s;
+}
+table tbody tr:hover > td:first-child {
+  box-shadow: inset 3px 0 0 rgb(var(--qairos-glow));
+}
+
+/* Listes déroulantes : flèche dessinée, identique sur tous les navigateurs */
+select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23159a91' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+}
+select:disabled {
+  cursor: default;
+}
+
+/* Sélecteur de fichier en pastille dégradée */
+input[type='file'] {
+  height: auto;
+  padding: 0.3rem;
+  cursor: pointer;
+}
+input[type='file']::file-selector-button {
+  margin-right: 0.75rem;
+  cursor: pointer;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--qairos-action);
+  transition: filter 0.2s;
+}
+input[type='file']:hover::file-selector-button {
+  filter: brightness(1.12);
+}
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: rgb(var(--qairos-glow));
+  cursor: pointer;
+}
+details > summary {
+  transition: color 0.2s;
+}
+details[open] > summary ~ * {
+  animation: fx-rise 0.25s ease-out;
+}
+
+.fx-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--qairos-surface-3) 25%,
+    rgb(var(--qairos-glow) / 0.18) 50%,
+    var(--qairos-surface-3) 75%
+  );
+  background-size: 200% 100%;
+  animation: fx-shimmer 1.6s linear infinite;
+}
+.fx-bar {
+  animation: fx-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fx-badge-alert > span:first-child {
+  animation: pulse-dot 1.8s ease-in-out infinite;
+}

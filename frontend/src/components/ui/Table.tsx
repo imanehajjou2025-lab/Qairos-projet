@@ -15,7 +15,7 @@ export function Th({ children, className = '', ...rest }: ThHTMLAttributes<HTMLT
   return (
     <th
       {...rest}
-      className={`border-b border-line bg-surface-2/60 px-4 py-2.5 text-left text-[11px] font-semibold tracking-wider whitespace-nowrap text-fg-subtle uppercase ${className}`}
+      className={`border-b border-line px-4 py-3 text-left text-[11px] font-bold tracking-[0.09em] whitespace-nowrap text-fg-subtle uppercase ${className}`}
     >
       {children}
     </th>
@@ -42,7 +42,7 @@ export function Tr({
   return (
     <tr
       onClick={onClick}
-      className={`transition-colors ${onClick ? 'cursor-pointer hover:bg-surface-2/70' : ''} ${selected ? 'bg-primary/8' : ''}`}
+      className={`transition-colors ${onClick ? 'cursor-pointer' : ''} ${selected ? 'bg-primary/8' : ''}`}
     >
       {children}
     </tr>
