@@ -1,3 +1,8 @@
+import { FormButton, type FieldSpec } from '../../components/blocks/FormDialog';
+import { Button } from '../../components/ui/Button';
+import { useToast } from '../../components/ui/Toast';
+import { api, downloadFile, waitTask } from '../../services/api';
+import { useAuth } from '../auth/AuthContext';
 import { useState } from 'react';
 import { Clock3, KeyRound } from 'lucide-react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
@@ -11,6 +16,18 @@ import { ProgressBar } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { formatDate } from '../../services/format';
 import type { Assessment, CryptoAsset } from '../../types/api';
+
+interface Parameters {
+  z_cdf: Record<string, number>;
+  threshold: number;
+  runs: number;
+  seed: number;
+}
+interface Scope {
+  id: string;
+  name: string;
+  active: boolean;
+}
 
 const pct = (p: number) => `${(p * 100).toFixed(1).replace('.', ',')} %`;
 
@@ -37,6 +54,22 @@ function Deadline({ a }: { a: Assessment }) {
 export function QuantumPage() {
   const state = useApi<Assessment[]>('/quantum/assessments?limit=500');
   const [sel, setSel] = useState<Assessment | null>(null);
+  const { can } = useAuth();
+  const toast = useToast();
+  const params = useApi<Parameters>('/quantum/parameters');
+  const [busy, setBusy] = useState(false);
+  async function assess() {
+    setBusy(true);
+    try {
+      const task = await api.post<{ id: string }>('/quantum/assess');
+      await waitTask(task.id);
+      await state.reload();
+      toast.show('success', 'Évaluation terminée.');
+    } catch (e) {
+      toast.show('error', e instanceof Error ? e.message : String(e));
+    }
+    setBusy(false);
+  }
   const columns: Column<Assessment>[] = [
     {
       key: 'asset',
@@ -82,6 +115,82 @@ export function QuantumPage() {
         title="Horloge quantique"
         description="Pour chaque actif à cryptographie vulnérable : probabilité d’exposition (Mosca + Monte Carlo reproductible) et date limite pour commencer la migration post-quantique."
         live
+        actions={
+          <>
+            {can('quantum.manage') && params.data && (
+              <FormButton
+                title="Hypothèses de calcul"
+                variant="secondary"
+                intro="Probabilité cumulée d’un ordinateur quantique capable (Z), seuil et tirages. L’ancienne version est conservée."
+                fields={[
+                  ...Object.entries(params.data.z_cdf).map(([years, p]): FieldSpec => ({
+                    name: `z_${years}`,
+                    label: `P(Z ≤ ${years} ans)`,
+                    type: 'number',
+                    min: 0,
+                    max: 1,
+                    step: 0.01,
+                    required: true,
+                    initial: p,
+                  })),
+                  {
+                    name: 'threshold',
+                    label: 'Seuil d’exposition acceptable',
+                    type: 'number',
+                    min: 0,
+                    max: 1,
+                    step: 0.01,
+                    required: true,
+                    initial: params.data.threshold,
+                  },
+                  {
+                    name: 'runs',
+                    label: 'Tirages Monte Carlo',
+                    type: 'number',
+                    min: 1000,
+                    max: 200000,
+                    required: true,
+                    initial: params.data.runs,
+                  },
+                  {
+                    name: 'seed',
+                    label: 'Graine',
+                    type: 'number',
+                    min: 0,
+                    required: true,
+                    initial: params.data.seed,
+                  },
+                  {
+                    name: 'justification',
+                    label: 'Justification',
+                    type: 'textarea',
+                    required: true,
+                    minLength: 5,
+                  },
+                ]}
+                submit={(b) => {
+                  const body = b as Record<string, number | string>;
+                  const z_cdf = Object.fromEntries(
+                    Object.keys(body)
+                      .filter((k) => k.startsWith('z_'))
+                      .map((k) => [k.slice(2), body[k]]),
+                  );
+                  const { threshold, runs, seed, justification } = body;
+                  return api.put('/quantum/parameters', { z_cdf, threshold, runs, seed, justification });
+                }}
+                success="Hypothèses enregistrées : relancez l’évaluation."
+                onDone={() => params.reload()}
+              >
+                Hypothèses
+              </FormButton>
+            )}
+            {can('collection.run') && (
+              <Button variant="primary" loading={busy} onClick={() => void assess()}>
+                Lancer l’évaluation
+              </Button>
+            )}
+          </>
+        }
       />
       <Async state={state}>
         {(rows) => {
@@ -121,7 +230,7 @@ export function QuantumPage() {
                   onRowClick={setSel}
                   selectedId={sel?.asset_id}
                   searchPlaceholder="Rechercher un actif…"
-                  empty="Aucune évaluation : lancez une évaluation depuis le Core."
+                  empty="Aucune évaluation : utilisez « Lancer l’évaluation »."
                 />
               </Card>
               <Drawer
@@ -132,6 +241,31 @@ export function QuantumPage() {
               >
                 {sel && (
                   <dl className="grid grid-cols-2 gap-4 text-sm">
+                    {can('inventory.write') && (
+                      <div className="col-span-2">
+                        <FormButton
+                          title="Durée de migration (Y)"
+                          variant="secondary"
+                          fields={[
+                            {
+                              name: 'years',
+                              label: 'Années nécessaires',
+                              type: 'number',
+                              min: 0,
+                              max: 30,
+                              step: 0.5,
+                              required: true,
+                              initial: sel.y_years,
+                            },
+                            { name: 'note', label: 'Note', type: 'textarea' },
+                          ]}
+                          submit={(b) => api.put(`/quantum/migration-estimates/${sel.asset_id}`, b)}
+                          success="Estimation enregistrée : relancez l’évaluation."
+                        >
+                          Estimer Y
+                        </FormButton>
+                      </div>
+                    )}
                     {(
                       [
                         ['Probabilité d’exposition', pct(sel.p_exposure)],
@@ -165,6 +299,12 @@ export function QuantumPage() {
 
 export function CryptoPage() {
   const state = useApi<CryptoAsset[]>('/crypto/assets?limit=500');
+  const scopes = useApi<Scope[]>('/scopes');
+  const { can } = useAuth();
+  const toast = useToast();
+  const scopeOptions = (scopes.data ?? [])
+    .filter((x) => x.active)
+    .map((x) => ({ value: x.id, label: x.name }));
   const columns: Column<CryptoAsset>[] = [
     {
       key: 'target',
@@ -226,6 +366,66 @@ export function CryptoPage() {
         title="Cryptographie (CBOM)"
         description="Inventaire cryptographique issu des scans (sslyze, ssh-audit, analyse de code) : algorithmes, vulnérabilité quantique et statut de migration."
         live
+        actions={
+          <>
+            {can('scopes.manage') && (
+              <FormButton
+                title="Nouveau périmètre autorisé"
+                variant="secondary"
+                intro="Aucun scan n’est possible hors d’un périmètre déclaré."
+                fields={[
+                  { name: 'name', label: 'Nom', required: true },
+                  {
+                    name: 'targets',
+                    label: 'Cibles (une par ligne : IP, réseau ou nom)',
+                    type: 'lines',
+                    required: true,
+                  },
+                  { name: 'exclusions', label: 'Exclusions (une par ligne)', type: 'lines' },
+                ]}
+                submit={(b) => api.post('/scopes', b)}
+                onDone={() => scopes.reload()}
+              >
+                Périmètre
+              </FormButton>
+            )}
+            {can('collection.run') && (
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    void downloadFile('/crypto/cbom', 'cbom.json').catch((e: Error) =>
+                      toast.show('error', e.message),
+                    )
+                  }
+                >
+                  CBOM
+                </Button>
+                <FormButton
+                  title="Scanner la cryptographie"
+                  fields={[
+                    {
+                      name: 'scope_id',
+                      label: 'Périmètre',
+                      type: 'select',
+                      required: true,
+                      options: scopeOptions,
+                    },
+                  ]}
+                  submit={async (b) => {
+                    const task = await api.post<{ id: string }>('/crypto/scan', b);
+                    await waitTask(task.id);
+                  }}
+                  success="Scan terminé."
+                  confirmLabel="Scanner"
+                  onDone={() => state.reload()}
+                >
+                  Scanner
+                </FormButton>
+              </>
+            )}
+          </>
+        }
       />
       <Async state={state}>
         {(rows) => (

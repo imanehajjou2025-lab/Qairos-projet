@@ -3,7 +3,6 @@
 rendu HTML et PDF. Tout est calculé depuis les tables du noyau, filtré par organisation ; la
 proposition de criticité n'est qu'une suggestion : un humain décide (aucune écriture)."""
 
-import html
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -158,37 +157,6 @@ def criticality_proposal(db: Session, org_id: uuid.UUID, asset: Asset) -> dict[s
 
 
 # --- Rendu HTML / PDF --------------------------------------------------------------------------
-
-
-def render_html(title: str, report: dict[str, Any], comparison: dict[str, Any] | None) -> str:
-    esc = html.escape
-
-    def section(name: str, data: Any) -> str:
-        rows = "".join(
-            f"<tr><td>{esc(str(k))}</td><td>{esc(str(v))}</td></tr>"
-            for k, v in (data.items() if isinstance(data, dict) else [("valeur", data)])
-        )
-        return f"<h2>{esc(name)}</h2><table>{rows}</table>"
-
-    body = "".join(section(n, d) for n, d in report["sections"].items())
-    cmp_html = ""
-    if comparison:
-        rows = "".join(
-            f"<tr><td>{esc(r['indicator'])}</td><td>{r['before']}</td><td>{r['after']}</td>"
-            f"<td>{r['delta']}</td></tr>"
-            for r in comparison["changed"]
-        )
-        cmp_html = (f"<h2>Comparaison « {esc(comparison['before']['label'])} » → "
-                    f"« {esc(comparison['after']['label'])} »</h2>"
-                    f"<table><tr><th>Indicateur</th><th>Avant</th><th>Après</th><th>Écart</th></tr>"
-                    f"{rows}</table>")  # fmt: skip
-    return (
-        "<!doctype html><html lang='fr'><head><meta charset='utf-8'>"
-        f"<title>{esc(title)}</title><style>body{{font-family:sans-serif;margin:2cm}}"
-        "table{border-collapse:collapse;margin-bottom:1em}td,th{border:1px solid #999;padding:3px 8px}"
-        f"</style></head><body><h1>{esc(title)}</h1><p>Généré le {esc(str(report['generated_at']))}</p>"
-        f"{cmp_html}{body}</body></html>"
-    )
 
 
 class PdfUnavailableError(RuntimeError):

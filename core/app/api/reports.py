@@ -11,10 +11,11 @@ from sqlalchemy import select
 
 from app.deps import CurrentOrg, CurrentUser, DbSession, get_in_org
 from app.errors import forbidden, unprocessable
-from app.models import Asset, Snapshot
+from app.models import Asset, Organization, Snapshot
 from app.services import audit
 from app.services import dashboard as dash
 from app.services import reports as svc
+from app.services.report_render import render_html
 
 router = APIRouter(tags=["Rapports"])
 REPORT_ROLES = ("admin", "rssi", "executive", "auditor")
@@ -114,7 +115,11 @@ def summary_report(
         )
     elif before or after:
         raise unprocessable("Fournir `before` et `after` ensemble, ou aucun des deux")
-    document = svc.render_html("QAIROS — rapport de synthèse", dash.report(db, org), comparison)
+    organization = db.get(Organization, org)
+    document = render_html(
+        "QAIROS — rapport de synthèse", dash.report(db, org), comparison,
+        organization.name if organization else "",
+    )  # fmt: skip
     if format == "html":
         return Response(document, media_type="text/html; charset=utf-8")
     try:

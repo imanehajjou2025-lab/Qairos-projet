@@ -29,6 +29,9 @@ Bouton soleil / lune dans la barre du haut ; choix mémorisé (`localStorage`, c
 
 Il n’y a plus de module « à venir » dans le menu.
 
+## Saisie (ajoutée le 2026-12-24)
+Les formulaires passent par `components/blocks/FormDialog.tsx` (champs déclarés, fichier → multipart, message du Core affiché dans la fenêtre). Les boutons suivent les permissions de `/auth/me` ; le Core reste seul juge. Pages ajoutées : `/evidence` et `/knowledge`.
+
 ## Lancer
 ```powershell
 # Core (pile e2e, port 8100) puis :

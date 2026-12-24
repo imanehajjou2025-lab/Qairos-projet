@@ -1,4 +1,12 @@
-import { BadgeCheck, ClipboardCheck, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, ClipboardCheck, Plus, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
+import { Drawer } from '../../components/blocks/Drawer';
+import { FormButton, options, range, type FieldSpec } from '../../components/blocks/FormDialog';
+import { Button } from '../../components/ui/Button';
+import { Select } from '../../components/ui/Form';
+import { useToast } from '../../components/ui/Toast';
+import { api } from '../../services/api';
+import { useAuth } from '../auth/AuthContext';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
@@ -17,8 +25,196 @@ const RISK_STATUS: Record<string, [string, Tone]> = {
   closed: ['Clos', 'success'],
 };
 
+const SCALE = range(1, 5);
+const TREATMENTS = options([
+  ['mitigate', 'Réduire'],
+  ['accept', 'Accepter'],
+  ['transfer', 'Transférer'],
+  ['avoid', 'Éviter'],
+]);
+const riskFields = (r?: Risk): FieldSpec[] => [
+  { name: 'title', label: 'Intitulé', required: true, minLength: 3, initial: r?.title },
+  { name: 'description', label: 'Description', type: 'textarea', initial: r?.description },
+  {
+    name: 'likelihood',
+    label: 'Vraisemblance (1 à 5)',
+    type: 'select',
+    max: 5,
+    required: true,
+    options: SCALE,
+    initial: r?.likelihood,
+  },
+  {
+    name: 'impact',
+    label: 'Impact (1 à 5)',
+    type: 'select',
+    max: 5,
+    required: true,
+    options: SCALE,
+    initial: r?.impact,
+  },
+  {
+    name: 'residual_likelihood',
+    label: 'Vraisemblance résiduelle',
+    type: 'select',
+    max: 5,
+    options: SCALE,
+    initial: r?.residual_likelihood,
+  },
+  {
+    name: 'residual_impact',
+    label: 'Impact résiduel',
+    type: 'select',
+    max: 5,
+    options: SCALE,
+    initial: r?.residual_impact,
+  },
+  { name: 'treatment', label: 'Traitement', type: 'select', options: TREATMENTS, initial: r?.treatment },
+  { name: 'review_date', label: 'Date de revue', type: 'date', initial: r?.review_date },
+];
+
+function RiskDetail({ risk, done }: { risk: Risk; done: () => Promise<void> }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const links = useApi<Record<string, string | null>[]>(`/risks/${risk.id}/links`);
+  const projection = useApi<{
+    quantum_related: boolean;
+    series: { year: number; projected_level: number }[];
+  }>(`/risks/${risk.id}/projection`);
+  const assets = useApi<{ id: string; name: string }[]>('/assets?limit=500');
+  const services = useApi<{ id: string; name: string }[]>('/services');
+  const controls = useApi<{ id: string; code: string; name: string }[]>('/controls');
+  const names = new Map<string, string>([
+    ...(assets.data ?? []).map((a): [string, string] => [a.id, `Actif : ${a.name}`]),
+    ...(services.data ?? []).map((a): [string, string] => [a.id, `Service : ${a.name}`]),
+    ...(controls.data ?? []).map((a): [string, string] => [a.id, `Contrôle : ${a.code} ${a.name}`]),
+  ]);
+  const [pick, setPick] = useState('');
+  const fail = (e: Error) => toast.show('error', e.message);
+  const series = projection.data?.series ?? [];
+  const max = Math.max(1, ...series.map((p) => p.projected_level));
+  return (
+    <div className="space-y-5 text-sm">
+      <div className="flex flex-wrap gap-2">
+        {can('risk.write') && (
+          <FormButton
+            title="Modifier le risque"
+            variant="secondary"
+            fields={riskFields(risk)}
+            submit={(b) => api.patch(`/risks/${risk.id}`, b)}
+            onDone={done}
+          >
+            Modifier
+          </FormButton>
+        )}
+        {can('risk.accept') && risk.status === 'open' && (
+          <FormButton
+            title="Accepter le risque"
+            variant="secondary"
+            intro="Décision humaine, tracée au journal."
+            fields={[
+              { name: 'note', label: 'Justification', type: 'textarea', required: true, minLength: 5 },
+            ]}
+            submit={(b) => api.post(`/risks/${risk.id}/accept`, b)}
+            success="Risque accepté."
+            confirmLabel="Accepter"
+            onDone={done}
+          >
+            Accepter
+          </FormButton>
+        )}
+      </div>
+      <div>
+        <h3 className="text-xs font-semibold text-fg-muted">Éléments liés</h3>
+        <ul className="divide-y divide-line">
+          {(links.data ?? []).map((l) => {
+            const target = l.asset_id ?? l.service_id ?? l.control_id ?? l.finding_id ?? '';
+            return (
+              <li key={String(l.id)} className="flex items-center justify-between gap-2 py-1.5">
+                <span className="text-fg">{names.get(target) ?? `Vulnérabilité ${target.slice(0, 8)}`}</span>
+                {can('risk.write') && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      void api.del(`/risks/${risk.id}/links/${l.id}`).then(() => links.reload(), fail)
+                    }
+                  >
+                    Retirer
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+          {links.data?.length === 0 && <li className="py-1.5 text-fg-muted">Aucun lien.</li>}
+        </ul>
+        {can('risk.write') && (
+          <div className="mt-2 flex gap-2">
+            <Select aria-label="Élément à lier" value={pick} onChange={(e) => setPick(e.target.value)}>
+              <option value="">Choisir un élément…</option>
+              {(assets.data ?? []).map((a) => (
+                <option key={a.id} value={`asset_id:${a.id}`}>
+                  Actif : {a.name}
+                </option>
+              ))}
+              {(services.data ?? []).map((a) => (
+                <option key={a.id} value={`service_id:${a.id}`}>
+                  Service : {a.name}
+                </option>
+              ))}
+              {(controls.data ?? []).map((a) => (
+                <option key={a.id} value={`control_id:${a.id}`}>
+                  Contrôle : {a.code} {a.name}
+                </option>
+              ))}
+            </Select>
+            <Button
+              variant="primary"
+              disabled={!pick}
+              onClick={() => {
+                const [key, id] = pick.split(':');
+                setPick('');
+                void api
+                  .post(`/risks/${risk.id}/links`, { [key as string]: id })
+                  .then(() => Promise.all([links.reload(), projection.reload()]), fail);
+              }}
+            >
+              Lier
+            </Button>
+          </div>
+        )}
+      </div>
+      <div>
+        <h3 className="text-xs font-semibold text-fg-muted">Risque projeté sur 10 ans</h3>
+        {projection.data && !projection.data.quantum_related ? (
+          <p className="text-fg-muted">Aucun actif vulnérable au quantique lié : pas d’effet quantique.</p>
+        ) : (
+          <div className="mt-2 flex h-28 items-end gap-1">
+            {series.map((p) => (
+              <div
+                key={p.year}
+                className="flex flex-1 flex-col items-center gap-1"
+                title={`${p.projected_level}`}
+              >
+                <div
+                  className="w-full rounded-t bg-accent"
+                  style={{ height: `${(p.projected_level / max) * 90}px` }}
+                />
+                <span className="text-[10px] text-fg-subtle">{p.year}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function RisksPage() {
   const state = useApi<Risk[]>('/risks');
+  const { can } = useAuth();
+  const [open, setOpen] = useState<string | null>(null);
+  const selected = state.data?.find((r) => r.id === open);
   const columns: Column<Risk>[] = [
     {
       key: 'title',
@@ -85,6 +281,19 @@ export function RisksPage() {
         title="Gestion des risques"
         description="Registre des risques (probabilité × impact), niveau résiduel et statut. L’acceptation d’un risque est une décision humaine (RSSI ou direction)."
         live
+        actions={
+          can('risk.write') && (
+            <FormButton
+              title="Nouveau risque"
+              icon={<Plus className="size-4" />}
+              fields={riskFields()}
+              submit={(b) => api.post('/risks', b)}
+              onDone={() => state.reload()}
+            >
+              Nouveau risque
+            </FormButton>
+          )
+        }
       />
       <Async state={state}>
         {(rows) => (
@@ -113,6 +322,8 @@ export function RisksPage() {
                 rows={rows}
                 columns={columns}
                 label="Risques"
+                onRowClick={(r) => setOpen(r.id)}
+                selectedId={open}
                 getId={(r) => r.id}
                 searchText={(r) => `${r.title} ${r.status} ${r.band}`}
                 searchPlaceholder="Rechercher un risque…"
@@ -122,6 +333,9 @@ export function RisksPage() {
           </div>
         )}
       </Async>
+      <Drawer open={!!selected} title={selected?.title} onClose={() => setOpen(null)} width="max-w-xl">
+        {selected && <RiskDetail key={selected.id} risk={selected} done={state.reload} />}
+      </Drawer>
     </>
   );
 }
@@ -147,8 +361,171 @@ interface FrameworkSummary {
 }
 const pctOf = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)} %`);
 
+const ASSESSMENT = options([
+  ['compliant', 'Conforme'],
+  ['partial', 'Partiel'],
+  ['non_compliant', 'Non conforme'],
+  ['not_assessed', 'Non évalué'],
+]);
+interface Control {
+  id: string;
+  code: string;
+  name: string;
+  status: string;
+}
+interface Requirement {
+  id: string;
+  ref: string;
+  title: string;
+  source_verified: boolean;
+}
+
+function Requirements({ framework, done }: { framework: FrameworkSummary; done: () => Promise<void> }) {
+  const { can } = useAuth();
+  const reqs = useApi<Requirement[]>(`/frameworks/${framework.framework_id}/requirements`);
+  const controls = useApi<Control[]>('/controls');
+  const [query, setQuery] = useState('');
+  const q = query.toLowerCase();
+  const shown = (reqs.data ?? []).filter((r) => `${r.ref} ${r.title}`.toLowerCase().includes(q));
+  return (
+    <div className="space-y-3 text-sm">
+      <input
+        aria-label="Rechercher une exigence"
+        placeholder="Rechercher une exigence…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className="h-9 w-full rounded-[var(--radius-control)] border border-line bg-canvas/60 px-3 text-sm text-fg"
+      />
+      <ul className="divide-y divide-line">
+        {shown.slice(0, 40).map((r) => (
+          <li key={r.id} className="space-y-1 py-2">
+            <p className="text-fg">
+              <span className="font-mono text-xs text-fg-subtle">{r.ref}</span> {r.title}
+              {!r.source_verified && <Badge tone="warning">à vérifier</Badge>}
+            </p>
+            {can('compliance.write') && (
+              <div className="flex flex-wrap gap-2">
+                <FormButton
+                  title={`Couvrir ${r.ref} par un contrôle`}
+                  variant="secondary"
+                  size="sm"
+                  fields={[
+                    {
+                      name: 'control_id',
+                      label: 'Contrôle',
+                      type: 'select',
+                      required: true,
+                      options: (controls.data ?? []).map((c) => ({
+                        value: c.id,
+                        label: `${c.code} — ${c.name}`,
+                      })),
+                    },
+                  ]}
+                  submit={(b) =>
+                    api.post('/mappings', { ...(b as Record<string, unknown>), requirement_id: r.id })
+                  }
+                  onDone={done}
+                >
+                  Lier un contrôle
+                </FormButton>
+                <FormButton
+                  title={`Applicabilité de ${r.ref}`}
+                  variant="ghost"
+                  size="sm"
+                  fields={[
+                    {
+                      name: 'applicable',
+                      label: 'Applicable à l’organisation',
+                      type: 'checkbox',
+                      initial: true,
+                    },
+                    { name: 'justification', label: 'Justification', type: 'textarea' },
+                  ]}
+                  submit={(b) => api.put(`/requirements/${r.id}/applicability`, b)}
+                  onDone={done}
+                >
+                  Applicabilité
+                </FormButton>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {shown.length > 40 && (
+        <p className="text-fg-subtle">{shown.length - 40} autre(s) : affinez la recherche.</p>
+      )}
+    </div>
+  );
+}
+
+function Controls({ done }: { done: () => Promise<void> }) {
+  const { can } = useAuth();
+  const controls = useApi<Control[]>('/controls');
+  const reload = async () => {
+    await controls.reload();
+    await done();
+  };
+  return (
+    <Card className="mt-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <h2 className="font-semibold text-fg">Contrôles de l’organisation</h2>
+        {can('compliance.write') && (
+          <FormButton
+            title="Nouveau contrôle"
+            fields={[
+              { name: 'code', label: 'Code', required: true },
+              { name: 'name', label: 'Intitulé', required: true, minLength: 3 },
+              { name: 'description', label: 'Description', type: 'textarea' },
+            ]}
+            submit={(b) => api.post('/controls', b)}
+            onDone={reload}
+          >
+            Nouveau contrôle
+          </FormButton>
+        )}
+      </div>
+      <ul className="divide-y divide-line px-4 pb-3 text-sm">
+        {(controls.data ?? []).map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center gap-3 py-2">
+            <span className="font-mono text-xs text-fg-subtle">{c.code}</span>
+            <span className="text-fg">{c.name}</span>
+            <span className="ml-auto text-fg-muted">
+              {ASSESSMENT.find((a) => a.value === c.status)?.label ?? c.status}
+            </span>
+            {can('compliance.write') && (
+              <FormButton
+                title={`Évaluer ${c.code}`}
+                variant="secondary"
+                size="sm"
+                fields={[
+                  {
+                    name: 'status',
+                    label: 'Résultat',
+                    type: 'select',
+                    required: true,
+                    options: ASSESSMENT,
+                    initial: c.status,
+                  },
+                  { name: 'notes', label: 'Notes', type: 'textarea' },
+                ]}
+                submit={(b) => api.put(`/controls/${c.id}/assessment`, b)}
+                onDone={reload}
+              >
+                Évaluer
+              </FormButton>
+            )}
+          </li>
+        ))}
+        {controls.data?.length === 0 && <li className="py-3 text-fg-muted">Aucun contrôle.</li>}
+      </ul>
+    </Card>
+  );
+}
+
 export function CompliancePage() {
   const state = useApi<FrameworkSummary[]>('/compliance/summary');
+  const [open, setOpen] = useState<string | null>(null);
+  const selected = state.data?.find((f) => f.framework_id === open);
   return (
     <>
       <PageHeader
@@ -185,6 +562,9 @@ export function CompliancePage() {
                     }
                   />
                   <div className="space-y-4 px-5 py-4">
+                    <Button size="sm" onClick={() => setOpen(f.framework_id)}>
+                      Voir les exigences
+                    </Button>
                     <div>
                       <div className="mb-1 flex justify-between text-xs">
                         <span className="text-fg-muted">Conformité</span>
@@ -219,19 +599,158 @@ export function CompliancePage() {
           )
         }
       </Async>
+      <Controls done={state.reload} />
+      <Drawer open={!!selected} title={selected?.name} onClose={() => setOpen(null)} width="max-w-2xl">
+        {selected && <Requirements key={selected.framework_id} framework={selected} done={state.reload} />}
+      </Drawer>
     </>
   );
 }
 
 const MISSION_STATUS: Record<string, [string, Tone]> = {
-  planned: ['Planifiée', 'neutral'],
+  draft: ['À démarrer', 'neutral'],
   in_progress: ['En cours', 'accent'],
   completed: ['Terminée', 'success'],
   closed: ['Clôturée', 'success'],
   cancelled: ['Annulée', 'neutral'],
 };
+const RESULTS = options([
+  ['pending', 'En attente'],
+  ['pass', 'Réussi'],
+  ['fail', 'Échec'],
+  ['na', 'Non applicable'],
+]);
+const SEVERITY = options([
+  ['low', 'Faible'],
+  ['medium', 'Moyenne'],
+  ['high', 'Élevée'],
+  ['critical', 'Critique'],
+]);
+
+function MissionDetail({ mission, done }: { mission: Mission; done: () => Promise<void> }) {
+  const { can } = useAuth();
+  const toast = useToast();
+  const base = `/audits/${mission.id}`;
+  const tests = useApi<{ id: string; criterion: string; result: string }[]>(`${base}/tests`);
+  const findings = useApi<{ id: string; title: string; severity: string }[]>(`${base}/findings`);
+  const editable = can('audit.write') && mission.status === 'in_progress';
+  const move = (step: 'start' | 'complete') =>
+    void api.post(`${base}/${step}`).then(done, (e: Error) => toast.show('error', e.message));
+  return (
+    <div className="space-y-5 text-sm">
+      {can('audit.write') && mission.status === 'draft' && (
+        <Button variant="primary" onClick={() => move('start')}>
+          Démarrer la mission
+        </Button>
+      )}
+      {editable && (
+        <Button variant="secondary" onClick={() => move('complete')}>
+          Terminer la mission
+        </Button>
+      )}
+      <div>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold text-fg-muted">Tests</h3>
+          {editable && (
+            <FormButton
+              title="Nouveau test"
+              size="sm"
+              variant="secondary"
+              fields={[
+                { name: 'criterion', label: 'Critère', type: 'textarea', required: true, minLength: 3 },
+              ]}
+              submit={(b) => api.post(`${base}/tests`, b)}
+              onDone={() => tests.reload()}
+            >
+              Ajouter
+            </FormButton>
+          )}
+        </div>
+        <ul className="divide-y divide-line">
+          {(tests.data ?? []).map((t) => (
+            <li key={t.id} className="flex items-center gap-3 py-1.5">
+              <span className="flex-1 text-fg">{t.criterion}</span>
+              <span className="text-fg-muted">{RESULTS.find((r) => r.value === t.result)?.label}</span>
+              {editable && (
+                <FormButton
+                  title="Résultat du test"
+                  size="sm"
+                  variant="ghost"
+                  fields={[
+                    {
+                      name: 'result',
+                      label: 'Résultat',
+                      type: 'select',
+                      required: true,
+                      options: RESULTS,
+                      initial: t.result,
+                    },
+                    { name: 'notes', label: 'Notes', type: 'textarea' },
+                  ]}
+                  submit={(b) => api.patch(`${base}/tests/${t.id}`, b)}
+                  onDone={() => tests.reload()}
+                >
+                  Noter
+                </FormButton>
+              )}
+            </li>
+          ))}
+          {tests.data?.length === 0 && <li className="py-1.5 text-fg-muted">Aucun test.</li>}
+        </ul>
+      </div>
+      <div>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold text-fg-muted">Constats</h3>
+          {editable && (
+            <FormButton
+              title="Nouveau constat"
+              size="sm"
+              variant="secondary"
+              fields={[
+                { name: 'title', label: 'Intitulé', required: true, minLength: 3 },
+                { name: 'severity', label: 'Gravité', type: 'select', required: true, options: SEVERITY },
+                { name: 'description', label: 'Description', type: 'textarea' },
+              ]}
+              submit={(b) => api.post(`${base}/findings`, b)}
+              onDone={() => findings.reload()}
+            >
+              Ajouter
+            </FormButton>
+          )}
+        </div>
+        <ul className="divide-y divide-line">
+          {(findings.data ?? []).map((f) => (
+            <li key={f.id} className="flex items-center gap-3 py-1.5">
+              <span className="flex-1 text-fg">{f.title}</span>
+              <span className="text-fg-muted">{SEVERITY.find((v) => v.value === f.severity)?.label}</span>
+              {can('risk.write') && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    void api.post(`${base}/findings/${f.id}/remediation`).then(
+                      () => toast.show('success', 'Action corrective créée.'),
+                      (e: Error) => toast.show('error', e.message),
+                    )
+                  }
+                >
+                  Créer l’action
+                </Button>
+              )}
+            </li>
+          ))}
+          {findings.data?.length === 0 && <li className="py-1.5 text-fg-muted">Aucun constat.</li>}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 export function AuditsPage() {
   const state = useApi<Mission[]>('/audits');
+  const { can } = useAuth();
+  const [open, setOpen] = useState<string | null>(null);
+  const selected = state.data?.find((m) => m.id === open);
   const columns: Column<Mission>[] = [
     {
       key: 'name',
@@ -272,6 +791,34 @@ export function AuditsPage() {
         title="Audits"
         description="Missions d’audit, tests de contrôles et constats. Le statut ne peut être modifié que par un humain autorisé."
         live
+        actions={
+          can('audit.write') && (
+            <FormButton
+              title="Nouvelle mission d’audit"
+              icon={<Plus className="size-4" />}
+              fields={[
+                { name: 'name', label: 'Nom', required: true, minLength: 3 },
+                {
+                  name: 'template',
+                  label: 'Modèle',
+                  type: 'select',
+                  required: true,
+                  initial: 'standard',
+                  options: options([
+                    ['standard', 'Standard'],
+                    ['pqc_readiness', 'Préparation PQC'],
+                  ]),
+                },
+                { name: 'campaign', label: 'Campagne', required: true, initial: 'initial' },
+                { name: 'scope_note', label: 'Périmètre audité', type: 'textarea' },
+              ]}
+              submit={(b) => api.post('/audits', b)}
+              onDone={() => state.reload()}
+            >
+              Nouvelle mission
+            </FormButton>
+          )
+        }
       />
       <Async state={state}>
         {(rows) => (
@@ -280,6 +827,8 @@ export function AuditsPage() {
               rows={rows}
               columns={columns}
               label="Missions d’audit"
+              onRowClick={(m) => setOpen(m.id)}
+              selectedId={open}
               getId={(m) => m.id}
               searchText={(m) => `${m.name} ${m.campaign} ${m.status}`}
               searchPlaceholder="Rechercher une mission…"
@@ -288,6 +837,9 @@ export function AuditsPage() {
           </Card>
         )}
       </Async>
+      <Drawer open={!!selected} title={selected?.name} onClose={() => setOpen(null)} width="max-w-2xl">
+        {selected && <MissionDetail key={selected.id} mission={selected} done={state.reload} />}
+      </Drawer>
     </>
   );
 }

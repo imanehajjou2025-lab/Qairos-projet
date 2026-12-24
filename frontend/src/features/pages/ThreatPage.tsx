@@ -1,3 +1,4 @@
+import { FormButton, options } from '../../components/blocks/FormDialog';
 import { Swords } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
@@ -107,6 +108,47 @@ function Findings({ assetName }: { assetName: (id: string | null) => string | nu
     },
     { key: 'app', header: 'Applicabilité', render: (f) => APPLICABILITY[f.applicability] ?? f.applicability },
     { key: 'seen', header: 'Vue le', render: (f) => formatDate(f.last_seen) },
+    {
+      key: 'decision',
+      header: 'Décision',
+      render: (f) =>
+        can('observations.review') && (
+          <FormButton
+            title={`Décision sur ${f.cve_id}`}
+            variant="ghost"
+            size="sm"
+            intro="Décision humaine, tracée ; elle est conservée lors des recalculs."
+            fields={[
+              {
+                name: 'verification',
+                label: 'Vérification',
+                type: 'select',
+                options: options([
+                  ['unverified', 'Non vérifiée'],
+                  ['confirmed', 'Confirmée'],
+                  ['rejected', 'Rejetée'],
+                ]),
+              },
+              {
+                name: 'status',
+                label: 'Statut',
+                type: 'select',
+                initial: f.status,
+                options: options([
+                  ['open', 'Ouverte'],
+                  ['false_positive', 'Faux positif'],
+                  ['accepted', 'Acceptée'],
+                ]),
+              },
+              { name: 'note', label: 'Justification', type: 'textarea' },
+            ]}
+            submit={(b) => api.patch(`/findings/${f.id}`, b)}
+            onDone={() => state.reload()}
+          >
+            Décider
+          </FormButton>
+        ),
+    },
   ];
   return (
     <Async state={state}>

@@ -185,4 +185,16 @@ export const api = {
   get: <T>(path: string) => apiRequest<T>('GET', path),
   post: <T>(path: string, body?: unknown) => apiRequest<T>('POST', path, body ?? {}),
   put: <T>(path: string, body: unknown) => apiRequest<T>('PUT', path, body),
+  patch: <T>(path: string, body: unknown) => apiRequest<T>('PATCH', path, body),
 };
+
+/** Attend la fin d'une tâche longue du Core (202 + task_id). */
+export async function waitTask(id: string, tries = 150): Promise<void> {
+  for (let i = 0; i < tries; i++) {
+    const task = await api.get<{ status: string; error?: string | null }>(`/tasks/${id}`);
+    if (task.status === 'success') return;
+    if (task.status === 'failure') throw new Error(task.error ?? 'La tâche a échoué.');
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error('La tâche est toujours en cours : actualisez la page plus tard.');
+}

@@ -12,7 +12,7 @@ import { ConfirmDialog, Modal } from '../../components/ui/Overlay';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useToast } from '../../components/ui/Toast';
 import { useApi } from '../../hooks/useApi';
-import { ApiError, api } from '../../services/api';
+import { ApiError, api, downloadFile } from '../../services/api';
 import { formatDate } from '../../services/format';
 import type { Block, LedgerVerify } from '../../types/api';
 import { useAuth } from '../auth/AuthContext';
@@ -108,6 +108,16 @@ export function LedgerPage() {
               onClick={() => void runVerify()}
             >
               Vérifier l’intégrité
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void downloadFile('/ledger/export', 'registre.json').catch((e: unknown) =>
+                  toast.show('error', 'Export impossible', message(e)),
+                )
+              }
+            >
+              Exporter
             </Button>
             {can('ledger.seal') && (
               <Button
