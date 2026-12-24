@@ -106,6 +106,8 @@ def label(key: str) -> str:
 def _value(v: Any) -> str:
     if v is None:
         return "—"
+    if isinstance(v, datetime):
+        return v.strftime("%d/%m/%Y %H:%M")
     if isinstance(v, str) and len(v) >= 19 and v[4:5] == "-" and v[10:11] in ("T", " "):
         try:
             return datetime.fromisoformat(v.replace("Z", "+00:00")).strftime("%d/%m/%Y %H:%M")
