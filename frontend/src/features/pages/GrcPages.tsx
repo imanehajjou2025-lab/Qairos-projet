@@ -723,7 +723,7 @@ function MissionDetail({ mission, done }: { mission: Mission; done: () => Promis
             <li key={f.id} className="flex items-center gap-3 py-1.5">
               <span className="flex-1 text-fg">{f.title}</span>
               <span className="text-fg-muted">{SEVERITY.find((v) => v.value === f.severity)?.label}</span>
-              {can('risk.write') && (
+              {can('audit.write') && (
                 <Button
                   size="sm"
                   variant="ghost"
