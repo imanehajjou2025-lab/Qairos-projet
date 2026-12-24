@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.models.threat import FindingStatus
 from app.services import compliance
+from app.services.threat import on_active_asset
 
 ROLES = ("admin", "rssi", "analyst", "auditor", "executive")
 
@@ -69,7 +70,7 @@ def findings(db: Session, org: uuid.UUID) -> dict[str, Any]:
     rows = db.execute(
         select(
             TechnicalFinding.priority_band, TechnicalFinding.in_kev, TechnicalFinding.status
-        ).where(TechnicalFinding.org_id == org)
+        ).where(TechnicalFinding.org_id == org, on_active_asset())
     ).all()
     open_rows = [r for r in rows if r.status == FindingStatus.OPEN]
     bands = Counter(str(r.priority_band) for r in open_rows)

@@ -114,10 +114,19 @@ def add_asset(db: Session, org: uuid.UUID, b: Bundle, asset: Asset, deep: bool =
         add_finding(b, f)
 
 
-def add_crypto(b: Bundle, c: CryptoAsset) -> None:
+# Cible proposée au modèle selon l'usage remplacé (le validateur reste seul juge).
+_REPLACEMENT = {
+    "signature": "ML-DSA-65",
+    "key_exchange": "X25519MLKEM768",
+    "encryption": "ML-KEM-768",
+}
+
+
+def add_crypto(b: Bundle, c: CryptoAsset, replace_with: str | None = None) -> None:
     b.add("crypto_asset", c.id, {
+        **({"replace_with": replace_with} if replace_with else {}),
         "asset_id": str(c.asset_id) if c.asset_id else None, "protocol": c.protocol,
-        "algorithm": c.algorithm, "key_size": c.key_size, "port": c.port,
+        "algorithm": c.algorithm, "usage": str(c.usage), "key_size": c.key_size, "port": c.port,
         "quantum_vulnerable": c.quantum_vulnerable, "pqc_status": c.pqc_status.value,
         "classical_weakness": c.classical_weakness,
     })  # fmt: skip
@@ -321,20 +330,45 @@ def paths_context(
         })  # fmt: skip
 
 
-def migration_context(
-    db: Session, org: uuid.UUID, b: Bundle, asset_ids: list[uuid.UUID] | None
-) -> None:
-    """Actifs vulnérables au quantique (les plus urgents d'abord), avec leur cryptographie."""
-    vulnerable = set(
-        db.scalars(
+def vulnerable_asset_ids(db: Session, org: uuid.UUID) -> set[uuid.UUID]:
+    """Actifs ayant une cryptographie active vulnérable au quantique : même critère pour choisir les
+    actifs d'un plan et pour le valider (évalués par Q-CLOCK ou pas encore)."""
+    return {
+        a
+        for a in db.scalars(
             select(CryptoAsset.asset_id).where(
                 CryptoAsset.org_id == org, CryptoAsset.quantum_vulnerable.is_(True),
                 CryptoAsset.retired_at.is_(None), CryptoAsset.asset_id.is_not(None),
             )
         )
-    )  # fmt: skip
-    stmt = select(Asset).where(Asset.org_id == org, Asset.id.in_(vulnerable))
+        if a is not None
+    }  # fmt: skip
+
+
+def migration_context(
+    db: Session, org: uuid.UUID, b: Bundle, asset_ids: list[uuid.UUID] | None
+) -> None:
+    """Actifs vulnérables au quantique (les plus critiques d'abord). Contexte réduit au nécessaire
+    (évaluation, algorithmes vulnérables distincts) pour tenir dans la fenêtre du modèle."""
+    stmt = select(Asset).where(
+        Asset.org_id == org, Asset.id.in_(vulnerable_asset_ids(db, org)), Asset.archived.is_(False)
+    )
     if asset_ids:
         stmt = stmt.where(Asset.id.in_(asset_ids))
     for asset in db.scalars(stmt.order_by(Asset.criticality.desc(), Asset.name).limit(20)):
-        add_asset(db, org, b, asset)
+        add_asset(db, org, b, asset, deep=False)
+        qa = db.scalar(select(QuantumAssessment).where(QuantumAssessment.asset_id == asset.id))
+        if qa is not None:
+            add_quantum(b, qa)
+        seen: set[tuple[str, str]] = set()
+        for c in db.scalars(
+            select(CryptoAsset)
+            .where(
+                CryptoAsset.org_id == org, CryptoAsset.asset_id == asset.id,
+                CryptoAsset.quantum_vulnerable.is_(True), CryptoAsset.retired_at.is_(None),
+            )
+            .order_by(CryptoAsset.protocol, CryptoAsset.algorithm)
+        ):  # fmt: skip
+            if (c.protocol, c.algorithm) not in seen:
+                seen.add((c.protocol, c.algorithm))
+                add_crypto(b, c, replace_with=_REPLACEMENT.get(str(c.usage)))

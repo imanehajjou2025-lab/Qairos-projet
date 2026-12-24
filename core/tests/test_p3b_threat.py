@@ -271,3 +271,11 @@ def test_roles_and_isolation(client, org_a, org_b, login, feeds):
         ).status_code
         == 404
     )
+
+
+def test_archived_asset_findings_leave_the_lists(client, org_a, login, feeds):
+    h, asset = _setup(client, org_a, login)
+    client.post(f"{API}/findings/evaluate", headers=h)
+    assert client.delete(f"{API}/assets/{asset['id']}", headers=h).status_code == 204
+    assert client.get(f"{API}/findings", headers=h).json() == []
+    assert client.get(f"{API}/findings/summary", headers=h).json()["by_status"] == {}

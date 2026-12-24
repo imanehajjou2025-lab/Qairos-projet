@@ -23,6 +23,7 @@ from app.models import (
     Asset,
     CryptoAsset,
     MigrationPlan,
+    QuantumAssessment,
     Remediation,
     Risk,
     Role,
@@ -104,6 +105,17 @@ def test_plan_validator_rules():
     assert not v[5].ok and not v[6].ok
     assert v[7].ok and any("en retard" in w for w in v[7].warnings)
     assert not v[8].ok
+
+
+def test_plan_validator_matches_algorithm_family_to_usage():
+    signer = {"a1": AssetFacts(2, None, False, True, frozenset({"signature"}))}
+    kem, dsa = validate_plan([_step(1, "ML-KEM-768")], signer), validate_plan(
+        [_step(1, "ML-DSA-65")], signer
+    )
+    assert not kem[0].ok and "ML-DSA" in kem[0].errors[0]
+    assert dsa[0].ok
+    both = {"a1": AssetFacts(2, None, False, True, frozenset({"signature", "key_exchange"}))}
+    assert validate_plan([_step(1, "X25519MLKEM768")], both)[0].ok
 
 
 def test_plan_validator_dependencies():
@@ -419,3 +431,27 @@ def test_every_supported_entity_type_builds_a_context(client, org_a, login, db, 
         assert any(e["type"] == type_ and e["id"] == id_ for e in sent)
     r = client.post(f"{API}/ai/summary", headers=rssi, json={"profile": "rssi"})
     assert r.status_code == 201 and ai["calls"][-1]["payload"]["context"]["engine_results"]
+
+
+def test_plan_accepts_vulnerable_asset_not_yet_assessed_and_keeps_context_small(
+    client, org_a, login, db, ai
+):
+    """Même critère pour choisir et valider les actifs ; seuls les algorithmes vulnérables distincts partent."""
+    from app.services import ai_context as ctx
+
+    rssi, analyst, asset = _plan_env(client, org_a, login, db)
+    for algo, vulnerable in (("RSA", True), ("RSA", True), ("AES-256-GCM", False)):
+        db.add(CryptoAsset(
+            org_id=org_a.org.id, asset_id=asset["id"], target="10.0.0.9", port=8443, protocol="tls",
+            algorithm=algo, usage="encryption", quantum_vulnerable=vulnerable,
+            pqc_status="vulnerable" if vulnerable else "not_applicable",
+            first_seen=date.today(), last_seen=date.today(),
+        ))  # fmt: skip
+    db.query(QuantumAssessment).delete()
+    db.commit()
+    b = ctx.Bundle()
+    ctx.migration_context(db, org_a.org.id, b, None)
+    sent = [e["data"]["algorithm"] for e in b.entities if e["type"] == "crypto_asset"]
+    assert "AES-256-GCM" not in sent and len(sent) == len(set(sent))
+    plan = client.post(f"{API}/ai/migration-plan", headers=analyst, json={}).json()
+    assert plan["steps"][0]["validation"]["ok"], plan["steps"][0]["validation"]

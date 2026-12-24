@@ -3,6 +3,8 @@
 Il s'applique **même si le service IA est remplacé ou bogué**. Règles par étape :
 1. actif connu du contexte et vulnérable au quantique ;
 2. algorithme cible = standard post-quantique (FIPS 203/204/205) ou hybride ;
+   dont la famille couvre un usage vulnérable de l'actif (signer : ML-DSA/SLH-DSA ; échanger
+   une clé ou chiffrer : ML-KEM ou hybride) ;
 3. force suffisante pour le niveau DGSSI de l'actif (niveau ≥ 3 → catégorie NIST ≥ 3) ;
 4. dates cohérentes et fin ≤ date limite Q-CLOCK (actif déjà en retard : avertissement) ;
 5. dépendances existantes, sans cycle, et début ≥ fin des dépendances.
@@ -20,6 +22,7 @@ class AssetFacts:
     deadline: date | None  # None = pas de date limite (actif en retard) ou non évalué
     late: bool
     vulnerable: bool
+    usages: frozenset[str] = frozenset()  # usages de la cryptographie vulnérable
 
 
 @dataclass(frozen=True)
@@ -61,6 +64,13 @@ def _cycles(deps: dict[int, tuple[int, ...]]) -> set[int]:
     return bad
 
 
+def _covered_usages(algorithm: str) -> frozenset[str]:
+    name = algorithm.upper().replace("-", "").replace("_", "")
+    if "MLKEM" in name:  # échange hybride compris
+        return frozenset({"key_exchange", "encryption"})
+    return frozenset({"signature"})
+
+
 def validate_plan(steps: list[PlanStep], facts: dict[str, AssetFacts]) -> list[StepVerdict]:
     verdicts = {s.order: StepVerdict(s.order) for s in steps}
     by_order = {s.order: s for s in steps}
@@ -83,6 +93,13 @@ def validate_plan(steps: list[PlanStep], facts: dict[str, AssetFacts]) -> list[S
                 "FIPS 203/204/205 ou un échange hybride (ex. X25519MLKEM768)"
             )
         elif asset is not None:
+            needed = asset.usages & {"key_exchange", "encryption", "signature"}
+            if needed and not needed & _covered_usages(s.target_algorithm):
+                v.fail(
+                    f"« {s.target_algorithm} » ne remplace aucun usage vulnérable de l'actif : "
+                    + ("signature → ML-DSA ou SLH-DSA" if "signature" in needed
+                       else "échange de clés → ML-KEM ou hybride")
+                )  # fmt: skip
             category = security_category(s.target_algorithm) or 0
             if asset.dgssi_level >= 3 and category < 3:
                 v.fail(
