@@ -1,3 +1,11 @@
+import { useState } from 'react';
+import { api } from '../../services/api';
+import { useAuth } from '../auth/AuthContext';
+import { useToast } from '../../components/ui/Toast';
+import { Button } from '../../components/ui/Button';
+import { FormButton, options } from '../../components/blocks/FormDialog';
+import { Modal } from '../../components/ui/Overlay';
+import { waitTask } from '../../services/api';
 import { Fragment } from 'react';
 import { Bell, Check, KeyRound, ListChecks, ScrollText, Users, Wrench } from 'lucide-react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
@@ -23,7 +31,8 @@ interface AuditEntry {
 
 export function AuditLogPage() {
   const state = useApi<AuditEntry[]>('/audit-log?limit=500');
-  const users = useApi<{ id: string; full_name: string }[]>('/users');
+  const { can } = useAuth();
+  const users = useApi<{ id: string; full_name: string }[]>(can('users.manage') ? '/users' : null);
   const name = (id: string | null) =>
     id ? (users.data?.find((u) => u.id === id)?.full_name ?? id.slice(0, 8)) : 'Système';
   const columns: Column<AuditEntry>[] = [
@@ -89,8 +98,16 @@ interface UserRow {
   last_login_at: string | null;
 }
 
+const roleOptions = options(
+  ['admin', 'rssi', 'analyst', 'auditor', 'executive'].map((r): [string, string] => [
+    r,
+    (ROLE_LABEL as Record<string, string>)[r] ?? r,
+  ]),
+);
+
 export function UsersPage() {
   const state = useApi<UserRow[]>('/users');
+  const { can } = useAuth();
   const columns: Column<UserRow>[] = [
     {
       key: 'name',
@@ -129,6 +146,40 @@ export function UsersPage() {
       sort: (a, b) => (a.last_login_at ?? '').localeCompare(b.last_login_at ?? ''),
       render: (u) => (u.last_login_at ? timeAgo(u.last_login_at) : 'jamais'),
     },
+    {
+      key: 'act',
+      header: '',
+      render: (u) =>
+        can('users.manage') && (
+          <FormButton
+            title={`Modifier ${u.full_name}`}
+            variant="ghost"
+            size="sm"
+            fields={[
+              { name: 'full_name', label: 'Nom complet', required: true, minLength: 2, initial: u.full_name },
+              {
+                name: 'role',
+                label: 'Rôle',
+                type: 'select',
+                required: true,
+                options: roleOptions,
+                initial: u.role,
+              },
+              { name: 'is_active', label: 'Compte actif', type: 'checkbox', initial: u.is_active },
+              {
+                name: 'password',
+                label: 'Nouveau mot de passe (facultatif)',
+                type: 'password',
+                minLength: 12,
+              },
+            ]}
+            submit={(b) => api.patch(`/users/${u.id}`, b)}
+            onDone={() => state.reload()}
+          >
+            Modifier
+          </FormButton>
+        ),
+    },
   ];
   return (
     <>
@@ -137,6 +188,31 @@ export function UsersPage() {
         title="Utilisateurs"
         description="Comptes de l’organisation et rôles attribués. Un compte de service IA n’ouvre jamais de session par mot de passe."
         live
+        actions={
+          can('users.manage') && (
+            <FormButton
+              title="Nouvel utilisateur"
+              fields={[
+                { name: 'full_name', label: 'Nom complet', required: true, minLength: 2 },
+                { name: 'email', label: 'Adresse e-mail', type: 'email', required: true },
+                { name: 'role', label: 'Rôle', type: 'select', required: true, options: roleOptions },
+                {
+                  name: 'password',
+                  label: 'Mot de passe initial',
+                  type: 'password',
+                  required: true,
+                  minLength: 12,
+                },
+              ]}
+              submit={(b) => api.post('/users', b)}
+              success="Compte créé."
+              confirmLabel="Créer"
+              onDone={() => state.reload()}
+            >
+              Nouvel utilisateur
+            </FormButton>
+          )
+        }
       />
       <Async state={state}>
         {(rows) => (
@@ -338,8 +414,94 @@ interface Agent {
   hostname: string | null;
 }
 
+const SCAN_TOOLS = ['nmap_scan', 'lynis_audit', 'openscap_scan'];
+interface ScanJob {
+  id: string;
+  tool: string;
+  target: string;
+  status: string;
+  requested_by: string | null;
+  created_at?: string;
+}
+
+function ScanJobs() {
+  const jobs = useApi<ScanJob[]>('/scan-jobs', { pollMs: 15000 });
+  const scopes = useApi<{ id: string; name: string }[]>('/scopes');
+  const { can, user } = useAuth();
+  const toast = useToast();
+  const act = (id: string, action: string) =>
+    void api
+      .post(`/scan-jobs/${id}/${action}`)
+      .then(() => jobs.reload())
+      .catch((e: Error) => toast.show('error', e.message));
+  if (!can('collection.run')) return null;
+  return (
+    <Card className="mt-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <h2 className="font-semibold text-fg">Scans demandés</h2>
+        <FormButton
+          title="Demander un scan"
+          intro="Le scan ne part qu’après approbation par une autre personne."
+          fields={[
+            {
+              name: 'scope_id',
+              label: 'Périmètre',
+              type: 'select',
+              required: true,
+              options: (scopes.data ?? []).map((x) => ({ value: x.id, label: x.name })),
+            },
+            { name: 'tool', label: 'Outil', type: 'select', required: true, options: options(SCAN_TOOLS) },
+            { name: 'target', label: 'Cible (dans le périmètre)', required: true },
+          ]}
+          submit={(b) => api.post('/scan-jobs', b)}
+          success="Scan demandé, en attente d’approbation."
+          confirmLabel="Demander"
+          onDone={() => jobs.reload()}
+        >
+          Demander un scan
+        </FormButton>
+      </div>
+      <ul className="divide-y divide-line px-4 pb-3 text-sm">
+        {(jobs.data ?? []).map((j) => (
+          <li key={j.id} className="flex flex-wrap items-center gap-3 py-2">
+            <Badge tone="accent">{j.tool}</Badge>
+            <span className="font-mono text-xs text-fg">{j.target}</span>
+            <span className="text-fg-muted">{j.status}</span>
+            <span className="ml-auto flex gap-2">
+              {j.status === 'pending_approval' && can('scans.approve') && j.requested_by !== user?.id && (
+                <>
+                  <Button size="sm" variant="primary" onClick={() => act(j.id, 'approve')}>
+                    Approuver
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => act(j.id, 'reject')}>
+                    Refuser
+                  </Button>
+                </>
+              )}
+              {['pending_approval', 'approved'].includes(j.status) && (
+                <Button size="sm" variant="ghost" onClick={() => act(j.id, 'cancel')}>
+                  Annuler
+                </Button>
+              )}
+            </span>
+          </li>
+        ))}
+        {jobs.data?.length === 0 && <li className="py-3 text-fg-muted">Aucun scan demandé.</li>}
+      </ul>
+    </Card>
+  );
+}
+
 export function AgentsPage() {
   const state = useApi<Agent[]>('/scanner-agents');
+  const { can } = useAuth();
+  const toast = useToast();
+  const [token, setToken] = useState('');
+  const revoke = (id: string) =>
+    void api
+      .post(`/scanner-agents/${id}/revoke`)
+      .then(() => state.reload())
+      .catch((e: Error) => toast.show('error', e.message));
   const columns: Column<Agent>[] = [
     {
       key: 'name',
@@ -391,6 +553,16 @@ export function AgentsPage() {
           <Badge tone="neutral">Jamais connecté</Badge>
         ),
     },
+    {
+      key: 'act',
+      header: '',
+      render: (a) =>
+        !a.revoked_at && (
+          <Button size="sm" variant="danger" onClick={() => revoke(a.id)}>
+            Révoquer
+          </Button>
+        ),
+    },
   ];
   return (
     <>
@@ -399,7 +571,37 @@ export function AgentsPage() {
         title="Agents de scan"
         description="Agents (par exemple sur Kali) autorisés à exécuter une liste fixe d’outils sur un périmètre approuvé. Un job n’est lancé qu’après approbation par une autre personne."
         live
+        actions={
+          can('agents.manage') && (
+            <FormButton
+              title="Enregistrer un agent"
+              fields={[
+                { name: 'name', label: 'Nom de l’agent', required: true, minLength: 2 },
+                {
+                  name: 'tools',
+                  label: 'Outils autorisés (un par ligne)',
+                  type: 'lines',
+                  required: true,
+                  initial: SCAN_TOOLS.join('\n'),
+                },
+              ]}
+              submit={(b) => api.post<{ token: string }>('/scanner-agents', b)}
+              onDone={async (r) => {
+                setToken((r as { token: string }).token);
+                await state.reload();
+              }}
+            >
+              Nouvel agent
+            </FormButton>
+          )
+        }
       />
+      <Modal open={!!token} title="Jeton de l’agent" onClose={() => setToken('')}>
+        <p className="mb-2 text-sm text-fg-muted">
+          Affiché une seule fois : copiez-le dans le fichier de jeton de l’agent.
+        </p>
+        <code className="block rounded-lg bg-surface-2 p-3 text-xs break-all text-fg">{token}</code>
+      </Modal>
       <Async state={state}>
         {(rows) => (
           <Card>
@@ -443,6 +645,8 @@ const IMPORT_STATUS: Record<string, [string, Tone]> = {
 
 export function ImportsPage() {
   const state = useApi<ImportBatch[]>('/imports');
+  const scopes = useApi<{ id: string; name: string }[]>('/scopes');
+  const { can } = useAuth();
   const columns: Column<ImportBatch>[] = [
     {
       key: 'date',
@@ -487,6 +691,35 @@ export function ImportsPage() {
         title="Imports et tâches"
         description="Historique des imports de rapports d’outils (Nmap, Trivy, Gitleaks, ZAP, Checkov…) : chaque import garde sa provenance, son empreinte et son résultat."
         live
+        actions={
+          can('collection.run') && (
+            <FormButton
+              title="Importer un paquet de rapports"
+              intro="Archive ZIP contenant manifest.json et les rapports des outils. Les fichiers sont traités comme des données non fiables."
+              fields={[
+                {
+                  name: 'scope_id',
+                  label: 'Périmètre',
+                  type: 'select',
+                  required: true,
+                  options: (scopes.data ?? []).map((x) => ({ value: x.id, label: x.name })),
+                },
+                { name: 'file', label: 'Paquet ZIP', type: 'file', accept: '.zip', required: true },
+              ]}
+              submit={async (b) => {
+                const out = await api.post<{ task_id?: string; id?: string }>('/imports/packages', b);
+                const task = out.task_id ?? out.id;
+                if (task) await waitTask(task);
+                await api.post('/findings/evaluate');
+              }}
+              success="Paquet importé et vulnérabilités recalculées."
+              confirmLabel="Importer"
+              onDone={() => state.reload()}
+            >
+              Importer un paquet
+            </FormButton>
+          )
+        }
       />
       <Async state={state}>
         {(rows) => (
@@ -504,6 +737,7 @@ export function ImportsPage() {
           </Card>
         )}
       </Async>
+      <ScanJobs />
     </>
   );
 }

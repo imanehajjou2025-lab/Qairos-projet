@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { useToast } from '../../components/ui/Toast';
 import { useApi } from '../../hooks/useApi';
 import { api, ApiError, downloadFile } from '../../services/api';
+import { useAuth } from '../auth/AuthContext';
 import { formatDate } from '../../services/format';
 
 interface Snapshot {
@@ -21,7 +22,10 @@ interface Comparison {
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : String(e));
 
 export function ReportingPage() {
-  const snapshots = useApi<Snapshot[]>('/snapshots');
+  const { user } = useAuth();
+  // Même règle que le Core : rapports et instantanés sont réservés à ces rôles.
+  const allowed = ['rssi', 'auditor', 'executive', 'admin'].includes(user?.role ?? '');
+  const snapshots = useApi<Snapshot[]>(allowed ? '/snapshots' : null);
   const toast = useToast();
   const [label, setLabel] = useState('');
   const [before, setBefore] = useState('');
@@ -67,7 +71,15 @@ export function ReportingPage() {
         description="Rapport de synthèse, inventaire cryptographique et comparaison avant / après."
         live
       />
-      <div className="grid gap-4 lg:grid-cols-2">
+      {!allowed && (
+        <Card className="mb-4">
+          <p className="px-5 py-4 text-sm text-fg-muted">
+            Les rapports de synthèse et les instantanés sont réservés au RSSI, à l’auditeur, à la direction et
+            à l’administrateur.
+          </p>
+        </Card>
+      )}
+      <div className={allowed ? 'grid gap-4 lg:grid-cols-2' : 'hidden'}>
         <Card>
           <CardHeader
             title="Exports"

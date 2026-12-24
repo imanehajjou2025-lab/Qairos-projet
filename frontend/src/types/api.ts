@@ -83,6 +83,10 @@ export interface Risk {
   impact: number;
   level: number;
   band: string;
+  description: string | null;
+  treatment: string | null;
+  residual_likelihood: number | null;
+  residual_impact: number | null;
   residual_level: number | null;
   residual_band: string | null;
   status: string;

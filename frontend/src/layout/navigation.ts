@@ -8,9 +8,11 @@ import {
   Bell,
   Boxes,
   Bot,
+  BookOpen,
   ClipboardCheck,
   Clock3,
   FileBarChart,
+  FileCheck2,
   Gauge,
   KeyRound,
   Layers,
@@ -100,6 +102,14 @@ export const navigation: NavSection[] = [
     title: 'Preuves',
     items: [
       {
+        key: 'evidence',
+        label: 'Preuves et fichiers',
+        path: '/evidence',
+        icon: FileCheck2,
+        status: 'available',
+        permission: 'evidence.read',
+      },
+      {
         key: 'ledger',
         label: 'Registre signé',
         path: '/ledger',
@@ -120,6 +130,14 @@ export const navigation: NavSection[] = [
   {
     title: 'Intelligence artificielle',
     items: [
+      {
+        key: 'knowledge',
+        label: 'Base de connaissances',
+        path: '/knowledge',
+        icon: BookOpen,
+        status: 'available',
+        permission: 'knowledge.read',
+      },
       {
         key: 'assistant',
         label: 'Assistant IA',

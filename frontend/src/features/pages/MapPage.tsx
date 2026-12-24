@@ -1,3 +1,6 @@
+import { FormButton, range, type FieldSpec } from '../../components/blocks/FormDialog';
+import { api } from '../../services/api';
+import { useAuth } from '../auth/AuthContext';
 import { useMemo, useState } from 'react';
 import { Background, Controls, MarkerType, ReactFlow, type Edge, type Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -96,6 +99,64 @@ export function MapPage() {
   const [service, setService] = useState('');
   const state = useApi<Graph>(service ? `/graph?service_id=${service}` : '/graph');
   const [sel, setSel] = useState<GNode | null>(null);
+  const { can } = useAuth();
+  const assets = (state.data?.nodes ?? [])
+    .filter((n) => n.kind === 'asset')
+    .map((n) => ({ value: n.id, label: n.label }));
+  const ends: FieldSpec[] = [
+    {
+      name: 'source_asset_id',
+      label: 'Actif source (qui dépend)',
+      type: 'select',
+      required: true,
+      options: assets,
+    },
+    { name: 'target_asset_id', label: 'Actif cible', type: 'select', required: true, options: assets },
+  ];
+  const actions = can('inventory.write') && (
+    <>
+      <FormButton
+        title="Nouvelle dépendance"
+        variant="secondary"
+        fields={ends}
+        submit={(b) => api.post('/dependencies', b)}
+        onDone={() => state.reload()}
+      >
+        Dépendance
+      </FormButton>
+      <FormButton
+        title="Nouveau flux"
+        variant="secondary"
+        fields={[
+          ...ends,
+          { name: 'protocol', label: 'Protocole', required: true },
+          { name: 'port', label: 'Port', type: 'number', min: 1, max: 65535 },
+        ]}
+        submit={(b) => api.post('/flows', b)}
+        onDone={() => state.reload()}
+      >
+        Flux
+      </FormButton>
+      <FormButton
+        title="Nouvelle zone réseau"
+        variant="secondary"
+        fields={[
+          { name: 'name', label: 'Nom', required: true },
+          {
+            name: 'trust_level',
+            label: 'Niveau de confiance (1 à 4)',
+            type: 'select',
+            max: 4,
+            required: true,
+            options: range(1, 4),
+          },
+        ]}
+        submit={(b) => api.post('/zones', b)}
+      >
+        Zone
+      </FormButton>
+    </>
+  );
   const select = (
     <Select
       aria-label="Filtrer par service"
@@ -118,7 +179,12 @@ export function MapPage() {
         title="Cartographie"
         description="Services métier, actifs et dépendances. La bordure d’un actif suit le calque quantique : rouge en retard, orange urgent, vert planifié, gris non concerné."
         live
-        actions={select}
+        actions={
+          <>
+            {select}
+            {actions}
+          </>
+        }
       />
       <Async state={state}>{(g) => <GraphView graph={g} onSelect={setSel} />}</Async>
       <Drawer

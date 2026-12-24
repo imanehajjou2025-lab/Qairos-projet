@@ -7,6 +7,8 @@ import { AssistantPage } from './features/pages/AssistantPage';
 import { AssetsPage, ServicesPage } from './features/pages/InventoryPages';
 import { AuditsPage, CompliancePage, RisksPage } from './features/pages/GrcPages';
 import { CertificatesPage, LedgerPage } from './features/pages/LedgerPages';
+import { EvidencePage } from './features/pages/EvidencePage';
+import { KnowledgePage } from './features/pages/KnowledgePage';
 import { DashboardPage } from './features/pages/DashboardPage';
 import { MapPage } from './features/pages/MapPage';
 import {
@@ -43,6 +45,8 @@ const PAGES: Record<string, ReactElement> = {
   risks: <RisksPage />,
   compliance: <CompliancePage />,
   audits: <AuditsPage />,
+  evidence: <EvidencePage />,
+  knowledge: <KnowledgePage />,
   ledger: <LedgerPage />,
   certificates: <CertificatesPage />,
   assistant: <AssistantPage />,

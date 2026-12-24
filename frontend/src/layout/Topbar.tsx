@@ -14,7 +14,10 @@ function Breadcrumbs() {
   const { pathname } = useLocation();
   const found = findNav(pathname);
   return (
-    <nav aria-label="Fil d'Ariane" className="flex min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
+    <nav
+      aria-label="Fil d'Ariane"
+      className="hidden min-w-0 items-center sm:flex gap-1.5 text-xs text-fg-subtle"
+    >
       <Link to="/dashboard" className="hover:text-fg">
         QAIROS
       </Link>

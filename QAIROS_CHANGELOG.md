@@ -5,6 +5,15 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-24 — Frontend complet et rapports (en attente de validation)
+
+- Saisie sur tous les écrans métier : actifs (dont import CSV), services, cartographie, périmètres et scans, Q-CLOCK, risques, conformité, audits, utilisateurs, agents, décisions sur les vulnérabilités, export du registre.
+- Nouvelles pages « Preuves et fichiers » et « Base de connaissances ».
+- Rapport HTML / PDF refait aux couleurs de la plateforme (libellés français, tableaux, barres, pagination).
+- Testé à l’écran : toutes les pages pour les cinq rôles, formulaires principaux, largeur mobile, mode nuit. Pas de test navigateur automatisé (Playwright non installé).
+
+---
+
 ## 2026-12-24 — Plan de migration et actifs archivés
 
 - Le plan ne porte que sur les actifs à cryptographie vulnérable (même critère pour choisir et valider) ; contexte réduit.
