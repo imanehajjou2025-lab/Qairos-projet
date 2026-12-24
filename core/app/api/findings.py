@@ -77,7 +77,9 @@ def list_findings(
     limit: int = Query(default=200, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
 ) -> list[TechnicalFinding]:
-    stmt = select(TechnicalFinding).where(TechnicalFinding.org_id == org_id)
+    stmt = select(TechnicalFinding).where(
+        TechnicalFinding.org_id == org_id, threat.on_active_asset()
+    )
     if applicability:
         stmt = stmt.where(TechnicalFinding.applicability == applicability)
     if status:
@@ -96,7 +98,9 @@ def list_findings(
 def summary(db: DbSession, org_id: CurrentOrg) -> dict[str, dict[str, int]]:
     def count(col):  # type: ignore[no-untyped-def]
         rows = db.execute(
-            select(col, func.count()).where(TechnicalFinding.org_id == org_id).group_by(col)
+            select(col, func.count())
+            .where(TechnicalFinding.org_id == org_id, threat.on_active_asset())
+            .group_by(col)
         )
         return {str(getattr(k, "value", k)): n for k, n in rows}
 

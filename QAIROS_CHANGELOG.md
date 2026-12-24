@@ -5,6 +5,15 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-24 — Plan de migration et actifs archivés
+
+- Le plan ne porte que sur les actifs à cryptographie vulnérable (même critère pour choisir et valider) ; contexte réduit.
+- Validateur : la famille de l’algorithme cible doit couvrir un usage vulnérable de l’actif (signature ≠ échange de clés) ; le Core propose la cible (`replace_with`).
+- Les vulnérabilités d’un actif archivé sortent des listes et compteurs ; doublons de test archivés (démo).
+- Essai réel Qwen 7B : 3 étapes valides sur 3 (278 s) ; il a omis `lab-pqc` (signature ECDSA) : un plan n’est pas garanti complet.
+
+---
+
 ## 2026-12-24 — Frontend : essais avec données réelles
 
 - Import d’un rapport Trivy réel (image du laboratoire) dans l’organisation de démonstration : 96 vulnérabilités après recalcul.

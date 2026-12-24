@@ -5,7 +5,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.orm import Session
 
 from app.engines.threat import Verdict, evaluate, prioritize
@@ -26,10 +26,22 @@ from app.models import (
 )
 
 
+def on_active_asset() -> ColumnElement[bool]:
+    """Sans actif, ou sur un actif non archivé : les archivés sortent des listes et compteurs."""
+    return or_(
+        TechnicalFinding.asset_id.is_(None),
+        TechnicalFinding.asset_id.not_in(select(Asset.id).where(Asset.archived.is_(True))),
+    )
+
+
 def _asset_by_observation(db: Session, org_id: uuid.UUID) -> dict[uuid.UUID, uuid.UUID]:
     rows = db.execute(
-        select(ObservationMatch.observation_id, ObservationMatch.asset_id).where(
-            ObservationMatch.org_id == org_id, ObservationMatch.match_type == MatchType.CONFIRMED
+        select(ObservationMatch.observation_id, ObservationMatch.asset_id)
+        .join(Asset, Asset.id == ObservationMatch.asset_id)
+        .where(
+            ObservationMatch.org_id == org_id,
+            ObservationMatch.match_type == MatchType.CONFIRMED,
+            Asset.archived.is_(False),
         )
     )
     return dict(rows.all())

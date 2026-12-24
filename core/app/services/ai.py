@@ -26,6 +26,7 @@ from app.models import (
     AiRequest,
     AiRequestStatus,
     Asset,
+    CryptoAsset,
     MigrationPlan,
     PlanStatus,
     QuantumAssessment,
@@ -191,11 +192,21 @@ def _facts(db: Session, org: uuid.UUID, b: ctx.Bundle) -> dict[str, AssetFacts]:
     qas = {q.asset_id: q for q in db.scalars(
         select(QuantumAssessment).where(QuantumAssessment.org_id == org,
                                         QuantumAssessment.asset_id.in_(ids)))}  # fmt: skip
+    vulnerable = ctx.vulnerable_asset_ids(db, org)
+    usages: dict[uuid.UUID, set[str]] = {}
+    for aid, usage in db.execute(
+        select(CryptoAsset.asset_id, CryptoAsset.usage).where(
+            CryptoAsset.org_id == org, CryptoAsset.asset_id.in_(ids),
+            CryptoAsset.quantum_vulnerable.is_(True), CryptoAsset.retired_at.is_(None),
+        )
+    ):  # fmt: skip
+        usages.setdefault(aid, set()).add(str(usage))
     for aid, a in assets.items():
         q = qas.get(aid)
         facts[str(aid)] = AssetFacts(
             dgssi_level=a.dgssi_level, deadline=q.deadline_date if q else None,
-            late=bool(q and q.late), vulnerable=bool(q and q.vulnerable),
+            late=bool(q and q.late), vulnerable=aid in vulnerable,
+            usages=frozenset(usages.get(aid, ())),
         )  # fmt: skip
     return facts
 
