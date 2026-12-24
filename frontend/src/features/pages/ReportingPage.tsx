@@ -121,7 +121,7 @@ export function ReportingPage() {
           </form>
         </Card>
       </div>
-      <Card className="mt-4">
+      <Card className={allowed ? 'mt-4' : 'hidden'}>
         <CardHeader title="Comparer deux instantanés" />
         <div className="grid gap-3 px-5 py-4 sm:grid-cols-2">
           <Field label="Avant" htmlFor="snap-before">

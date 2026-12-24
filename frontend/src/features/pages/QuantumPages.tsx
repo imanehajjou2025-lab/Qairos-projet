@@ -413,8 +413,8 @@ export function CryptoPage() {
                     },
                   ]}
                   submit={async (b) => {
-                    const task = await api.post<{ id: string }>('/crypto/scan', b);
-                    await waitTask(task.id);
+                    const task = await api.post<{ task_id: string }>('/crypto/scan', b);
+                    await waitTask(task.task_id);
                   }}
                   success="Scan terminé."
                   confirmLabel="Scanner"
