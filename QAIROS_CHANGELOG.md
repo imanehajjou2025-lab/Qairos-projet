@@ -5,6 +5,11 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Reporting
+
+- Page Reporting : synthèse (jauges, actions conseillées, chiffres clés), livrables, frise des instantanés, comparaison en barres.
+- Rapport PDF / HTML : couverture avec logo, synthèse pour la direction, risques, échéances post-quantiques, inventaire cryptographique, vulnérabilités, actions, preuve d’intégrité du registre (si le rôle peut la vérifier), méthode et annexe des indicateurs.
+
 ## 2026-12-27 — Tableau de bord et en-têtes
 
 - Tableau de bord : bannière illustrée, indice de préparation post-quantique, priorités et raccourcis, grandes tuiles, répartition cryptographique, carte des risques, actifs les plus exposés, anneaux de conformité (données réelles de l’API).

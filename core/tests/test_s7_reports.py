@@ -100,6 +100,9 @@ def test_html_report_with_comparison_and_pdf_when_available(client, org_a, login
     )
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     assert "<h1>QAIROS" in r.text and "Comparaison" in r.text and "inventory" in r.text
+    for part in ("executive", "top-risks", "exposure", "crypto-inventory", "top-findings", "method"):
+        assert f"id='{part}'" in r.text, part
+    assert "Intégrité confirmée" in r.text  # le RSSI peut vérifier le registre
     assert (
         client.get(f"{API}/reports/summary", headers=rssi, params={"before": a["id"]}).status_code
         == 422

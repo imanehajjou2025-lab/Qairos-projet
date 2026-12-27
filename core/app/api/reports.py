@@ -12,7 +12,7 @@ from sqlalchemy import select
 from app.deps import CurrentOrg, CurrentUser, DbSession, get_in_org
 from app.errors import forbidden, unprocessable
 from app.models import Asset, Organization, Snapshot
-from app.services import audit
+from app.services import audit, report_details
 from app.services import dashboard as dash
 from app.services import reports as svc
 from app.services.report_render import render_html
@@ -118,7 +118,7 @@ def summary_report(
     organization = db.get(Organization, org)
     document = render_html(
         "QAIROS — rapport de synthèse", dash.report(db, org), comparison,
-        organization.name if organization else "",
+        organization.name if organization else "", report_details.collect(db, user),
     )  # fmt: skip
     if format == "html":
         return Response(document, media_type="text/html; charset=utf-8")
