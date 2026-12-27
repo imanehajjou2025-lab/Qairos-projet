@@ -132,7 +132,7 @@ function Backdrop() {
 }
 
 /* ------------------------------------------------------------------ contenu */
-const PARCOURS = ['Actifs', 'Exposition', 'Risques', 'Q-CLOCK', 'Preuves'];
+const PARCOURS = ['Cartographiez', 'Détectez', 'Priorisez', 'Anticipez', 'Prouvez'];
 
 const CAPABILITIES = [
   {
@@ -207,12 +207,12 @@ export function LoginPage() {
               </span>
             </h2>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-balance text-white/80 short:mt-2 short:text-xs tiny:hidden">
-              QAIROS relie vos actifs, leurs risques et vos obligations, puis ajoute le temps : la date limite
-              pour migrer vers la cryptographie post-quantique.
+              Actifs, risques et conformité réunis en une seule vision. QAIROS vous dit quand passer au
+              post-quantique, avant qu’il ne soit trop tard.
             </p>
 
             {/* parcours */}
-            <ol className="mt-6 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 text-[11px] font-medium short:mt-3">
+            <ol className="mt-6 flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-[11px] font-semibold short:mt-3">
               {PARCOURS.map((p, i) => (
                 <li key={p} className="flex items-center gap-1.5">
                   <span className="rounded-full border border-white/30 bg-white/10 px-2.5 py-1">{p}</span>
