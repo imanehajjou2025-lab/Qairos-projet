@@ -5,6 +5,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Base de connaissances : texte nommé dans la question
+
+- « loi 05-20 », « décret n° 2-21-406 » : les passages du texte intégral nommé sont cherchés à part et passent en premier.
+- Les numéros présents dans les titres et sections des sources ne sont plus signalés comme absents.
+- Vérifié avec le vrai modèle sur la question de classification : réponse tirée de la loi (article 5).
+
 ## 2026-12-24 — Design complet inspiré d'ARGYX (en attente de validation)
 
 - Palette QAIROS et mode nuit conservés ; aucune donnée ajoutée ou simulée, aucune nouvelle dépendance.

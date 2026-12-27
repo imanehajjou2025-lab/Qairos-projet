@@ -493,6 +493,16 @@ _TABLES = (
 _FILTER = "d.status = 'active' AND (c.org_id = :org OR c.org_id IS NULL) AND c.classification = ANY(CAST(:cls AS text[]))"
 
 
+_NAMED_REF = re.compile(
+    r"\b(?:loi|décret|decret)\s+(?:n\s*[°ºo.]\s*)?(\d{1,2}(?:-\d{2,4}){1,2})\b", re.IGNORECASE
+)
+
+
+def _named_refs(query: str) -> list[str]:
+    """Numéros des lois et décrets nommés dans la question (« loi 05-20 », « décret n° 2-21-406 »)."""
+    return list(dict.fromkeys(_NAMED_REF.findall(query)))
+
+
 def _load(db: Session, rows: list[Any]) -> dict[uuid.UUID, Hit]:
     out: dict[uuid.UUID, Hit] = {}
     for r in rows:
@@ -511,35 +521,54 @@ def search(db: Session, user: User, query: str, *, top_k: int | None = None) -> 
     select_cols = "c.id, c.document_id, d.title, c.section, c.page, c.text, fw.code"
     base = f"{_TABLES} LEFT JOIN {Framework.__table__.fullname} fw ON fw.id = d.framework_id"
 
-    vec_rows: list[Any] = []
     mode, qvec = "hybrid", None
     try:
         qvec = embed_texts([query])[0][0]
     except (gateway.AiUnavailableError, gateway.AiProtocolError):
         mode = "lexical"
-    if qvec is not None:
-        vec_rows = list(
-            db.execute(
-                text(
-                    f"SELECT {select_cols}, 1 - (c.embedding <=> CAST(:q AS vector)) AS cos FROM {base} "  # noqa: S608
-                    f"WHERE {_FILTER} AND c.embedding IS NOT NULL "
-                    "ORDER BY c.embedding <=> CAST(:q AS vector) LIMIT :n"
-                ),
-                {**params, "q": "[" + ",".join(f"{x:.7g}" for x in qvec) + "]", "n": 20},
+    tsq = _tsquery(query)
+
+    def run(where: str, extra: dict[str, Any]) -> tuple[list[Any], list[Any]]:
+        vec: list[Any] = []
+        lex: list[Any] = []
+        if qvec is not None:
+            vec = list(
+                db.execute(
+                    text(
+                        f"SELECT {select_cols}, 1 - (c.embedding <=> CAST(:q AS vector)) AS cos FROM {base} "  # noqa: S608
+                        f"WHERE {where} AND c.embedding IS NOT NULL "
+                        "ORDER BY c.embedding <=> CAST(:q AS vector) LIMIT :n"
+                    ),
+                    {
+                        **params,
+                        **extra,
+                        "q": "[" + ",".join(f"{x:.7g}" for x in qvec) + "]",
+                        "n": 20,
+                    },
+                )
             )
-        )
-    lex_rows: list[Any] = []
-    if tsq := _tsquery(query):
-        lex_rows = list(
-            db.execute(
-                text(
-                    f"SELECT {select_cols}, ts_rank_cd(c.tsv, to_tsquery('french', :tq), 32) AS lex FROM {base} "  # noqa: S608
-                    f"WHERE {_FILTER} AND c.tsv @@ to_tsquery('french', :tq) ORDER BY lex DESC LIMIT :n"
-                ),
-                {**params, "tq": tsq, "n": 20},
+        if tsq:
+            lex = list(
+                db.execute(
+                    text(
+                        f"SELECT {select_cols}, ts_rank_cd(c.tsv, to_tsquery('french', :tq), 32) AS lex FROM {base} "  # noqa: S608
+                        f"WHERE {where} AND c.tsv @@ to_tsquery('french', :tq) ORDER BY lex DESC LIMIT :n"
+                    ),
+                    {**params, **extra, "tq": tsq, "n": 20},
+                )
             )
+        return vec, lex
+
+    vec_rows, lex_rows = run(_FILTER, {})
+    # Texte nommé dans la question : ses passages sont cherchés à part (les filtres d'accès restent).
+    # Les fiches de référentiel (intitulés courts) en sont exclues : seul le texte lui-même est réservé.
+    named_rows: tuple[list[Any], list[Any]] = ([], [])
+    if refs := _named_refs(query):
+        named_rows = run(
+            f"{_FILTER} AND d.framework_id IS NULL AND d.title ILIKE ANY(CAST(:refs AS text[]))",
+            {"refs": [f"%{r}%" for r in refs]},
         )
-    hits = _load(db, [*vec_rows, *lex_rows])
+    hits = _load(db, [*vec_rows, *lex_rows, *named_rows[0], *named_rows[1]])
     if not hits:
         return SearchOutcome(mode=mode, abstained=True, reason="Aucun passage correspondant.")
     for rank, r in enumerate(vec_rows):
@@ -548,7 +577,17 @@ def search(db: Session, user: User, query: str, *, top_k: int | None = None) -> 
     for rank, r in enumerate(lex_rows):
         hits[r.id].lexical = float(r.lex)
         hits[r.id].score += 1.0 / (60 + rank)
-    ordered = sorted(hits.values(), key=lambda h: h.score, reverse=True)[:k]
+    for r in named_rows[0]:
+        hits[r.id].cosine = float(r.cos)
+    named_scores: dict[uuid.UUID, float] = {}
+    for rows in named_rows:
+        for rank, r in enumerate(rows):
+            named_scores[r.id] = named_scores.get(r.id, 0.0) + 1.0 / (60 + rank)
+    # Plus de la moitié des places vont au texte nommé, le reste au classement général.
+    first = sorted(named_scores, key=lambda i: named_scores[i], reverse=True)[: k // 2 + 1]
+    general = sorted(hits.values(), key=lambda h: h.score, reverse=True)
+    ordered = [hits[i] for i in first] + [h for h in general if h.chunk_id not in first]
+    ordered = ordered[:k]
     best_cos = max((h.cosine for h in hits.values() if h.cosine is not None), default=None)
     best_lex = max((h.lexical for h in hits.values()), default=0.0)
     # Décision d'abstention : la similarité sémantique fait foi ; sans embeddings (mode lexical, ou
@@ -577,7 +616,9 @@ def unsupported_numbers(answer: str, sources: list[str]) -> list[str]:
 _MIN_QUOTE_WORDS = 4
 _MIN_KEY_WORDS = 3
 _NEAREST_RECALL = 0.6  # part des mots-clés de la citation retrouvés dans la phrase retenue
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n{2,}")  # ni « : » ni « ; » : une énumération reste attachée à son introduction
+_SENTENCE_SPLIT = re.compile(
+    r"(?<=[.!?])\s+|\n{2,}"
+)  # ni « : » ni « ; » : une énumération reste attachée à son introduction
 
 
 def _keys(value: str) -> set[str]:
@@ -621,7 +662,9 @@ _ABSENCE = re.compile(
     r"pas (?:explicitement )?(?:mentionn|abord|disponible|precis|specifi|fourni)|n'aborde pas|non mentionn"
     r"|aucune information|aucun extrait|n'est pas (?:disponible|precise)"
 )
-_DERIVE_MIN_KEYS = 5  # une phrase de réponse doit porter au moins 5 mots-clés pour être rattachée à un passage
+_DERIVE_MIN_KEYS = (
+    5  # une phrase de réponse doit porter au moins 5 mots-clés pour être rattachée à un passage
+)
 _DERIVE_LIMIT = 3
 
 
@@ -678,8 +721,14 @@ def verify_citations(
         excerpt = str(c.get("excerpt", ""))
         quote = normalize(excerpt)
         fixed = False
-        if hit is not None and not (len(quote.split()) >= _MIN_QUOTE_WORDS and quote in normalize(hit.text)):
-            nearest = nearest_sentence(excerpt, hit.text) if len(quote.split()) >= _MIN_QUOTE_WORDS else None
+        if hit is not None and not (
+            len(quote.split()) >= _MIN_QUOTE_WORDS and quote in normalize(hit.text)
+        ):
+            nearest = (
+                nearest_sentence(excerpt, hit.text)
+                if len(quote.split()) >= _MIN_QUOTE_WORDS
+                else None
+            )
             if nearest is None:
                 hit = None
             else:
@@ -764,7 +813,8 @@ def ask(db: Session, user: User, question: str) -> AskResult:
     if not kept and not abstaining:
         derived = derive_citations(answer.answer, outcome.hits)
         kept = derived
-    sources = [question, *[h.text for h in outcome.hits]]
+    # Les titres et sections font partie des sources montrées au modèle (ex. « Décret n° 2-21-406 »).
+    sources = [question, *[f"{h.title} {h.section or ''} {h.text}" for h in outcome.hits]]
     numbers = unsupported_numbers(answer.answer, sources)
     grounded = bool(kept) and not abstaining
     missing = list(answer.missing_info)

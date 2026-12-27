@@ -190,7 +190,10 @@ def test_paraphrased_citation_is_replaced_by_the_literal_nearest_sentence():
     )
     assert kb.normalize(kept[0]["excerpt"]) in kb.normalize(text)  # toujours littéral
     # une citation sans rapport avec le passage reste rejetée, même avec un doc_id valide
-    off_topic = {"doc_id": str(hit.chunk_id), "excerpt": "les sauvegardes hors ligne protègent contre les rançongiciels"}
+    off_topic = {
+        "doc_id": str(hit.chunk_id),
+        "excerpt": "les sauvegardes hors ligne protègent contre les rançongiciels",
+    }
     assert kb.verify_citations([off_topic], [hit]) == ([], 1, 0)
 
 
@@ -213,19 +216,27 @@ def test_core_derives_literal_citations_when_the_model_gives_none():
         "risques et évaluation des risques. Les rapports annuels sont publiés en juin sans exception."
     )
     cites = kb.derive_citations(answer, [hit])
-    assert len(cites) == 1 and cites[0]["derived"] is True and cites[0]["chunk_id"] == str(hit.chunk_id)
+    assert (
+        len(cites) == 1
+        and cites[0]["derived"] is True
+        and cites[0]["chunk_id"] == str(hit.chunk_id)
+    )
     assert kb.normalize(cites[0]["excerpt"]) in kb.normalize(text)  # toujours littéral
     assert "identification des risques" in cites[0]["excerpt"]
 
 
 def test_core_never_derives_a_citation_for_an_absence_or_unrelated_answer():
-    hit = _hit("L'estimation du risque comprend l'identification, l'analyse et l'évaluation des risques.")
+    hit = _hit(
+        "L'estimation du risque comprend l'identification, l'analyse et l'évaluation des risques."
+    )
     absent = (
         "Les obligations de notification des incidents ne sont pas explicitement mentionnées dans les extraits "
         "fournis sur l'estimation du risque et l'évaluation des risques."
     )
     assert kb.derive_citations(absent, [hit]) == []
-    unrelated = "Le chiffrement des sauvegardes hors ligne protège contre les rançongiciels modernes."
+    unrelated = (
+        "Le chiffrement des sauvegardes hors ligne protège contre les rançongiciels modernes."
+    )
     assert kb.derive_citations(unrelated, [hit]) == []
 
 
@@ -475,4 +486,34 @@ def test_status_counts_only_what_the_role_can_read(client, org_a, login, ai):
     assert (
         "confidential" in s_rssi["classifications"]
         and "confidential" not in s_exec["classifications"]
+    )
+
+
+def test_the_law_named_in_the_question_is_searched_first(client, org_a, login, ai):
+    h = login(org_a.users[Role.RSSI])
+    for i in range(1, 7):  # six textes plus « bavards » sur la classification
+        _upload(
+            client,
+            h,
+            name=f"guide-{i}.txt",
+            body=f"Guide {i}\n\nCe que demande la classification : la classification des actifs sur la classification {i}.",
+        )
+    _upload(
+        client,
+        h,
+        name="loi-05-20.txt",
+        body="Article 5\n\nLes actifs informationnels sont classés selon leur sensibilité.",
+        title="Loi n° 05-20",
+    )
+    query = "Que demande la loi 05-20 sur la classification ?"
+    r = client.post(f"{API}/search", headers=h, json={"query": query}).json()
+    assert r["hits"][0]["title"] == "Loi n° 05-20"
+
+
+def test_law_numbers_are_recognised_and_titles_count_as_sources():
+    assert kb._named_refs("La loi 05-20 et le décret n° 2-21-406 ?") == ["05-20", "2-21-406"]
+    assert kb._named_refs("Migrer avant 2030-2035 ?") == []
+    assert (
+        kb.unsupported_numbers("Selon le décret n° 2-21-406.", ["Décret n° 2-21-406 — texte OCR"])
+        == []
     )
