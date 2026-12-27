@@ -527,3 +527,14 @@ details[open] > summary ~ * {
 .fx-badge-alert > span:first-child {
   animation: pulse-dot 1.8s ease-in-out infinite;
 }
+
+/* Logo : une variante par thème (l'image masquée est aussi ignorée par les lecteurs d'écran). */
+.logo-dark {
+  display: none;
+}
+[data-theme='dark'] .logo-light {
+  display: none;
+}
+[data-theme='dark'] .logo-dark {
+  display: block;
+}

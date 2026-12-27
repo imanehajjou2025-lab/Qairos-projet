@@ -87,7 +87,11 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       <div
         className={`flex shrink-0 items-center justify-center border-b border-line ${collapsed ? 'h-[76px] px-1' : 'h-[110px] px-4'}`}
       >
-        <Logo compact={collapsed} size={collapsed ? 44 : 52} />
+        {collapsed ? (
+          <Logo variant="icon" className="size-[56px]" />
+        ) : (
+          <Logo className="w-full max-w-[228px]" />
+        )}
       </div>
       <nav
         aria-label="Navigation principale"

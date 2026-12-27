@@ -219,9 +219,9 @@ export function LoginPage() {
 
           {/* ----- connexion ----- */}
           <section className="order-1 lg:order-2">
-            {/* Logo officiel, à sa place d'origine : au-dessus de la connexion, sans aucune retouche */}
+            {/* Logo officiel complet, au-dessus de la connexion */}
             <div className="mx-auto flex w-full max-w-md justify-center">
-              <Logo size={72} />
+              <Logo variant="full" className="w-full max-w-[380px]" />
             </div>
             <form
               onSubmit={submit}

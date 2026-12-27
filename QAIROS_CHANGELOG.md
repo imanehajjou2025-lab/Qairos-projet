@@ -5,6 +5,11 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Logo officiel
+
+- Logo de `frontend/Logo.png` : versions claire et sombre, sans slogan dans le menu, bouclier seul menu replié,
+  complet à la connexion, icône d'onglet. Recréées par `scripts/make_logo.ps1`.
+
 ## 2026-12-27 — Énumérations et synthèse de l'assistant
 
 - « Quelles sont les… » : le passage qui annonce le nombre d'éléments passe en tête ; CSF 2.0 vérifié (six fonctions).
