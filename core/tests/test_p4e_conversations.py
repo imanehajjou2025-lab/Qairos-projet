@@ -7,6 +7,8 @@ from pathlib import Path
 import uuid
 
 
+import pytest
+
 from app.models import AiMessage, Role
 from app.services import conversation as conv
 from tests.test_p4a_real_service import real_ai  # noqa: F401
@@ -78,7 +80,7 @@ def test_intent_routing_is_deterministic(client, org_a, login, ai):  # noqa: F81
         and summary["analysis"]["kind"] == "summary"
     )
     assert any(e["name"].startswith("dashboard.") for e in _sent(ai)["context"]["engine_results"])
-    free = _say(client, h, cid, "Bonjour")
+    free = _say(client, h, cid, "Comment avancer sur ce sujet ?")
     assert free["assistant_message"]["intent"] == "chat"
 
 
@@ -87,7 +89,7 @@ def test_route_function_handles_accents_case_and_plural():
     assert route.intent == "knowledge"
     assert conv.route("Résumé global du tableau de bord", [], []).intent == "summary"
     assert conv.route("Pourquoi ces risques ?", [], []).intent == "clarify"
-    assert conv.route("Bonjour", [], []).intent == "chat"
+    assert conv.route("Comment avancer sur ce sujet ?", [], []).intent == "chat"
     assert conv.referenced_types("Le serveur et cette vulnérabilité") == [
         "asset",
         "technical_finding",
@@ -192,7 +194,11 @@ def test_failed_stream_keeps_the_question_stores_no_answer_and_conversation_surv
     real_ai(MockProvider(mode="truncated"))
     h = _h(login, org_a, Role.ANALYST)
     cid = _new(client, h)
-    r = client.post(f"{API}/{cid}/messages/stream", headers=h, json={"question": "Bonjour"})
+    r = client.post(
+        f"{API}/{cid}/messages/stream",
+        headers=h,
+        json={"question": "Comment avancer sur ce sujet ?"},
+    )
     names = [e for e, _ in events(r.text)]
     assert "error" in names and "result" not in names
     stored = client.get(f"{API}/{cid}", headers=h).json()["messages"]
@@ -226,3 +232,32 @@ def test_list_puts_the_most_recently_active_conversation_first(client, org_a, lo
     assert [c["id"] for c in client.get(API, headers=h).json()][:2] == [second, first]
     _say(client, h, first, "Bonjour")  # l'activité remonte la conversation
     assert [c["id"] for c in client.get(API, headers=h).json()][:2] == [first, second]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "bonsoir",
+        "Bonjour !",
+        "Salut, ça va ?",
+        "merci beaucoup",
+        "au revoir",
+        "Que peux-tu faire ?",
+    ],
+)
+def test_greetings_are_answered_without_the_model(text):
+    assert conv.route(text, [], []).intent == "smalltalk"
+
+
+def test_a_greeting_followed_by_a_question_is_routed_normally():
+    assert conv.route("Bonsoir, que dit la loi 05-20 ?", [], []).intent == "knowledge"
+    assert conv.route("Bonjour, quel est mon risque principal ?", [], []).intent != "smalltalk"
+
+
+def test_only_a_demonstrative_asks_which_object_is_meant():
+    asked = conv.route("Quel est le risque de cet actif ?", [], [])
+    assert asked.intent == "clarify" and "actif" in (asked.clarification or "")
+    assert conv.route("Explique la cryptographie utilisée", [], []).intent == "chat"
+    assert (
+        conv.route("Comment préparer la migration post-quantique ?", [], []).intent == "knowledge"
+    )

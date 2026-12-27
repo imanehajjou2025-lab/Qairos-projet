@@ -151,7 +151,7 @@ def post_message(
     )
     db.commit()  # la question est conservée même si le service IA est indisponible
     analysis: AiAnalysis | None = None
-    if route.intent == "clarify":
+    if route.intent in ("clarify", "smalltalk"):
         text = route.clarification or ""
     elif route.intent == "knowledge":
         if "knowledge.read" not in rbac.effective_permissions(db, user):
@@ -160,7 +160,9 @@ def post_message(
         db.commit()
         text = analysis.answer
     else:
-        if prepared is None:  # jamais : seules clarify et knowledge n'ont pas de contexte à envoyer
+        if (
+            prepared is None
+        ):  # jamais : seules clarify, smalltalk et knowledge n'ont pas de contexte
             raise HTTPException(500, "Contexte de conversation manquant")
         analysis = ai_api._ask(db, user, prepared)
         text = analysis.answer
@@ -196,7 +198,7 @@ def post_message_stream(
             hist2 = conv_svc.messages_of(session, conv2)[
                 :-1
             ]  # sans la question qu'on vient d'ajouter
-            if route.intent in ("clarify", "knowledge"):
+            if route.intent in ("clarify", "smalltalk", "knowledge"):
                 if route.intent == "knowledge":
                     analysis = ai_api._run(kb.ask, session, user, knowledge_query).analysis
                     session.commit()
@@ -212,7 +214,7 @@ def post_message_stream(
                     else None
                 )
             else:
-                if prepared is None:  # jamais : seules clarify et knowledge n'ont pas de contexte
+                if prepared is None:  # jamais : ces intentions sont traitées plus haut
                     raise HTTPException(500, "Contexte de conversation manquant")
                 task, path, bundle, b, q, plan = prepared
                 gen = ai_svc.stream(

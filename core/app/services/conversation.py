@@ -39,10 +39,42 @@ _KNOWLEDGE = re.compile(
     r"\b(iso|nist|norme|loi|decret|article|exigence|referentiel|fips|ml-?kem|ml-?dsa|slh-?dsa|"
     r"cndp|dgssi|dnssi|clause|csf|rgpd|cybersecurite)\b|\b05-20\b|\b09-08\b"
 )
+# « cet actif » désigne un objet précis ; « le risque », « la cryptographie » sont aussi des mots courants.
+_DEMONSTRATIVE = re.compile(r"\b(?:cet|cette|ce|ces)\s")
+# Question générale sur le post-quantique, sans objet visé : les textes chargés y répondent avec sources.
+_PQC = re.compile(r"\b(post[- ]?quantique|pqc)\b")
 _SUMMARY = re.compile(
     r"\b(synthese|resume global|tableau de bord|vue d'ensemble|bilan|ou en (est|sommes))\b"
 )
 SHORT_QUESTION_WORDS = 6
+
+# Messages de politesse : réponse fixe du Core, sans modèle (sinon il recopie la réponse précédente).
+# Le message ENTIER doit correspondre : « bonsoir, quels sont mes risques ? » suit le routage normal.
+_HELP = (
+    "Je peux expliquer un risque, un actif ou une échéance quantique, résumer la situation de "
+    "votre organisation, ou chercher dans les lois et normes chargées (réponse avec sources). "
+    "Que souhaitez-vous savoir ?"
+)
+_SMALLTALK: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"(bonjour|bonsoir|salut|coucou|hello|hi|salam( (alaykoum|aleykoum|alikom))?)"
+                r"( qairos)?( (comment )?(ca va|allez vous|vas tu))?"),
+     "Bonjour, je suis l'assistant QAIROS. " + _HELP),
+    (re.compile(r"(comment )?(ca va|allez vous|vas tu)"), "Je suis prêt à vous aider. " + _HELP),
+    (re.compile(r"(ok |super |parfait |d'accord )?merci( beaucoup| bien| pour (ta|votre) reponse)?"
+                r"|ok|d'accord|super|parfait"),
+     "Avec plaisir. Avez-vous une autre question ?"),
+    (re.compile(r"au revoir|a bientot|a plus|bonne (nuit|soiree|journee)"),
+     "Au revoir. Votre conversation reste enregistrée."),
+    (re.compile(r"(qui es tu|qui etes vous|que (sais|peux) tu faire|que pouvez vous faire|aide|help)"), _HELP),
+)  # fmt: skip
+
+
+def smalltalk(question: str) -> str | None:
+    """Réponse fixe si le message n'est qu'une salutation, un remerciement ou une demande d'aide."""
+    words = " ".join(re.sub(r"[^a-z' ]+", " ", _fold(question).replace("-", " ")).split())
+    if not words or re.search(r"\d", question):
+        return None
+    return next((reply for pattern, reply in _SMALLTALK if pattern.fullmatch(words)), None)
 
 
 def _fold(text: str) -> str:
@@ -53,7 +85,7 @@ def _fold(text: str) -> str:
 
 @dataclass
 class Route:
-    intent: str  # knowledge | summary | entity | chat | clarify
+    intent: str  # smalltalk | knowledge | summary | entity | chat | clarify
     entities: list[dict[str, str]] = field(default_factory=list)
     clarification: str | None = None
 
@@ -79,6 +111,8 @@ def last_entities(messages: list[AiMessage]) -> dict[str, dict[str, str]]:
 def route(question: str, explicit: list[dict[str, str]], history: list[AiMessage]) -> Route:
     """Choisit le module : base de connaissances, synthèse, objet précis, ou conversation libre."""
     folded = _fold(question)
+    if reply := smalltalk(question):
+        return Route("smalltalk", clarification=reply)
     if _KNOWLEDGE.search(folded):
         return Route("knowledge")
     if _SUMMARY.search(folded) and not explicit:
@@ -86,13 +120,16 @@ def route(question: str, explicit: list[dict[str, str]], history: list[AiMessage
     entities = list(explicit)
     have = {e["type"] for e in entities}
     memory = last_entities(history)
+    pointed = {
+        NOUNS[m.group(1)] for m in _REFERENCE.finditer(folded) if _DEMONSTRATIVE.match(m.group(0))
+    }
     for t in referenced_types(question):
         if t in have:
             continue
         if t in memory:
             entities.append(memory[t])
             have.add(t)
-        elif not explicit:
+        elif not explicit and t in pointed:
             label = next(k for k, v in NOUNS.items() if v == t)
             return Route(
                 "clarify",
@@ -101,6 +138,8 @@ def route(question: str, explicit: list[dict[str, str]], history: list[AiMessage
                     "conversation. Sélectionnez-le dans l'interface ou nommez-le."
                 ),
             )
+    if not entities and _PQC.search(folded):
+        return Route("knowledge")
     return Route("entity" if entities else "chat", entities=entities)
 
 

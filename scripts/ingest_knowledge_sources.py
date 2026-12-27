@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Charge les documents de `knowledge_sources/` dans le corpus commun de la base de connaissances (4B).
 
 Les documents sont des copies fournies par l'équipe pour le laboratoire. Les textes protégés (normes
@@ -37,6 +36,7 @@ NIST_DOCS = {
     "NIST.IR.8547.ipd.pdf": ("DOC-014", "NIST IR 8547 (projet initial) — transition vers la cryptographie post-quantique", "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8547.ipd.pdf"),
     "NIST.SP.800-57pt1r5.pdf": ("DOC-015", "NIST SP 800-57 partie 1 rév. 5 — gestion des clés cryptographiques", "https://nvlpubs.nist.gov/nistpubs/specialpublications/NIST.SP.800-57pt1r5.pdf"),
 }  # fmt: skip
+SUPERSEDED = {"DOC-014"}  # remplacé par la version finale : ni chargé ni réactivé
 APPROVER = "utilisatrice (message du 2026-12-23 : fichiers fournis pour le laboratoire)"
 
 
@@ -59,6 +59,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="découpe seulement, sans base ni modèle")
     ap.add_argument("--frameworks", action="store_true", help="ingère aussi les référentiels (identifiants et intitulés courts)")
     ap.add_argument("--replace-ocr", action="store_true", help="remplace les décrets OCR déjà chargés (nouvel OCR)")
+    ap.add_argument("--rechunk", action="store_true", help="recharge les documents dont le découpage a changé")
     ap.add_argument("--update-inventory", action="store_true", help="marque les documents chargés")
     args = ap.parse_args()
 
@@ -109,15 +110,14 @@ def main() -> int:
         return 0
 
     import httpx
+    from app.db import get_sessionmaker
+    from app.services import ai_gateway
     from qairos_ai.app import create_app as create_ai_app
     from qairos_ai.config import Settings as AiSettings
     from qairos_ai.providers.ollama import OllamaProvider
     from qairos_ai.quota import MemoryQuotaStore
     from sqlalchemy import select
     from starlette.testclient import TestClient as ServiceClient
-
-    from app.db import get_sessionmaker
-    from app.services import ai_gateway
 
     settings = AiSettings(
         _env_file=None, environment="test", ai_provider="ollama", ai_quota_backend="memory",
@@ -143,6 +143,8 @@ def main() -> int:
                 print("Aucun compte administrateur : créez une organisation d'abord.")
                 return 1
             for row, path, pages, title, classification in plan:
+                if row["doc_id"] in SUPERSEDED:
+                    continue
                 if args.replace_ocr and pages is not None:
                     from app.models.knowledge import KbDocument
 
@@ -156,6 +158,37 @@ def main() -> int:
                         db.delete(old)
                         db.commit()
                         print(f"{row['doc_id']}: ancien texte OCR retiré")
+                if args.rechunk:
+                    from app.models.knowledge import (
+                        KbChunk,
+                        KbDocument,
+                        KbDocumentStatus,
+                    )
+
+                    old = db.scalar(
+                        select(KbDocument).where(
+                            KbDocument.org_id.is_(None),
+                            KbDocument.sha256 == hashlib.sha256(path.read_bytes()).hexdigest(),
+                        )
+                    )
+                    if old is None or old.status != KbDocumentStatus.ACTIVE:
+                        continue  # ni ajout ni réactivation : seuls les documents actifs sont redécoupés
+                    else:
+                        stored = db.execute(
+                            select(KbChunk.section, KbChunk.text)
+                            .where(KbChunk.document_id == old.id)
+                            .order_by(KbChunk.ordinal)
+                        ).all()
+                        try:
+                            pieces = kb.chunk_pages(
+                                pages if pages is not None else kb.extract_pages(path.name, path.read_bytes())
+                            )
+                        except kb.KnowledgeError:
+                            pieces = []
+                        if pieces and [(p.section, p.text) for p in pieces] != [tuple(r) for r in stored]:
+                            db.delete(old)  # non validé : annulé si le rechargement échoue
+                            db.flush()
+                            print(f"{row['doc_id']}: découpage différent, rechargement")
                 try:
                     res = kb.ingest_document(
                         db,
@@ -171,6 +204,7 @@ def main() -> int:
                         max_chunks=1000,
                     )
                 except kb.KnowledgeError as exc:
+                    db.rollback()
                     print(f"{row['doc_id']}: REFUSÉ — {exc}")
                     continue
                 d = res.document

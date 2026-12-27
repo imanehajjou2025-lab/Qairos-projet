@@ -517,3 +517,14 @@ def test_law_numbers_are_recognised_and_titles_count_as_sources():
         kb.unsupported_numbers("Selon le décret n° 2-21-406.", ["Décret n° 2-21-406 — texte OCR"])
         == []
     )
+
+
+def test_running_headers_are_dropped_and_each_article_is_a_section():
+    page = (
+        "1294 BULLETIN OFFICIEL N° 6906 – 16 hija 1441 (6-8-2020)\n"
+        "Article 4 \nChaque entité audite ses systèmes d'information.\n"
+        "Article 5 \nLes actifs sont classés selon leur sensibilité.\n"
+    )
+    pieces = kb.chunk_pages([(2, page)])
+    assert [p.section for p in pieces] == ["Article 4", "Article 5"]
+    assert all("BULLETIN" not in p.text for p in pieces)

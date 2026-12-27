@@ -23,6 +23,16 @@ import {
   type Plan,
 } from './assistant';
 
+/** D'où vient la réponse : l'aiguillage est fait par QAIROS, pas par le modèle. */
+const ROUTE_LABEL: Record<string, string> = {
+  smalltalk: 'Réponse automatique, sans IA',
+  clarify: 'Précision demandée',
+  knowledge: 'Base de connaissances',
+  summary: 'Synthèse de l’organisation',
+  entity: 'Objet sélectionné',
+  chat: 'Conversation libre, sans source',
+};
+
 const CONFIDENCE: Record<string, [string, Tone]> = {
   high: ['Confiance élevée', 'success'],
   medium: ['Confiance moyenne', 'warning'],
@@ -325,6 +335,11 @@ function Chat() {
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'rounded-br-md bg-[image:var(--qairos-action)] text-white shadow-[0_0_18px_-6px_var(--color-accent)]' : 'rounded-bl-md border border-accent/30 bg-surface text-fg shadow-[var(--shadow-card)]'}`}
               >
+                {m.role !== 'user' && m.intent && ROUTE_LABEL[m.intent] && (
+                  <span className="mb-1 block text-[11px] font-semibold tracking-wide text-accent uppercase">
+                    {ROUTE_LABEL[m.intent]}
+                  </span>
+                )}
                 {m.content}
                 {m.role !== 'user' && m.analysis_id && (
                   <AnalysisDetails id={m.analysis_id} initial={analyses[m.analysis_id]} />

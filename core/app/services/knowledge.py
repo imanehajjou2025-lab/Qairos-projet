@@ -132,8 +132,16 @@ class Piece:
 
 
 _HEADING = re.compile(
-    r"^(?:#{1,6}\s+.+|(?:article|chapitre|section|titre|annexe)\s+[\w.]+.*|\d+(?:\.\d+){0,3}\s+\S.{2,100})$",
+    r"^(?:#{1,6}\s+.+|(?:article|chapitre|section|titre|annexe)\s+[\w.]+.*|\d{1,2}(?:\.\d+){0,3}\s+\S.{2,100})$",
     re.IGNORECASE,
+)
+
+
+# En-tête courant du Bulletin officiel (haut de chaque page) : ce n'est ni un titre ni du texte de loi.
+_RUNNING_HEADER = re.compile(r"^.{0,80}BULLETIN OFFICIEL.{0,80}$\n?", re.MULTILINE)
+# « Article 5 » seul sur sa ligne : souvent collé au paragraphe précédent dans les PDF.
+_ARTICLE_LINE = re.compile(
+    r"^[ \t]*((?:Article|ARTICLE)[ \t]+(?:premier|\d{1,3}(?:-\d+)?))[ \t]*$", re.MULTILINE
 )
 
 
@@ -174,9 +182,9 @@ def chunk_pages(pages: list[tuple[int | None, str]]) -> list[Piece]:
     c = _Chunker()
     for page, body in pages:
         c.page = page
-        paragraphs = [
-            p.strip() for p in re.split(r"\n\s*\n", body.replace("\r\n", "\n")) if p.strip()
-        ]
+        body = _RUNNING_HEADER.sub("", body.replace("\r\n", "\n"))
+        body = _ARTICLE_LINE.sub(r"\n\1", body)
+        paragraphs = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
         for para in paragraphs:
             first = para.splitlines()[0]
             if _is_heading(first):

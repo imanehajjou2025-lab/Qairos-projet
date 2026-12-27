@@ -5,6 +5,15 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Assistant : salutations, aiguillage, découpage des lois
+
+- Salutations, remerciements et demande d'aide : réponse fixe, sans modèle (idée reprise de SocAI : aiguiller avant le modèle, dire qui répond).
+- Seuls « cet/cette/ce/ces » demandent de quel objet on parle ; question générale post-quantique → base de connaissances.
+- En-tête « Bulletin officiel » retiré et une section par article ; textes rechargés (`--rechunk`).
+- Projet initial de l'IR 8547 désactivé dans le corpus.
+- Série de 12 questions avec Qwen 7B : CSF 2.0 faux (cinq fonctions au lieu de six), loi 09-08 art. 4 incomplète,
+  synthèse confuse. Les réponses restent des brouillons à relire.
+
 ## 2026-12-27 — Base de connaissances : texte nommé dans la question
 
 - « loi 05-20 », « décret n° 2-21-406 » : les passages du texte intégral nommé sont cherchés à part et passent en premier.
