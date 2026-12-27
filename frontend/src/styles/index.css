@@ -629,3 +629,90 @@ details[open] > summary ~ * {
   border-bottom: 0;
   padding-inline: 0.25rem;
 }
+
+/* Écrans fixes : le contenu chargé occupe la hauteur restante. */
+@media (min-width: 1024px) {
+  .fill-screen,
+  .fill-screen > div:last-child {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+}
+
+/* Diplôme de conformité : papier, double filet et sceaux reliés. */
+.compliance-paper {
+  border: 1px solid var(--qairos-line-strong);
+  background: var(--qairos-surface);
+  box-shadow: var(--shadow-card);
+}
+.compliance-frame {
+  border: 3px double color-mix(in srgb, #b08918 55%, transparent);
+  background-image:
+    radial-gradient(circle at 0 0, rgb(176 137 24 / 0.1), transparent 28%),
+    radial-gradient(circle at 100% 100%, rgb(21 154 145 / 0.12), transparent 30%),
+    repeating-radial-gradient(circle at 50% 120%, transparent 0 22px, rgb(23 59 112 / 0.035) 22px 23px);
+}
+.compliance-children {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding-top: 1.1rem;
+}
+.compliance-children::before,
+.compliance-children > .compliance-branch::before,
+.compliance-children > .compliance-branch::after {
+  content: '';
+  position: absolute;
+  border-color: var(--qairos-line-strong);
+  border-style: dashed;
+}
+.compliance-children::before {
+  top: 0;
+  left: 50%;
+  height: 0.55rem;
+  border-left-width: 2px;
+}
+.compliance-children > .compliance-branch {
+  position: relative;
+}
+.compliance-children > .compliance-branch::before {
+  top: -0.55rem;
+  left: -0.25rem;
+  right: -0.25rem;
+  border-top-width: 2px;
+}
+.compliance-children > .compliance-branch:first-child::before {
+  left: 50%;
+}
+.compliance-children > .compliance-branch:last-child::before {
+  right: 50%;
+}
+.compliance-children > .compliance-branch:only-child::before {
+  border: 0;
+}
+.compliance-children > .compliance-branch::after {
+  top: -0.55rem;
+  left: 50%;
+  height: 0.55rem;
+  border-left-width: 2px;
+}
+.seal-teeth {
+  transform-origin: 60px 60px;
+}
+button:hover .seal-teeth {
+  animation: seal-turn 12s linear infinite;
+}
+@keyframes seal-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:hover .seal-teeth {
+    animation: none;
+  }
+}

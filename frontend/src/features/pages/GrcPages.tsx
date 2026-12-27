@@ -10,10 +10,12 @@ import {
   ShieldCheck,
   Activity,
   CalendarClock,
-  Unlink,
+  ShieldQuestion,
+  ShieldX,
+  Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Insights } from '../../components/blocks/Insights';
 import {
   DetailHero,
   Empty,
@@ -25,19 +27,19 @@ import {
   Spotlight,
   Steps,
 } from '../../components/blocks/Detail';
+import { ComplianceSeals, type FrameworkSummary } from '../../components/blocks/ComplianceSeals';
 import { Drawer } from '../../components/blocks/Drawer';
 import { FormButton, options, range, type FieldSpec } from '../../components/blocks/FormDialog';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Form';
 import { useToast } from '../../components/ui/Toast';
-import { api } from '../../services/api';
+import { api, ApiError } from '../../services/api';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { Async } from '../../components/ui/Async';
 import { Badge, BandBadge, type Tone } from '../../components/ui/Badge';
-import { Card, CardHeader } from '../../components/ui/Card';
+import { Card } from '../../components/ui/Card';
 import { PageHeader } from '../../components/ui/PageHeader';
-import { ProgressBar } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { formatDate } from '../../services/format';
 import type { Mission, Risk } from '../../types/api';
@@ -126,7 +128,7 @@ function RiskDetail({ risk, done }: { risk: Risk; done: () => Promise<void> }) {
             <Badge tone={RISK_STATUS[risk.status]?.[1] ?? 'neutral'}>
               {RISK_STATUS[risk.status]?.[0] ?? risk.status}
             </Badge>
-            {risk.source === 'ai' && <Badge tone="primary">Brouillon IA</Badge>}
+            {risk.source === 'ai' && <Badge tone="primary">QAIROS IA</Badge>}
           </>
         }
         actions={
@@ -146,7 +148,7 @@ function RiskDetail({ risk, done }: { risk: Risk; done: () => Promise<void> }) {
               <FormButton
                 title="Accepter le risque"
                 variant="secondary"
-                intro="Décision humaine, tracée au journal."
+                intro="Votre arbitrage, signé et tracé au journal."
                 fields={[
                   { name: 'note', label: 'Justification', type: 'textarea', required: true, minLength: 5 },
                 ]}
@@ -328,7 +330,7 @@ export function RisksPage() {
     {
       key: 'src',
       header: 'Origine',
-      render: (r) => (r.source === 'ai' ? <Badge tone="primary">Brouillon IA</Badge> : 'Humain'),
+      render: (r) => (r.source === 'ai' ? <Badge tone="primary">QAIROS IA</Badge> : 'Expert métier'),
     },
     {
       key: 'rev',
@@ -421,27 +423,6 @@ export function RisksPage() {
   );
 }
 
-interface FrameworkSummary {
-  framework_id: string;
-  code: string;
-  name: string;
-  version: string | null;
-  requirements_total: number;
-  not_applicable: number;
-  applicable: number;
-  unverified_sources: number;
-  counts: {
-    compliant: number;
-    partial: number;
-    non_compliant: number;
-    not_assessed: number;
-    not_covered: number;
-  };
-  compliance_rate: number | null;
-  coverage_rate: number | null;
-}
-const pctOf = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)} %`);
-
 const ASSESSMENT = options([
   ['compliant', 'Conforme'],
   ['partial', 'Partiel'],
@@ -463,74 +444,149 @@ interface Requirement {
 
 function Requirements({ framework, done }: { framework: FrameworkSummary; done: () => Promise<void> }) {
   const { can } = useAuth();
+  const toast = useToast();
   const reqs = useApi<Requirement[]>(`/frameworks/${framework.framework_id}/requirements`);
   const controls = useApi<Control[]>('/controls');
+  const mappings = useApi<{ control_id: string; requirement_id: string }[]>('/mappings');
   const [query, setQuery] = useState('');
-  const q = query.toLowerCase();
-  const shown = (reqs.data ?? []).filter((r) => `${r.ref} ${r.title}`.toLowerCase().includes(q));
+  const [view, setView] = useState<'todo' | 'done' | 'all'>('todo');
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [target, setTarget] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const all = [...(reqs.data ?? [])].sort((a, b) => a.ref.localeCompare(b.ref, 'fr', { numeric: true }));
+  const links = new Map<string, Control[]>();
+  for (const m of mappings.data ?? []) {
+    const control = controls.data?.find((x) => x.id === m.control_id);
+    if (control) links.set(m.requirement_id, [...(links.get(m.requirement_id) ?? []), control]);
+  }
+  const protectedOnes = all.filter((r) => links.has(r.id));
+  const tabs = [
+    ['todo', 'À protéger', all.length - protectedOnes.length],
+    ['done', 'Protégées', protectedOnes.length],
+    ['all', 'Toutes', all.length],
+  ] as const;
+  const q = query.trim().toLowerCase();
+  const shown = all.filter(
+    (r) =>
+      (view === 'all' || links.has(r.id) === (view === 'done')) &&
+      (!q || `${r.ref} ${r.title}`.toLowerCase().includes(q)),
+  );
+  const editable = can('compliance.write');
+  const open = shown.filter((r) => !links.has(r.id));
+  const toggle = (id: string) =>
+    setPicked((set) => {
+      const next = new Set(set);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const protect = async () => {
+    setBusy(true);
+    let linked = 0;
+    try {
+      for (const requirement_id of picked) {
+        await api.post('/mappings', { control_id: target, requirement_id });
+        linked += 1;
+      }
+      setPicked(new Set());
+      toast.show('success', `${linked} exigence(s) protégée(s).`);
+    } catch (e) {
+      toast.show('error', e instanceof ApiError ? e.detail : String(e));
+    } finally {
+      await mappings.reload();
+      await done();
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-3 text-sm">
-      <Spotlight
-        ratio={framework.compliance_rate ?? 0}
-        value={framework.compliance_rate === null ? '—' : `${Math.round(framework.compliance_rate * 100)} %`}
-        kicker={`${framework.code}${framework.version ? ` · ${framework.version}` : ''}`}
-        title="Niveau de conformité"
-      >
-        {framework.counts.compliant} conforme(s), {framework.counts.partial} partielle(s),{' '}
-        {framework.counts.non_compliant} non conforme(s)
-      </Spotlight>
-      <Gauges>
-        <Gauge label="Exigences" ratio={1} text={framework.requirements_total} />
-        <Gauge
-          label="Couverture"
-          ratio={framework.coverage_rate ?? 0}
-          text={framework.coverage_rate === null ? '—' : `${Math.round(framework.coverage_rate * 100)} %`}
-        />
-        <Gauge
-          label="Sans contrôle"
-          ratio={framework.counts.not_covered / (framework.requirements_total || 1)}
-          text={framework.counts.not_covered}
-        />
-      </Gauges>
+      <div>
+        <div className="mb-1 flex justify-between text-xs text-fg-muted">
+          <span>Exigences protégées</span>
+          <strong className="text-fg">
+            {protectedOnes.length} / {all.length}
+          </strong>
+        </div>
+        <span className="block h-2 overflow-hidden rounded-full bg-surface-3">
+          <span
+            className="block h-full rounded-full bg-[image:var(--qairos-action)] transition-all"
+            style={{ width: `${(protectedOnes.length / (all.length || 1)) * 100}%` }}
+          />
+        </span>
+      </div>
+      <div className="flex gap-1 rounded-full bg-surface-2 p-1" role="group" aria-label="Filtre">
+        {tabs.map(([id, label, count]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={view === id}
+            onClick={() => setView(id)}
+            className={`flex-1 rounded-full py-1.5 text-xs font-bold transition ${view === id ? 'bg-surface text-fg shadow' : 'text-fg-muted hover:text-fg'}`}
+          >
+            {label} · {count}
+          </button>
+        ))}
+      </div>
       <input
         aria-label="Rechercher une exigence"
-        placeholder="Rechercher une exigence…"
+        placeholder="Rechercher un numéro ou un mot…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="h-9 w-full rounded-[var(--radius-control)] border border-line bg-canvas/60 px-3 text-sm text-fg"
+        className="h-10 w-full rounded-full border border-line bg-canvas/60 px-4 text-sm text-fg"
       />
-      <ul className="space-y-2">
-        {shown.slice(0, 40).map((r) => (
-          <li key={r.id} className="space-y-2 rounded-xl border border-line bg-surface px-3 py-2">
-            <p className="text-fg">
-              <span className="font-mono text-xs text-fg-subtle">{r.ref}</span> {r.title}
-              {!r.source_verified && <Badge tone="warning">à vérifier</Badge>}
-            </p>
-            {can('compliance.write') && (
-              <div className="flex flex-wrap gap-2">
-                <FormButton
-                  title={`Couvrir ${r.ref} par un contrôle`}
-                  variant="secondary"
-                  size="sm"
-                  fields={[
-                    {
-                      name: 'control_id',
-                      label: 'Contrôle',
-                      type: 'select',
-                      required: true,
-                      options: (controls.data ?? []).map((c) => ({
-                        value: c.id,
-                        label: `${c.code} — ${c.name}`,
-                      })),
-                    },
-                  ]}
-                  submit={(b) =>
-                    api.post('/mappings', { ...(b as Record<string, unknown>), requirement_id: r.id })
-                  }
-                  onDone={done}
-                >
-                  Lier un contrôle
-                </FormButton>
+      {editable && open.length > 0 && (
+        <label className="flex items-center gap-2 px-3 text-xs font-semibold text-fg-muted">
+          <input
+            type="checkbox"
+            checked={open.every((r) => picked.has(r.id))}
+            onChange={(e) => setPicked(new Set(e.target.checked ? open.map((r) => r.id) : []))}
+          />
+          Tout cocher ({open.length})
+        </label>
+      )}
+      <ul className="space-y-1.5">
+        {shown.map((r) => {
+          const held = links.get(r.id);
+          return (
+            <li key={r.id} className="flex items-stretch gap-1">
+              <label
+                className={`flex min-w-0 flex-1 items-start gap-3 rounded-2xl border px-3 py-2.5 transition ${picked.has(r.id) ? 'border-accent bg-accent/10' : 'border-line bg-surface'} ${editable && !held ? 'cursor-pointer hover:border-accent/60' : ''}`}
+              >
+                {held ? (
+                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-label="Protégée" />
+                ) : (
+                  editable && (
+                    <input
+                      type="checkbox"
+                      className="mt-1 shrink-0"
+                      checked={picked.has(r.id)}
+                      onChange={() => toggle(r.id)}
+                    />
+                  )
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="text-fg">
+                    <strong className="mr-2 font-mono text-xs text-accent">{r.ref}</strong>
+                    {r.title}
+                  </span>
+                  {held && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {held.map((x) => (
+                        <span
+                          key={x.id}
+                          className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-fg"
+                        >
+                          {x.code} · {x.name}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  {!r.source_verified && <Badge tone="warning">à vérifier</Badge>}
+                </span>
+              </label>
+              {editable && (
                 <FormButton
                   title={`Applicabilité de ${r.ref}`}
                   variant="ghost"
@@ -544,204 +600,247 @@ function Requirements({ framework, done }: { framework: FrameworkSummary; done: 
                     },
                     { name: 'justification', label: 'Justification', type: 'textarea' },
                   ]}
-                  submit={(b) => api.put(`/requirements/${r.id}/applicability`, b)}
+                  submit={(body) => api.put(`/requirements/${r.id}/applicability`, body)}
                   onDone={done}
                 >
-                  Applicabilité
+                  <SlidersHorizontal className="size-4" aria-label={`Applicabilité de ${r.ref}`} />
                 </FormButton>
-              </div>
-            )}
+              )}
+            </li>
+          );
+        })}
+        {reqs.data && shown.length === 0 && (
+          <li className="py-6 text-center text-fg-muted">
+            {view === 'done' && !q
+              ? 'Rien n’est encore protégé : commencez par « À protéger ».'
+              : 'Aucune exigence trouvée.'}
           </li>
-        ))}
+        )}
       </ul>
-      {shown.length > 40 && (
-        <p className="text-fg-subtle">{shown.length - 40} autre(s) : affinez la recherche.</p>
+      {picked.size > 0 && (
+        <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-2 rounded-2xl bg-[linear-gradient(115deg,#14254f,#127a78)] p-3 text-white shadow-xl">
+          <strong className="text-sm">{picked.size} choisie(s)</strong>
+          {controls.data?.length ? (
+            <>
+              <Select
+                aria-label="Rempart qui les protège"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+                className="min-w-40 flex-1"
+              >
+                <option value="">Choisir un rempart…</option>
+                {controls.data.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.code} — {x.name}
+                  </option>
+                ))}
+              </Select>
+              <Button variant="primary" loading={busy} disabled={!target} onClick={() => void protect()}>
+                Protéger
+              </Button>
+            </>
+          ) : (
+            <span className="text-xs">Créez d’abord un rempart dans l’onglet « Remparts ».</span>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
+const RAMPART: Record<string, [string, typeof ShieldCheck]> = {
+  compliant: ['var(--qairos-success)', ShieldCheck],
+  partial: ['#D99A32', ShieldAlert],
+  non_compliant: ['#D94B50', ShieldX],
+};
+
+/** Mesures courantes proposées en un clic : elles ne sont créées que si on les choisit. */
+const IDEAS = [
+  ['SEC-ACC', 'Authentification forte des accès sensibles'],
+  ['SEC-SAV', 'Sauvegardes chiffrées et restauration testée'],
+  ['SEC-TLS', 'Chiffrement des flux avec TLS à jour'],
+  ['SEC-VUL', 'Correction des vulnérabilités dans les délais'],
+  ['SEC-LOG', 'Journalisation et surveillance des événements'],
+  ['SEC-PQC', 'Inventaire cryptographique et migration post-quantique'],
+] as const;
+
 function Controls({ done }: { done: () => Promise<void> }) {
   const { can } = useAuth();
+  const toast = useToast();
   const controls = useApi<Control[]>('/controls');
+  const mappings = useApi<{ control_id: string }[]>('/mappings');
   const reload = async () => {
-    await controls.reload();
+    await Promise.all([controls.reload(), mappings.reload()]);
     await done();
   };
+  const list = controls.data ?? [];
+  const covered = (id: string) => (mappings.data ?? []).filter((m) => m.control_id === id).length;
+  const adopt = async (code: string, name: string) => {
+    try {
+      await api.post('/controls', { code, name });
+      toast.show('success', `Rempart ${code} ajouté.`);
+      await reload();
+    } catch (e) {
+      toast.show('error', e instanceof ApiError ? e.detail : String(e));
+    }
+  };
+  const ideas = IDEAS.filter(([code, name]) => !list.some((x) => x.code === code || x.name === name));
   return (
-    <Card className="mt-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <h2 className="font-semibold text-fg">Contrôles de l’organisation</h2>
+    <div className="space-y-4">
+      <ul className="fx-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {list.map((control) => {
+          const [color, Icon] = RAMPART[control.status] ?? ['#8A99B0', ShieldQuestion];
+          const count = covered(control.id);
+          return (
+            <li
+              key={control.id}
+              className="relative flex flex-col gap-3 overflow-hidden rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+            >
+              <Icon
+                className="pointer-events-none absolute -top-4 -right-4 size-28 opacity-10"
+                style={{ color }}
+                aria-hidden
+              />
+              <span className="flex items-center gap-3">
+                <span
+                  className="flex size-11 items-center justify-center rounded-2xl"
+                  style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+                >
+                  <Icon className="size-6" aria-hidden />
+                </span>
+                <span>
+                  <span className="block font-mono text-[11px] text-fg-subtle">{control.code}</span>
+                  <span className="text-xs font-bold" style={{ color }}>
+                    {ASSESSMENT.find((x) => x.value === control.status)?.label ?? 'À évaluer'}
+                  </span>
+                </span>
+              </span>
+              <span className="font-semibold text-fg">{control.name}</span>
+              <span className="mt-auto flex items-center justify-between gap-2 text-xs text-fg-muted">
+                {count ? `Protège ${count} exigence(s)` : 'Pas encore relié à une exigence'}
+                {can('compliance.write') && (
+                  <FormButton
+                    title={`Évaluer ${control.code}`}
+                    variant="secondary"
+                    size="sm"
+                    fields={[
+                      {
+                        name: 'status',
+                        label: 'Résultat',
+                        type: 'select',
+                        required: true,
+                        options: ASSESSMENT,
+                        initial: control.status,
+                      },
+                      { name: 'notes', label: 'Notes', type: 'textarea' },
+                    ]}
+                    submit={(b) => api.put(`/controls/${control.id}/assessment`, b)}
+                    onDone={reload}
+                  >
+                    Évaluer
+                  </FormButton>
+                )}
+              </span>
+            </li>
+          );
+        })}
         {can('compliance.write') && (
-          <FormButton
-            title="Nouveau contrôle"
-            fields={[
-              { name: 'code', label: 'Code', required: true },
-              { name: 'name', label: 'Intitulé', required: true, minLength: 3 },
-              { name: 'description', label: 'Description', type: 'textarea' },
-            ]}
-            submit={(b) => api.post('/controls', b)}
-            onDone={reload}
-          >
-            Nouveau contrôle
-          </FormButton>
-        )}
-      </div>
-      <ul className="divide-y divide-line px-4 pb-3 text-sm">
-        {(controls.data ?? []).map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center gap-3 py-2">
-            <span className="font-mono text-xs text-fg-subtle">{c.code}</span>
-            <span className="text-fg">{c.name}</span>
-            <span className="ml-auto text-fg-muted">
-              {ASSESSMENT.find((a) => a.value === c.status)?.label ?? c.status}
-            </span>
-            {can('compliance.write') && (
-              <FormButton
-                title={`Évaluer ${c.code}`}
-                variant="secondary"
-                size="sm"
-                fields={[
-                  {
-                    name: 'status',
-                    label: 'Résultat',
-                    type: 'select',
-                    required: true,
-                    options: ASSESSMENT,
-                    initial: c.status,
-                  },
-                  { name: 'notes', label: 'Notes', type: 'textarea' },
-                ]}
-                submit={(b) => api.put(`/controls/${c.id}/assessment`, b)}
-                onDone={reload}
-              >
-                Évaluer
-              </FormButton>
-            )}
+          <li className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-line-strong p-4 text-center">
+            <span className="text-sm text-fg-muted">Une protection en place chez vous ?</span>
+            <FormButton
+              title="Nouveau contrôle"
+              fields={[
+                { name: 'code', label: 'Code', required: true },
+                { name: 'name', label: 'Intitulé', required: true, minLength: 3 },
+                { name: 'description', label: 'Description', type: 'textarea' },
+              ]}
+              submit={(b) => api.post('/controls', b)}
+              onDone={reload}
+            >
+              Ajouter un rempart
+            </FormButton>
           </li>
-        ))}
-        {controls.data?.length === 0 && <li className="py-3 text-fg-muted">Aucun contrôle.</li>}
+        )}
       </ul>
-    </Card>
+      {can('compliance.write') && ideas.length > 0 && (
+        <section className="rounded-3xl bg-[linear-gradient(115deg,#14254f,#173b70_55%,#127a78)] p-4 text-white">
+          <h2 className="flex items-center gap-2 text-sm font-bold">
+            <Sparkles className="size-4 text-[#8ff0e6]" aria-hidden />
+            Remparts suggérés, à adopter en un clic
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {ideas.map(([code, name]) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => void adopt(code, name)}
+                className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold transition hover:bg-white/25"
+              >
+                + {name}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
   );
 }
-
-const average = (values: (number | null)[]) =>
-  values.reduce<number>((t, v) => t + (v ?? 0), 0) / (values.length || 1);
-const sum = (values: number[]) => values.reduce((t, v) => t + v, 0);
-
-const complianceInsights = (rows: FrameworkSummary[]) => {
-  const total = sum(rows.map((f) => f.requirements_total)) || 1;
-  const uncovered = sum(rows.map((f) => f.counts.not_covered));
-  const gaps = sum(rows.map((f) => f.counts.non_compliant + f.counts.partial));
-  return [
-    {
-      label: 'Conformité moyenne',
-      value: `${Math.round(average(rows.map((f) => f.compliance_rate)) * 100)} %`,
-      hint: `sur ${rows.length} référentiel(s)`,
-      icon: <BadgeCheck />,
-      ratio: average(rows.map((f) => f.compliance_rate)),
-      tone: 'good' as const,
-    },
-    {
-      label: 'Écarts à combler',
-      value: gaps,
-      hint: 'exigences partielles ou non conformes',
-      icon: <Flame />,
-      ratio: gaps / total,
-      tone: 'bad' as const,
-    },
-    {
-      label: 'Sans contrôle',
-      value: uncovered,
-      hint: `sur ${total} exigences`,
-      icon: <Unlink />,
-      ratio: uncovered / total,
-      tone: 'warn' as const,
-    },
-  ];
-};
 
 export function CompliancePage() {
   const state = useApi<FrameworkSummary[]>('/compliance/summary');
   const [open, setOpen] = useState<string | null>(null);
+  const [view, setView] = useState<'shields' | 'controls'>('shields');
   const selected = state.data?.find((f) => f.framework_id === open);
   return (
     <>
       <PageHeader
+        compact
         icon={<BadgeCheck className="size-7" />}
         title="Conformité"
-        description="ISO 27001, NIST CSF, lois 05-20 et 09-08 : voyez vos écarts avant l’auditeur."
+        description="Vos lois et vos normes, en sceaux à décrocher : devancez l’auditeur."
         live
-      />
-      <Async state={state}>
-        {(rows) =>
-          rows.length === 0 ? (
-            <Card>
-              <p className="px-6 py-12 text-center text-sm text-fg-muted">
-                Aucun référentiel importé pour cette organisation.
-              </p>
-            </Card>
-          ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="lg:col-span-2">
-                <Insights items={complianceInsights(rows)} />
-              </div>
-              {rows.map((f) => (
-                <Card key={f.framework_id}>
-                  <CardHeader
-                    title={f.name}
-                    subtitle={`${f.code}${f.version ? ` · ${f.version}` : ''} · ${f.applicable} exigence(s) applicable(s) sur ${f.requirements_total}`}
-                    actions={
-                      f.unverified_sources > 0 ? (
-                        <Badge tone="warning" title="Intitulés non encore confrontés au texte officiel">
-                          {f.unverified_sources} source(s) non vérifiée(s)
-                        </Badge>
-                      ) : (
-                        <Badge tone="success" dot>
-                          Sources vérifiées
-                        </Badge>
-                      )
-                    }
-                  />
-                  <div className="space-y-4 px-5 py-4">
-                    <Button size="sm" onClick={() => setOpen(f.framework_id)}>
-                      Voir les exigences
-                    </Button>
-                    <div>
-                      <div className="mb-1 flex justify-between text-xs">
-                        <span className="text-fg-muted">Conformité</span>
-                        <span className="font-semibold text-fg">{pctOf(f.compliance_rate)}</span>
-                      </div>
-                      <ProgressBar value={(f.compliance_rate ?? 0) * 100} tone="success" />
-                    </div>
-                    <div>
-                      <div className="mb-1 flex justify-between text-xs">
-                        <span className="text-fg-muted">Couverture par des contrôles</span>
-                        <span className="font-semibold text-fg">{pctOf(f.coverage_rate)}</span>
-                      </div>
-                      <ProgressBar value={(f.coverage_rate ?? 0) * 100} />
-                    </div>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <Badge tone="success" dot>
-                        {f.counts.compliant} conformes
-                      </Badge>
-                      <Badge tone="warning" dot>
-                        {f.counts.partial} partielles
-                      </Badge>
-                      <Badge tone="critical" dot>
-                        {f.counts.non_compliant} non conformes
-                      </Badge>
-                      <Badge tone="neutral">{f.counts.not_assessed} non évaluées</Badge>
-                      <Badge tone="neutral">{f.counts.not_covered} sans contrôle</Badge>
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          )
+        actions={
+          <>
+            {(
+              [
+                ['shields', 'Diplôme'],
+                ['controls', 'Remparts'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={view === id}
+                onClick={() => setView(id)}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${view === id ? 'bg-white! text-[#14254f]!' : 'border border-white/30 text-white hover:bg-white/15'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </>
         }
-      </Async>
-      <Controls done={state.reload} />
+      />
+      {view === 'controls' ? (
+        <div className="min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <Controls done={state.reload} />
+        </div>
+      ) : (
+        <div className="fill-screen">
+          <Async state={state}>
+            {(rows) =>
+              rows.length === 0 ? (
+                <Card>
+                  <p className="px-6 py-12 text-center text-sm text-fg-muted">
+                    Aucun référentiel importé pour cette organisation.
+                  </p>
+                </Card>
+              ) : (
+                <ComplianceSeals rows={rows} open={setOpen} />
+              )
+            }
+          </Async>
+        </div>
+      )}
       <Drawer open={!!selected} title={selected?.name} onClose={() => setOpen(null)} width="max-w-2xl">
         {selected && <Requirements key={selected.framework_id} framework={selected} done={state.reload} />}
       </Drawer>

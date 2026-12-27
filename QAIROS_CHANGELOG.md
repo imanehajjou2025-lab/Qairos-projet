@@ -5,6 +5,13 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Conformité, assistant et carte en écrans fixes
+
+- Conformité : diplôme à sceaux hiérarchisé (loi → décrets, norme → guides), fiche avec liaison groupée aux contrôles, contrôles présentés en « remparts ».
+- Référentiels chargés dans la base de démonstration : ISO 27005, NIST CSF, annexe A, décrets 2-08-518, 2-09-165, 2-21-406.
+- Assistant IA : écran fixe, étiquettes retirées des réponses, sujet reconnu automatiquement, feuille de route redessinée.
+- Cartographie en écran fixe ; libellés plus valorisants.
+
 ## 2026-12-27 — Q-THREAT : catalogues publics et applicabilité
 
 - Catalogues chargés dans la base de démonstration : CISA KEV 2026.12.23, FIRST EPSS du 2026-12-27, NVD limité aux 30 CVE présentes.

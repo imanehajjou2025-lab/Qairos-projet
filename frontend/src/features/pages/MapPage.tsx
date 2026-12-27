@@ -25,7 +25,6 @@ import {
   Unlink,
   Workflow,
 } from 'lucide-react';
-import { Insights } from '../../components/blocks/Insights';
 import { TYPE_ICON } from './assetLabels';
 import { DetailHero, InfoGrid, Spotlight } from '../../components/blocks/Detail';
 import { Drawer } from '../../components/blocks/Drawer';
@@ -316,13 +315,16 @@ export function MapPage() {
   return (
     <>
       <PageHeader
+        compact
         icon={<Network className="size-7" />}
         title="Cartographie"
         description="Voyez d’un regard ce qui relie vos métiers, vos actifs et l’urgence quantique."
         live
         actions={actions}
       />
-      <Async state={state}>{(g) => <GraphView graph={g} onSelect={setSel} filter={select} />}</Async>
+      <div className="fill-screen">
+        <Async state={state}>{(g) => <GraphView graph={g} onSelect={setSel} filter={select} />}</Async>
+      </div>
       <Drawer
         open={!!sel}
         onClose={() => setSel(null)}
@@ -379,7 +381,6 @@ function GraphView({
       style: { opacity: focus && !focus.has(n.id) ? 0.2 : 1, transition: 'opacity .2s' },
     })),
   ];
-  const rows = Math.max(1, ...columns.map((x) => placed.filter((n) => n.position.x === x).length));
   const edges: Edge[] = essential(graph.edges).map((e) => {
     const supports = e.kind === 'supports';
     const source = supports ? e.target : e.source;
@@ -413,61 +414,49 @@ function GraphView({
         <p className="px-6 py-12 text-center text-sm text-fg-muted">Aucun élément à cartographier.</p>
       </Card>
     );
+  const loose = graph.nodes.filter((n) => !links.has(n.id) && n.kind !== 'zone');
+  const stats = [
+    { label: 'Métiers', value: graph.nodes.filter((n) => n.kind === 'service').length, icon: Briefcase },
+    {
+      label: 'Dépendances',
+      value: graph.edges.filter((e) => e.kind === 'dependency').length,
+      icon: Workflow,
+    },
+    { label: 'Urgence quantique', value: hot, icon: AlarmClock },
+    { label: 'Isolés', value: count((n) => !links.has(n.id)), icon: Unlink },
+  ];
   return (
-    <div className="space-y-4">
-      <Insights
-        items={[
-          {
-            label: 'Métiers cartographiés',
-            value: graph.nodes.filter((n) => n.kind === 'service').length,
-            hint: 'services reliés à leurs actifs',
-            icon: <Briefcase />,
-          },
-          {
-            label: 'Liens de dépendance',
-            value: graph.edges.filter((e) => e.kind === 'dependency').length,
-            hint: 'qui s’appuie sur qui',
-            icon: <Workflow />,
-          },
-          {
-            label: 'Urgence quantique',
-            value: hot,
-            hint: 'actif(s) urgent(s) ou en retard',
-            icon: <AlarmClock />,
-            tone: hot ? 'warn' : 'good',
-          },
-          {
-            label: 'Actifs isolés',
-            value: count((n) => !links.has(n.id)),
-            hint: 'aucun lien déclaré : à compléter',
-            icon: <Unlink />,
-            ratio: count((n) => !links.has(n.id)) / (assets.length || 1),
-          },
-        ]}
-      />
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-          <div className="relative w-full max-w-xs">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-subtle"
-              aria-hidden
-            />
-            <Input
-              aria-label="Repérer sur la carte"
-              placeholder="Repérer sur la carte…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="rounded-full! pl-10"
-            />
-          </div>
-          {filter}
-          <span className="ml-auto text-xs text-fg-muted">Survolez un élément pour voir toute sa chaîne</span>
+    <section className="flex min-h-[40rem] flex-col rounded-[2rem] bg-[linear-gradient(140deg,#173b70,#14254f_45%,#127a78)] p-2 shadow-[0_24px_50px_-24px_rgb(20_37_79/0.75)] lg:min-h-0 lg:flex-1">
+      <div className="flex flex-wrap items-center gap-2.5 px-3 pt-1 pb-3">
+        <div className="relative w-full max-w-64">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-subtle"
+            aria-hidden
+          />
+          <Input
+            aria-label="Repérer sur la carte"
+            placeholder="Repérer sur la carte…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="rounded-full! pl-10"
+          />
         </div>
-        <div
-          className="bg-surface-2/40"
-          style={{ height: Math.min(760, Math.max(420, rows * ROW + 160)) }}
-          data-testid="graph"
-        >
+        {filter}
+        <dl className="ml-auto flex flex-wrap gap-2">
+          {stats.map(({ label, value, icon: Icon }) => (
+            <div
+              key={label}
+              className="flex items-center gap-2.5 rounded-2xl border border-white/20 bg-white/10 px-3 py-1.5 text-white"
+            >
+              <Icon className="size-4 text-[#8ff0e6]" aria-hidden />
+              <dt className="order-2 text-[11px] text-white/75">{label}</dt>
+              <dd className="order-1 text-lg leading-none font-bold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-surface">
+        <div className="absolute inset-0" data-testid="graph">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -489,36 +478,34 @@ function GraphView({
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
-        {graph.nodes.some((n) => !links.has(n.id) && n.kind !== 'zone') && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-line-strong px-4 py-3">
-            <span className="mr-1 text-xs font-bold text-fg-muted">Sans lien déclaré</span>
-            {graph.nodes
-              .filter((n) => !links.has(n.id) && n.kind !== 'zone')
-              .map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => onSelect(n)}
-                  className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-fg transition hover:border-accent hover:text-accent"
-                >
-                  {n.label}
-                </button>
-              ))}
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-xs text-fg-muted">
-          {Object.entries(QUANTUM).map(([k, q]) => (
-            <span key={k} className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-1.5 rounded-full" style={{ background: q.color }} aria-hidden />
-              {q.label}
-            </span>
-          ))}
-          <span className="ml-auto">
-            Bleu : dépend de · orange pointillé : flux réseau · gris : porte un service
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 pt-2 pb-0.5 text-xs text-white/85">
+        {Object.entries(QUANTUM).map(([k, q]) => (
+          <span key={k} className="inline-flex items-center gap-1.5">
+            <span className="h-3 w-1.5 rounded-full" style={{ background: q.color }} aria-hidden />
+            {q.label}
           </span>
+        ))}
+        <span className="ml-auto text-white/65">
+          Bleu : dépend de · orange : flux · gris : porte un service
+        </span>
+      </div>
+      {loose.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto px-3 pt-1.5 pb-1">
+          <span className="shrink-0 text-xs font-bold text-[#8ff0e6]">À relier</span>
+          {loose.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              onClick={() => onSelect(n)}
+              className="shrink-0 rounded-full border border-white/25 bg-white/10 px-3 py-0.5 text-xs font-semibold text-white transition hover:bg-white/25"
+            >
+              {n.label}
+            </button>
+          ))}
         </div>
-      </Card>
-    </div>
+      )}
+    </section>
   );
 }
 

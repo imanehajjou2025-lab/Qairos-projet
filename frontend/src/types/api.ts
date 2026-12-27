@@ -13,10 +13,10 @@ export interface CurrentUser {
 }
 
 export const ROLE_LABEL: Record<Role, string> = {
-  admin: 'Administrateur',
+  admin: 'Pilote plateforme',
   rssi: 'RSSI',
-  analyst: 'Analyste',
-  auditor: 'Auditeur',
+  analyst: 'Analyse cyber',
+  auditor: 'Audit & assurance',
   executive: 'Direction',
   ai_service: 'Service IA',
 };

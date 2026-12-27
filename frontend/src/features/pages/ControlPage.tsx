@@ -216,7 +216,7 @@ function Detail({ r, done }: { r: Remediation; done: () => Promise<void> }) {
         badges={
           <>
             {badge(r.status)}
-            {r.source === 'ai' && <Badge tone="primary">Brouillon IA</Badge>}
+            {r.source === 'ai' && <Badge tone="primary">QAIROS IA</Badge>}
           </>
         }
       />
@@ -294,7 +294,7 @@ export function ControlPage() {
     {
       key: 'src',
       header: 'Origine',
-      render: (r) => (r.source === 'ai' ? <Badge tone="primary">Brouillon IA</Badge> : 'Humain'),
+      render: (r) => (r.source === 'ai' ? <Badge tone="primary">QAIROS IA</Badge> : 'Expert métier'),
     },
   ];
 

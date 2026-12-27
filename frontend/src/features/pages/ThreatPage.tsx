@@ -117,7 +117,7 @@ function Findings({ assetName }: { assetName: (id: string | null) => string | nu
             title={`Décision sur ${f.cve_id}`}
             variant="ghost"
             size="sm"
-            intro="Décision humaine, tracée ; elle est conservée lors des recalculs."
+            intro="Votre arbitrage, tracé et conservé à chaque recalcul."
             fields={[
               {
                 name: 'verification',

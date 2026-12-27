@@ -8,6 +8,7 @@ export function PageHeader({
   badges,
   actions,
   live = false,
+  compact = false,
 }: {
   icon: ReactNode;
   title: string;
@@ -15,9 +16,12 @@ export function PageHeader({
   badges?: ReactNode;
   actions?: ReactNode;
   live?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <header className="relative mb-6 overflow-hidden rounded-3xl border border-[#2cbdb2]/55 bg-[linear-gradient(115deg,#173b70_0%,#14254f_38%,#0f2f57_66%,#127a78_118%)] px-5 py-4 text-white shadow-[0_0_0_1px_rgb(44_189_178/0.12),0_0_30px_-8px_rgb(21_154_145/0.6),0_18px_40px_-22px_rgb(23_59_112/0.8)]">
+    <header
+      className={`${compact ? 'mb-3 py-3' : 'mb-6 py-4'} relative shrink-0 overflow-hidden rounded-3xl border border-[#2cbdb2]/55 bg-[linear-gradient(115deg,#173b70_0%,#14254f_38%,#0f2f57_66%,#127a78_118%)] px-5 text-white shadow-[0_0_0_1px_rgb(44_189_178/0.12),0_0_30px_-8px_rgb(21_154_145/0.6),0_18px_40px_-22px_rgb(23_59_112/0.8)]`}
+    >
       <div
         className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,transparent,#8ff0e6,transparent)]"
         aria-hidden

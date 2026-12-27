@@ -61,7 +61,7 @@ const DASH: Step[] = [
 const ASSIST_INTRO: Step[] = [
   { pose: 'doorOut', ms: 1700, say: 'Bienvenue sur l’assistant IA !' },
   { pose: 'think', ms: 3600, say: 'Risques, échéances, conformité : je cherche.' },
-  { pose: 'laugh', ms: 3000, say: 'Mes réponses sont des brouillons, à vous de valider !' },
+  { pose: 'laugh', ms: 3000, say: 'Je propose, vous décidez !' },
   { pose: 'wink', ms: 3200, say: 'Posez votre question.' },
 ];
 const ASSIST_CYCLE: Step[] = [

@@ -328,7 +328,7 @@ export function RolesPage() {
       <PageHeader
         icon={<KeyRound className="size-7" />}
         title="Rôles et permissions"
-        description="Des droits clairs pour chacun, et des décisions réservées aux humains."
+        description="Le bon accès à la bonne personne : chaque décision sensible a son garant."
         live
       />
       <Async state={state}>
@@ -364,7 +364,7 @@ export function RolesPage() {
                       <tr>
                         <td className="border-b border-line/70 px-4 py-2.5">
                           <p className="text-fg">
-                            {p.label} {p.human_only && <Badge tone="warning">humain</Badge>}
+                            {p.label} {p.human_only && <Badge tone="warning">signature requise</Badge>}
                           </p>
                           <p className="font-mono text-[11px] text-fg-subtle">{p.code}</p>
                         </td>
