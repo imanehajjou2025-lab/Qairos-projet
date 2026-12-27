@@ -5,6 +5,10 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Cartographie
+
+- Lecture de gauche à droite (services, actifs, dépendances), cartes d’actifs et de services, chaîne mise en évidence au survol, recherche sur la carte, flux distingués, tuiles propres au module.
+
 ## 2026-12-27 — Modules : indicateurs, filtres et fiches
 
 - Tuiles d’indicateurs propres à chaque module (style tableau de bord).

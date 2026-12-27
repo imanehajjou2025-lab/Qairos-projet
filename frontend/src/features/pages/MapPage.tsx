@@ -1,16 +1,38 @@
 import { FormButton, range, type FieldSpec } from '../../components/blocks/FormDialog';
 import { api } from '../../services/api';
 import { useAuth } from '../auth/AuthContext';
-import { useMemo, useState } from 'react';
-import { Background, Controls, MarkerType, ReactFlow, type Edge, type Node } from '@xyflow/react';
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  Background,
+  Controls,
+  Handle,
+  MarkerType,
+  Position,
+  ReactFlow,
+  type Edge,
+  type Node,
+  type NodeProps,
+} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Globe, Layers, Network, Server } from 'lucide-react';
+import {
+  AlarmClock,
+  Briefcase,
+  Globe,
+  Layers,
+  Network,
+  Search,
+  Server,
+  Unlink,
+  Workflow,
+} from 'lucide-react';
+import { Insights } from '../../components/blocks/Insights';
+import { TYPE_ICON } from './assetLabels';
 import { DetailHero, InfoGrid, Spotlight } from '../../components/blocks/Detail';
 import { Drawer } from '../../components/blocks/Drawer';
 import { Async } from '../../components/ui/Async';
 import { Badge, type Tone } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
-import { Select } from '../../components/ui/Form';
+import { Input, Select } from '../../components/ui/Form';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useApi } from '../../hooks/useApi';
 import type { BusinessService } from '../../types/api';
@@ -29,7 +51,7 @@ interface GNode {
 }
 interface GEdge {
   id: string;
-  kind: 'supports' | 'dependency';
+  kind: 'supports' | 'dependency' | 'flow';
   source: string;
   target: string;
   data: Record<string, unknown>;
@@ -54,46 +76,148 @@ const quantumOf = (n: GNode) => {
   return QUANTUM[typeof q === 'object' && q ? q.color : 'unknown'] ?? UNKNOWN_Q;
 };
 
-/** Disposition en couches : services en haut, actifs par profondeur de dépendance (source dépend de cible). */
+const COLUMN = 300;
+const ROW = 92;
+
+/**
+ * Disposition de gauche à droite : services métier, puis actifs par profondeur de dépendance
+ * (la source dépend de la cible). Les éléments sans aucun lien sont rangés à part, en bas.
+ */
 export function layout(g: Graph): Node[] {
   const deps = g.edges.filter((e) => e.kind === 'dependency');
+  const linked = new Set(g.edges.flatMap((e) => [e.source, e.target]));
   const depth = new Map<string, number>();
-  const assets = g.nodes.filter((n) => n.kind === 'asset');
-  for (const a of assets) depth.set(a.id, 0);
+  const assets = g.nodes.filter((n) => n.kind === 'asset' && linked.has(n.id));
+  for (const a of assets) depth.set(a.id, 1);
   for (let pass = 0; pass < assets.length; pass++)
     for (const e of deps)
-      depth.set(e.target, Math.max(depth.get(e.target) ?? 0, (depth.get(e.source) ?? 0) + 1));
-  const rows = new Map<number, GNode[]>();
-  rows.set(
-    -1,
-    g.nodes.filter((n) => n.kind === 'service'),
-  );
-  for (const a of assets) rows.set(depth.get(a.id) ?? 0, [...(rows.get(depth.get(a.id) ?? 0) ?? []), a]);
+      depth.set(
+        e.target,
+        Math.min(Math.max(depth.get(e.target) ?? 1, (depth.get(e.source) ?? 1) + 1), assets.length),
+      );
+  const columns = new Map<number, GNode[]>([[0, g.nodes.filter((n) => n.kind === 'service')]]);
+  for (const a of assets)
+    columns.set(depth.get(a.id) ?? 1, [...(columns.get(depth.get(a.id) ?? 1) ?? []), a]);
+
+  // Chaque colonne est triée selon la position de ses voisins de gauche : moins de croisements.
+  const rank = new Map<string, number>();
+  const neighbours = (id: string) =>
+    g.edges.flatMap((e) => (e.source === id ? [e.target] : e.target === id ? [e.source] : []));
+  const weight = (id: string) => {
+    const seen = neighbours(id).flatMap((n) => (rank.has(n) ? [rank.get(n) as number] : []));
+    return seen.length ? seen.reduce((t, v) => t + v, 0) / seen.length : Number.MAX_SAFE_INTEGER;
+  };
+  const height = Math.max(1, ...[...columns.values()].map((c) => c.length));
   const out: Node[] = [];
-  for (const [d, list] of [...rows.entries()].sort((a, b) => a[0] - b[0])) {
-    list.forEach((n, i) => {
-      const isSvc = n.kind === 'service';
-      const q = quantumOf(n);
-      out.push({
-        id: n.id,
-        position: { x: i * 250 - ((list.length - 1) * 250) / 2, y: (d + 1) * 150 },
-        data: { label: n.label },
-        style: {
-          width: 210,
-          padding: 10,
-          borderRadius: 12,
-          fontSize: 12,
-          fontWeight: 600,
-          color: 'var(--qairos-fg)',
-          background: isSvc ? 'var(--qairos-surface-3)' : 'var(--qairos-surface)',
-          border: isSvc ? '2px solid var(--qairos-primary-strong)' : `3px solid ${q.color}`,
-          boxShadow: '0 6px 16px -10px rgba(38,54,75,.4)',
-        },
+  const place = (n: GNode, x: number, y: number) =>
+    out.push({
+      id: n.id,
+      type: 'card',
+      position: { x, y },
+      data: { node: n, color: quantumOf(n).color, label: n.label },
+    });
+  [...columns.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .forEach(([column, list]) => {
+      const sorted = column === 0 ? list : [...list].sort((a, b) => weight(a.id) - weight(b.id));
+      const top = ((height - sorted.length) * ROW) / 2;
+      sorted.forEach((n, i) => {
+        rank.set(n.id, i);
+        place(n, column * COLUMN, top + i * ROW);
       });
     });
-  }
+  g.nodes
+    .filter((n) => n.kind === 'asset' && !linked.has(n.id))
+    .forEach((n, i) => place(n, (i % 4) * COLUMN, (height + 1) * ROW + Math.floor(i / 4) * ROW));
   return out;
 }
+
+/** Tous les éléments reliés à `id`, en amont et en aval. */
+export function chain(g: Graph, id: string): Set<string> {
+  // « supports » va de l'actif vers le service : on l'inverse pour que tout se lise « dépend de ».
+  const links = g.edges.map((e) =>
+    e.kind === 'supports' ? [e.target, e.source] : ([e.source, e.target] as const),
+  );
+  const found = new Set([id]);
+  for (const [from, to] of [
+    [0, 1],
+    [1, 0],
+  ] as const) {
+    const queue = [id];
+    while (queue.length) {
+      const current = queue.pop();
+      for (const l of links)
+        if (l[from] === current && !found.has(l[to] as string)) {
+          found.add(l[to] as string);
+          queue.push(l[to] as string);
+        }
+    }
+  }
+  return found;
+}
+
+function CardNode({ data }: NodeProps) {
+  const n = data.node as GNode;
+  const d = n.data;
+  const hidden = '!size-2 !border-0 !bg-transparent';
+  if (n.kind === 'service')
+    return (
+      <div className="w-60 rounded-2xl bg-[linear-gradient(135deg,#14254F,#1D4E96)] px-3.5 py-2.5 text-white shadow-lg transition hover:-translate-y-0.5">
+        <Handle type="target" position={Position.Left} className={hidden} />
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
+            <Briefcase className="size-4.5" aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[13px] font-bold">{n.label}</span>
+            <span className="text-[11px] text-white/80">
+              secret {String(d.confidentiality_years)} ans · niveau {String(d.dgssi_level)}
+            </span>
+          </span>
+        </div>
+        <Handle type="source" position={Position.Right} className={hidden} />
+      </div>
+    );
+  const Icon = TYPE_ICON[String(d.type)] ?? Server;
+  const q = quantumOf(n);
+  return (
+    <div
+      className="w-60 rounded-2xl border bg-surface px-3 py-2.5 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-lg"
+      style={{
+        borderColor: `color-mix(in srgb, ${q.color} 60%, transparent)`,
+        borderLeft: `5px solid ${q.color}`,
+      }}
+    >
+      <Handle type="target" position={Position.Left} className={hidden} />
+      <div className="flex items-center gap-2.5">
+        <span
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl text-fg"
+          style={{ background: `color-mix(in srgb, ${q.color} 18%, transparent)` }}
+        >
+          <Icon className="size-4.5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-bold text-fg">{n.label}</span>
+          <span className="flex items-center gap-1 text-[11px] text-fg-muted">
+            {[1, 2, 3, 4].map((i) => (
+              <span
+                key={i}
+                className={`size-1.5 rounded-full ${i <= Number(d.criticality) ? 'bg-sev-high' : 'bg-surface-3'}`}
+                aria-hidden
+              />
+            ))}
+            <span className="ml-1 truncate">{q.label}</span>
+          </span>
+        </span>
+        {d.internet_exposed === true && (
+          <Globe className="size-4 shrink-0 text-warning" aria-label="Exposé à Internet" />
+        )}
+      </div>
+      <Handle type="source" position={Position.Right} className={hidden} />
+    </div>
+  );
+}
+const NODE_TYPES = { card: CardNode };
 
 export function MapPage() {
   const services = useApi<BusinessService[]>('/services');
@@ -163,7 +287,7 @@ export function MapPage() {
       aria-label="Filtrer par service"
       value={service}
       onChange={(e) => setService(e.target.value)}
-      className="min-w-56 bg-white text-fg"
+      className="w-56! rounded-full!"
     >
       <option value="">Tous les services</option>
       {services.data?.map((s) => (
@@ -180,14 +304,9 @@ export function MapPage() {
         title="Cartographie"
         description="Voyez d’un regard ce qui relie vos métiers, vos actifs et l’urgence quantique."
         live
-        actions={
-          <>
-            {select}
-            {actions}
-          </>
-        }
+        actions={actions}
       />
-      <Async state={state}>{(g) => <GraphView graph={g} onSelect={setSel} />}</Async>
+      <Async state={state}>{(g) => <GraphView graph={g} onSelect={setSel} filter={select} />}</Async>
       <Drawer
         open={!!sel}
         onClose={() => setSel(null)}
@@ -200,24 +319,53 @@ export function MapPage() {
   );
 }
 
-function GraphView({ graph, onSelect }: { graph: Graph; onSelect: (n: GNode) => void }) {
-  const nodes = useMemo(() => layout(graph), [graph]);
-  const edges = useMemo<Edge[]>(
-    () =>
-      graph.edges.map((e) => ({
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        // « supports » : l'actif porte le service ; « dependency » : la source dépend de la cible.
-        animated: false,
-        style:
-          e.kind === 'supports'
-            ? { stroke: '#8A99B0', strokeDasharray: '5 4' }
-            : { stroke: '#4F7CB8', strokeWidth: 2 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: e.kind === 'supports' ? '#8A99B0' : '#4F7CB8' },
-      })),
-    [graph],
-  );
+function GraphView({
+  graph,
+  onSelect,
+  filter,
+}: {
+  graph: Graph;
+  onSelect: (n: GNode) => void;
+  filter: ReactNode;
+}) {
+  const [hover, setHover] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const placed = useMemo(() => layout(graph), [graph]);
+  const focus = useMemo(() => {
+    if (hover) return chain(graph, hover);
+    const q = query.trim().toLowerCase();
+    if (!q) return null;
+    return new Set(graph.nodes.filter((n) => n.label.toLowerCase().includes(q)).map((n) => n.id));
+  }, [graph, hover, query]);
+  const nodes = placed.map((n) => ({
+    ...n,
+    style: { opacity: focus && !focus.has(n.id) ? 0.2 : 1, transition: 'opacity .2s' },
+  }));
+  const edges: Edge[] = graph.edges.map((e) => {
+    const supports = e.kind === 'supports';
+    const source = supports ? e.target : e.source;
+    const target = supports ? e.source : e.target;
+    const lit = !!focus && focus.has(source) && focus.has(target);
+    const flow = e.kind === 'flow';
+    const color = lit ? '#159A91' : supports ? '#8A99B0' : flow ? '#D99A32' : '#4F7CB8';
+    return {
+      id: e.id,
+      source,
+      target,
+      animated: lit,
+      style: {
+        stroke: color,
+        strokeWidth: lit ? 3 : 1.8,
+        strokeDasharray: supports ? '6 5' : flow ? '2 4' : undefined,
+        opacity: focus && !lit ? 0.12 : 0.85,
+      },
+      markerEnd: { type: MarkerType.ArrowClosed, color },
+    };
+  });
+  const assets = graph.nodes.filter((n) => n.kind === 'asset');
+  const links = new Set(graph.edges.flatMap((e) => [e.source, e.target]));
+  const count = (test: (n: GNode) => boolean) => assets.filter(test).length;
+  const hot = count((n) => ['orange', 'red'].includes((n.data.quantum as QuantumInfo)?.color));
   if (graph.nodes.length === 0)
     return (
       <Card>
@@ -225,36 +373,90 @@ function GraphView({ graph, onSelect }: { graph: Graph; onSelect: (n: GNode) => 
       </Card>
     );
   return (
-    <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 text-xs">
-        {Object.entries(QUANTUM).map(([k, q]) => (
-          <span key={k} className="inline-flex items-center gap-1.5 text-fg-muted">
-            <span className="size-3 rounded border-[3px]" style={{ borderColor: q.color }} aria-hidden />
-            {q.label}
+    <div className="space-y-4">
+      <Insights
+        items={[
+          {
+            label: 'Métiers cartographiés',
+            value: graph.nodes.filter((n) => n.kind === 'service').length,
+            hint: 'services reliés à leurs actifs',
+            icon: <Briefcase />,
+          },
+          {
+            label: 'Liens de dépendance',
+            value: graph.edges.filter((e) => e.kind === 'dependency').length,
+            hint: 'qui s’appuie sur qui',
+            icon: <Workflow />,
+          },
+          {
+            label: 'Urgence quantique',
+            value: hot,
+            hint: 'actif(s) urgent(s) ou en retard',
+            icon: <AlarmClock />,
+            tone: hot ? 'warn' : 'good',
+          },
+          {
+            label: 'Actifs isolés',
+            value: count((n) => !links.has(n.id)),
+            hint: 'aucun lien déclaré : à compléter',
+            icon: <Unlink />,
+            ratio: count((n) => !links.has(n.id)) / (assets.length || 1),
+          },
+        ]}
+      />
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
+          <div className="relative w-full max-w-xs">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-subtle"
+              aria-hidden
+            />
+            <Input
+              aria-label="Repérer sur la carte"
+              placeholder="Repérer sur la carte…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="rounded-full! pl-10"
+            />
+          </div>
+          {filter}
+          <span className="ml-auto text-xs text-fg-muted">Survolez un élément pour voir toute sa chaîne</span>
+        </div>
+        <div className="h-[600px] bg-surface-2/40" data-testid="graph">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={NODE_TYPES}
+            fitView
+            fitViewOptions={{ padding: 0.12 }}
+            minZoom={0.3}
+            nodesConnectable={false}
+            nodesDraggable={false}
+            onNodeMouseEnter={(_, n) => setHover(n.id)}
+            onNodeMouseLeave={() => setHover(null)}
+            onNodeClick={(_, n) => {
+              const g = graph.nodes.find((x) => x.id === n.id);
+              if (g) onSelect(g);
+            }}
+            proOptions={{ hideAttribution: true }}
+          >
+            <Background color="var(--qairos-line-strong)" gap={22} />
+            <Controls showInteractive={false} />
+          </ReactFlow>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-xs text-fg-muted">
+          {Object.entries(QUANTUM).map(([k, q]) => (
+            <span key={k} className="inline-flex items-center gap-1.5">
+              <span className="h-3 w-1.5 rounded-full" style={{ background: q.color }} aria-hidden />
+              {q.label}
+            </span>
+          ))}
+          <span className="ml-auto">
+            Bleu : dépend de · orange pointillé : flux réseau · gris : porte un service
           </span>
-        ))}
-        <span className="ml-auto text-fg-subtle">
-          Trait plein : dépendance · pointillé : porte le service
-        </span>
-      </div>
-      <div className="h-[520px]" data-testid="graph">
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          fitView
-          nodesConnectable={false}
-          nodesDraggable
-          onNodeClick={(_, n) => {
-            const g = graph.nodes.find((x) => x.id === n.id);
-            if (g) onSelect(g);
-          }}
-          proOptions={{ hideAttribution: true }}
-        >
-          <Background color="var(--qairos-line-strong)" gap={22} />
-          <Controls showInteractive={false} />
-        </ReactFlow>
-      </div>
-    </Card>
+        </div>
+      </Card>
+    </div>
   );
 }
 
