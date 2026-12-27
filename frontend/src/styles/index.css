@@ -10,6 +10,9 @@
 @import 'tailwindcss';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+/* Écrans bas (portables à 125–150 %) : la page de connexion doit tenir sans défiler. */
+@custom-variant short (@media (max-height: 760px));
+@custom-variant tiny (@media (max-height: 560px));
 
 @theme {
   /* Palette de marque */
