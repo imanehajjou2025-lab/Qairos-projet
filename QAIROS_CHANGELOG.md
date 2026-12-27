@@ -5,6 +5,10 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Page de connexion en deux moitiés
+
+- Présentation animée (réseau et cadran Q-CLOCK) d’un côté ; logo, connexion et bouton jour / nuit de l’autre.
+
 ## 2026-12-27 — Démonstration de migration post-quantique
 
 - `lab-legacy` passé en TLS/SSH hybride, rescanné et réévalué : exposition 85,5 % → 0 % ; signatures encore classiques.
