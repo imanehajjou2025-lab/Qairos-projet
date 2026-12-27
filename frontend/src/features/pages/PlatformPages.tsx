@@ -65,7 +65,7 @@ export function AuditLogPage() {
       <PageHeader
         icon={<ScrollText className="size-7" />}
         title="Journal d’audit"
-        description="Trace de toutes les actions sensibles de votre organisation : connexions, décisions humaines, scellements. Lecture seule."
+        description="Chaque action sensible laisse une trace : qui, quoi et quand."
         live
       />
       <Async state={state}>
@@ -186,7 +186,7 @@ export function UsersPage() {
       <PageHeader
         icon={<Users className="size-7" />}
         title="Utilisateurs"
-        description="Comptes de l’organisation et rôles attribués. Un compte de service IA n’ouvre jamais de session par mot de passe."
+        description="La bonne personne, le bon accès : pilotez vos équipes en toute sérénité."
         live
         actions={
           can('users.manage') && (
@@ -247,7 +247,7 @@ export function RolesPage() {
       <PageHeader
         icon={<KeyRound className="size-7" />}
         title="Rôles et permissions"
-        description="Matrice permission × rôle de votre organisation. Les permissions marquées « humain » ne sont jamais accordées au compte de service IA."
+        description="Des droits clairs pour chacun, et des décisions réservées aux humains."
         live
       />
       <Async state={state}>
@@ -365,7 +365,7 @@ export function NotificationsPage() {
       <PageHeader
         icon={<Bell className="size-7" />}
         title="Notifications"
-        description="Événements métier émis par la plateforme (nouvelle preuve, risque accepté, évaluation terminée…) et leur état de traitement."
+        description="Restez informé au bon moment de ce qui demande votre attention."
         live
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
@@ -569,7 +569,7 @@ export function AgentsPage() {
       <PageHeader
         icon={<Wrench className="size-7" />}
         title="Agents de scan"
-        description="Agents (par exemple sur Kali) autorisés à exécuter une liste fixe d’outils sur un périmètre approuvé. Un job n’est lancé qu’après approbation par une autre personne."
+        description="Des scans maîtrisés : périmètre autorisé, double validation, zéro commande libre."
         live
         actions={
           can('agents.manage') && (
@@ -689,7 +689,7 @@ export function ImportsPage() {
       <PageHeader
         icon={<ListChecks className="size-7" />}
         title="Imports et tâches"
-        description="Historique des imports de rapports d’outils (Nmap, Trivy, Gitleaks, ZAP, Checkov…) : chaque import garde sa provenance, son empreinte et son résultat."
+        description="Vos outils parlent enfin la même langue : importez leurs rapports, gardez leur provenance."
         live
         actions={
           can('collection.run') && (

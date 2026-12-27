@@ -113,7 +113,7 @@ export function QuantumPage() {
       <PageHeader
         icon={<Clock3 className="size-7" />}
         title="Horloge quantique"
-        description="Pour chaque actif à cryptographie vulnérable : probabilité d’exposition (Mosca + Monte Carlo reproductible) et date limite pour commencer la migration post-quantique."
+        description="Sachez quand agir : votre date limite de migration post-quantique, actif par actif."
         live
         actions={
           <>
@@ -364,7 +364,7 @@ export function CryptoPage() {
       <PageHeader
         icon={<KeyRound className="size-7" />}
         title="Cryptographie (CBOM)"
-        description="Inventaire cryptographique issu des scans (sslyze, ssh-audit, analyse de code) : algorithmes, vulnérabilité quantique et statut de migration."
+        description="Révélez la cryptographie cachée de vos systèmes et repérez ce que le quantique menacera."
         live
         actions={
           <>

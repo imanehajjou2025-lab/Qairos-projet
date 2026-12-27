@@ -106,7 +106,7 @@ export function EvidencePage() {
       <PageHeader
         icon={<FileCheck2 className="size-7" />}
         title="Preuves et fichiers"
-        description="Chaque fichier est conservé avec son empreinte SHA-256, puis scellé dans le registre signé."
+        description="Vos preuves toujours prêtes pour l’audit, empreintées dès leur dépôt."
         live
         actions={
           can('evidence.write') && (

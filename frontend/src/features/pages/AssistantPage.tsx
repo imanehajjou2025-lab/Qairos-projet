@@ -534,7 +534,7 @@ export function AssistantPage() {
       <PageHeader
         icon={<Bot className="size-7" />}
         title="Assistant IA"
-        description="Réponses avec sources et brouillons à valider : l’IA ne décide rien à votre place."
+        description="Posez la question, obtenez la réponse et sa source. L’IA propose, vous décidez."
         badges={
           status.data && (
             <span className="rounded-full bg-surface">

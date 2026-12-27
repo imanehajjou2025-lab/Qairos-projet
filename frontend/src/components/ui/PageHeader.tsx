@@ -47,16 +47,12 @@ export function PageHeader({
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#7be0b0] opacity-70" />
                 <span className="relative inline-flex size-2 rounded-full bg-[#7be0b0]" />
               </span>
-              Données du Core
+              En direct
             </span>
           )}
           {badges}
         </div>
-        {actions && (
-          <div className="flex flex-wrap items-center gap-2 [&_button]:rounded-xl! [&_button]:border! [&_button]:border-[#8ff0e6]/55! [&_button]:text-xs! [&_button]:font-bold! [&_button]:tracking-wider! [&_button]:text-white! [&_button]:uppercase! [&_button.bg-primary]:bg-[linear-gradient(90deg,#1f6fb0,#1fb5a8)]! [&_button.bg-primary]:shadow-[0_0_22px_-2px_rgb(44_189_178/0.75)] [&_button.bg-primary:hover:not(:disabled)]:shadow-[0_0_34px_0_rgb(44_189_178/0.9)] [&_button.bg-surface-2]:bg-white/12! [&_button.bg-surface-2:hover:not(:disabled)]:bg-white/25!">
-            {actions}
-          </div>
-        )}
+        {actions && <div className="header-actions flex flex-wrap items-center gap-2.5">{actions}</div>}
       </div>
     </header>
   );

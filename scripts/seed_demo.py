@@ -2,7 +2,7 @@
 """Peuple une organisation de démonstration (MAROCOMMERCE) via l'API du Core, pour visualiser le frontend.
 
 Les données sont réelles dans le Core (actifs, services, risques, audit, preuves scellées, certificat) mais fictives
-dans leur contenu métier : l'organisation s'appelle « MAROCOMMERCE (démo) ». Idempotent : relancer ne duplique rien.
+dans leur contenu métier : l'organisation s'appelle « MAROCOMMERCE ». Idempotent : relancer ne duplique rien.
 Usage : python scripts/seed_demo.py http://127.0.0.1:8100 admin@marocommerce-demo.ma MOT_DE_PASSE [--scan]"""
 import sys
 import time

@@ -5,6 +5,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Tableau de bord et en-têtes
+
+- Tableau de bord : bannière illustrée, indice de préparation post-quantique, priorités et raccourcis, grandes tuiles, répartition cryptographique, carte des risques, actifs les plus exposés, anneaux de conformité (données réelles de l’API).
+- En-têtes de toutes les pages : nouvelles accroches et boutons en pastilles ; « En direct » et « Système en ligne ».
+- Badge « Généré le » retiré ; organisation de démonstration renommée « MAROCOMMERCE » (base de dev et `scripts/seed_demo.py`).
+
 ## 2026-12-27 — Page de connexion en deux moitiés
 
 - Présentation animée (réseau et cadran Q-CLOCK) d’un côté ; logo, connexion et bouton jour / nuit de l’autre.

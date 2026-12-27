@@ -279,7 +279,7 @@ export function RisksPage() {
       <PageHeader
         icon={<ShieldAlert className="size-7" />}
         title="Gestion des risques"
-        description="Registre des risques (probabilité × impact), niveau résiduel et statut. L’acceptation d’un risque est une décision humaine (RSSI ou direction)."
+        description="Concentrez vos efforts sur les risques qui comptent, et gardez la main sur chaque décision."
         live
         actions={
           can('risk.write') && (
@@ -531,7 +531,7 @@ export function CompliancePage() {
       <PageHeader
         icon={<BadgeCheck className="size-7" />}
         title="Conformité"
-        description="Taux de conformité et de couverture par référentiel. Les référentiels ne contiennent que des identifiants et intitulés courts, jamais le texte des normes."
+        description="ISO 27001, NIST CSF, lois 05-20 et 09-08 : voyez vos écarts avant l’auditeur."
         live
       />
       <Async state={state}>
@@ -789,7 +789,7 @@ export function AuditsPage() {
       <PageHeader
         icon={<ClipboardCheck className="size-7" />}
         title="Audits"
-        description="Missions d’audit, tests de contrôles et constats. Le statut ne peut être modifié que par un humain autorisé."
+        description="Menez des audits fluides : missions, tests et constats réunis au même endroit."
         live
         actions={
           can('audit.write') && (

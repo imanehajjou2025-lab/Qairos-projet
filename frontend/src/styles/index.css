@@ -541,3 +541,81 @@ details[open] > summary ~ * {
 [data-theme='dark'] .logo-dark {
   display: block;
 }
+
+/* Boutons des en-têtes : pastilles ; principal en blanc plein, secondaires en verre. */
+.header-actions button {
+  height: 2.6rem;
+  border-radius: 999px !important;
+  padding-inline: 1.15rem;
+  font-size: 0.8125rem !important;
+  font-weight: 700 !important;
+  border: 1px solid rgb(255 255 255 / 0.35) !important;
+  color: #fff !important;
+  background: rgb(255 255 255 / 0.12) !important;
+  backdrop-filter: blur(8px);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+.header-actions button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: rgb(255 255 255 / 0.24) !important;
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.55);
+}
+.header-actions button.bg-primary {
+  border-color: #fff !important;
+  color: #0e2547 !important;
+  background: linear-gradient(90deg, #ffffff, #d9fbf6) !important;
+  box-shadow: 0 0 24px -6px rgb(94 234 212 / 0.9);
+}
+.header-actions button.bg-primary:hover:not(:disabled) {
+  box-shadow: 0 0 36px -2px rgb(94 234 212);
+}
+.header-actions button:disabled {
+  opacity: 0.55;
+}
+
+/* Tableau de bord : halos de fond, cartes teintées en alternance, orbites. */
+.dashboard {
+  position: relative;
+  isolation: isolate;
+}
+.dashboard::before {
+  content: '';
+  position: absolute;
+  inset: -1.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34rem 26rem at 0% 30%, rgb(23 59 112 / 0.1), transparent 70%),
+    radial-gradient(36rem 28rem at 100% 55%, rgb(21 154 145 / 0.14), transparent 70%),
+    radial-gradient(30rem 22rem at 30% 100%, rgb(217 154 50 / 0.09), transparent 70%),
+    radial-gradient(rgb(23 59 112 / 0.12) 1px, transparent 1.4px) 0 0 / 22px 22px;
+}
+.dashboard .fx-card {
+  background-image: linear-gradient(160deg, rgb(21 154 145 / 0.09), transparent 45%);
+}
+.dashboard .fx-card:nth-child(even) {
+  background-image: linear-gradient(200deg, rgb(47 103 179 / 0.11), transparent 48%);
+}
+.orbit-slow,
+.orbit-fast {
+  transform-origin: 100px 100px;
+  animation: orbit-turn 24s linear infinite;
+}
+.orbit-fast {
+  animation-duration: 14s;
+  animation-direction: reverse;
+}
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-slow,
+  .orbit-fast {
+    animation: none;
+  }
+}

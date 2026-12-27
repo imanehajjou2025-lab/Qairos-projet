@@ -283,7 +283,7 @@ export function ControlPage() {
       <PageHeader
         icon={<Workflow className="size-7" />}
         title="Q-CONTROL"
-        description="Actions correctives : affectation, correction, vérification indépendante puis clôture."
+        description="De l’écart à la preuve : corrigez, faites vérifier, clôturez sans rien perdre de vue."
         live
       />
       {can('risk.write') && (

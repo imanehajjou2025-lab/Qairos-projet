@@ -97,7 +97,7 @@ export function LedgerPage() {
       <PageHeader
         icon={<ScrollText className="size-7" />}
         title="Registre signé"
-        description="Chaque preuve est empreintée (SHA-256), regroupée dans un arbre de Merkle puis signée en ML-DSA-65 (FIPS 204), les blocs étant chaînés. Toute modification est détectée et localisée."
+        description="La confiance se prouve : des preuves scellées en signature post-quantique, infalsifiables."
         live
         actions={
           <>
@@ -302,7 +302,7 @@ export function CertificatesPage() {
       <PageHeader
         icon={<ShieldCheck className="size-7" />}
         title="Preuves vérifiables"
-        description="Certificats de conformité signés ML-DSA-65 et ancrés hors de QAIROS. Un tiers (auditeur, assureur, régulateur) les vérifie seul, avec la clé publique, sans accès à la plateforme."
+        description="Donnez à vos partenaires la preuve, pas seulement votre parole : des certificats qu’ils vérifient seuls."
         live
         actions={
           can('ledger.seal') && (

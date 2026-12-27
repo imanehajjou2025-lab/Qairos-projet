@@ -68,7 +68,7 @@ export function ReportingPage() {
       <PageHeader
         icon={<FileBarChart className="size-7" />}
         title="Reporting"
-        description="Rapport de synthèse, inventaire cryptographique et comparaison avant / après."
+        description="Des rapports clairs qui montrent le chemin parcouru, prêts pour la direction."
         live
       />
       {!allowed && (

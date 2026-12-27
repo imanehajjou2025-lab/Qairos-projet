@@ -177,7 +177,7 @@ export function MapPage() {
       <PageHeader
         icon={<Network className="size-7" />}
         title="Cartographie"
-        description="Services métier, actifs et dépendances. La bordure d’un actif suit le calque quantique : rouge en retard, orange urgent, vert planifié, gris non concerné."
+        description="Voyez d’un regard ce qui relie vos métiers, vos actifs et l’urgence quantique."
         live
         actions={
           <>

@@ -194,7 +194,7 @@ export function AssetsPage() {
       <PageHeader
         icon={<Boxes className="size-7" />}
         title="Actifs"
-        description="Inventaire des actifs de l’organisation, avec la durée de confidentialité X propagée depuis les services métier."
+        description="On ne protège bien que ce que l’on voit : tout votre patrimoine numérique en un coup d’œil."
         live
         actions={
           can('inventory.write') && (
@@ -385,7 +385,7 @@ export function ServicesPage() {
       <PageHeader
         icon={<Layers className="size-7" />}
         title="Services métier"
-        description="Services portés par les actifs. La durée de confidentialité (X) se propage aux actifs qui les supportent, directement ou par dépendance."
+        description="Reliez la technique au métier et protégez vos données aussi longtemps qu’elles doivent rester secrètes."
         live
         actions={
           can('inventory.write') && (

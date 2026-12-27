@@ -44,11 +44,11 @@ function CoreIndicator() {
   const ok = !error && data !== undefined;
   const label = error
     ? error.isUnreachable
-      ? 'Core indisponible'
-      : 'État indisponible'
+      ? 'Hors ligne'
+      : 'Service dégradé'
     : data
-      ? 'Core opérationnel'
-      : 'Vérification…';
+      ? 'Système en ligne'
+      : 'Connexion…';
   const dot = error ? 'bg-danger' : ok ? 'bg-success' : 'bg-warning';
   return (
     <div className="relative">
@@ -58,13 +58,18 @@ function CoreIndicator() {
         aria-expanded={open}
         className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition hover:shadow-[0_0_16px_-6px_var(--color-accent)] ${ok ? 'border-success/45 bg-success/10 text-success' : error ? 'border-danger/45 bg-danger/10 text-danger' : 'border-warning/45 bg-warning/10 text-warning'}`}
       >
-        <span className={`size-2 rounded-full ${dot} ${ok ? 'animate-pulse-dot' : ''}`} aria-hidden />
+        <span className="relative flex size-2.5" aria-hidden>
+          {ok && (
+            <span className={`absolute inline-flex size-full animate-ping rounded-full opacity-60 ${dot}`} />
+          )}
+          <span className={`relative inline-flex size-2.5 rounded-full ${dot}`} />
+        </span>
         <span className="hidden xl:inline">{label}</span>
         <span className="sr-only xl:hidden">{label}</span>
       </button>
       {open && (
         <div className="fx-pop absolute right-0 z-40 mt-2 w-72 rounded-xl border border-line-strong bg-surface p-3 text-xs shadow-[var(--shadow-pop)]">
-          <p className="mb-2 font-semibold text-fg">QAIROS Core</p>
+          <p className="mb-2 font-semibold text-fg">État de la plateforme</p>
           {error ? (
             <p className="text-fg-muted">{error.detail}</p>
           ) : (

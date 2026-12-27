@@ -458,7 +458,7 @@ export function ThreatPage() {
       <PageHeader
         icon={<Swords className="size-7" />}
         title="Q-THREAT"
-        description="Vulnérabilités priorisées, surface exposée, chemins entre actifs et simulations."
+        description="Voyez comme l’attaquant : priorisez les failles et coupez les chemins avant lui."
         live
       />
       <Tabs

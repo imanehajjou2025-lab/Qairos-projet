@@ -146,7 +146,7 @@ export function KnowledgePage() {
       <PageHeader
         icon={<BookOpen className="size-7" />}
         title="Base de connaissances"
-        description="Documents que l’assistant peut citer. Leur contenu est traité comme une donnée, jamais comme une instruction."
+        description="La mémoire de votre conformité : des textes de référence que l’assistant cite pour vous."
         live
         actions={
           can('knowledge.write') && (
