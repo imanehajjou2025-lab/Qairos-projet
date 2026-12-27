@@ -45,7 +45,7 @@ interface QuantumInfo {
 }
 interface GNode {
   id: string;
-  kind: 'service' | 'asset';
+  kind: 'service' | 'asset' | 'zone';
   label: string;
   data: Record<string, unknown> & { quantum?: QuantumInfo | string };
 }
@@ -80,56 +80,65 @@ const COLUMN = 300;
 const ROW = 92;
 
 /**
- * Disposition de gauche à droite : services métier, puis actifs par profondeur de dépendance
- * (la source dépend de la cible). Les éléments sans aucun lien sont rangés à part, en bas.
+ * Liens « porte le service » utiles : un actif déjà atteint depuis un autre actif du même service
+ * n'a pas besoin de son propre trait.
+ */
+export function essential(edges: GEdge[]): GEdge[] {
+  const supports = edges.filter((e) => e.kind === 'supports');
+  const reached = (asset: string, service: string) =>
+    edges.some(
+      (e) =>
+        e.kind !== 'supports' &&
+        e.target === asset &&
+        supports.some((x) => x.source === e.source && x.target === service),
+    );
+  return edges.filter((e) => e.kind !== 'supports' || !reached(e.source, e.target));
+}
+
+/**
+ * Disposition en colonnes, de gauche à droite : services métier, puis actifs selon la profondeur
+ * de leurs dépendances et flux. Les éléments sans aucun lien ne sont pas placés sur la carte.
  */
 export function layout(g: Graph): Node[] {
-  const deps = g.edges.filter((e) => e.kind === 'dependency');
+  const links = g.edges.filter((e) => e.kind !== 'supports');
   const linked = new Set(g.edges.flatMap((e) => [e.source, e.target]));
-  const depth = new Map<string, number>();
   const assets = g.nodes.filter((n) => n.kind === 'asset' && linked.has(n.id));
-  for (const a of assets) depth.set(a.id, 1);
+  const depth = new Map<string, number>(assets.map((a) => [a.id, 1]));
   for (let pass = 0; pass < assets.length; pass++)
-    for (const e of deps)
+    for (const e of links)
       depth.set(
         e.target,
         Math.min(Math.max(depth.get(e.target) ?? 1, (depth.get(e.source) ?? 1) + 1), assets.length),
       );
-  const columns = new Map<number, GNode[]>([[0, g.nodes.filter((n) => n.kind === 'service')]]);
-  for (const a of assets)
-    columns.set(depth.get(a.id) ?? 1, [...(columns.get(depth.get(a.id) ?? 1) ?? []), a]);
+  const columns: GNode[][] = [g.nodes.filter((n) => n.kind === 'service' && linked.has(n.id))];
+  const used = [...new Set(assets.map((a) => depth.get(a.id) ?? 1))].sort((a, b) => a - b);
+  for (const d of used) columns.push(assets.filter((a) => depth.get(a.id) === d));
 
-  // Chaque colonne est triée selon la position de ses voisins de gauche : moins de croisements.
-  const rank = new Map<string, number>();
-  const neighbours = (id: string) =>
-    g.edges.flatMap((e) => (e.source === id ? [e.target] : e.target === id ? [e.source] : []));
+  // Chaque colonne est triée selon la position de ses voisins, par allers-retours : moins de croisements.
+  const row = new Map<string, number>();
+  const height = Math.max(1, ...columns.map((c) => c.length));
+  const settle = (list: GNode[]) => list.forEach((n, i) => row.set(n.id, i + (height - list.length) / 2));
+  columns.forEach(settle);
   const weight = (id: string) => {
-    const seen = neighbours(id).flatMap((n) => (rank.has(n) ? [rank.get(n) as number] : []));
-    return seen.length ? seen.reduce((t, v) => t + v, 0) / seen.length : Number.MAX_SAFE_INTEGER;
+    const near = essential(g.edges)
+      .flatMap((e) => (e.source === id ? [e.target] : e.target === id ? [e.source] : []))
+      .flatMap((n) => (row.has(n) ? [row.get(n) as number] : []));
+    return near.length ? near.reduce((t, v) => t + v, 0) / near.length : (row.get(id) ?? 0);
   };
-  const height = Math.max(1, ...[...columns.values()].map((c) => c.length));
-  const out: Node[] = [];
-  const place = (n: GNode, x: number, y: number) =>
-    out.push({
+  for (let sweep = 0; sweep < 4; sweep++)
+    for (const list of sweep % 2 ? [...columns].reverse() : columns) {
+      const scored = new Map(list.map((n) => [n.id, weight(n.id)]));
+      list.sort((a, b) => (scored.get(a.id) ?? 0) - (scored.get(b.id) ?? 0));
+      settle(list);
+    }
+  return columns.flatMap((list, column) =>
+    list.map((n) => ({
       id: n.id,
       type: 'card',
-      position: { x, y },
+      position: { x: column * COLUMN, y: (row.get(n.id) ?? 0) * ROW },
       data: { node: n, color: quantumOf(n).color, label: n.label },
-    });
-  [...columns.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .forEach(([column, list]) => {
-      const sorted = column === 0 ? list : [...list].sort((a, b) => weight(a.id) - weight(b.id));
-      const top = ((height - sorted.length) * ROW) / 2;
-      sorted.forEach((n, i) => {
-        rank.set(n.id, i);
-        place(n, column * COLUMN, top + i * ROW);
-      });
-    });
-  g.nodes
-    .filter((n) => n.kind === 'asset' && !linked.has(n.id))
-    .forEach((n, i) => place(n, (i % 4) * COLUMN, (height + 1) * ROW + Math.floor(i / 4) * ROW));
-  return out;
+    })),
+  );
 }
 
 /** Tous les éléments reliés à `id`, en amont et en aval. */
@@ -217,7 +226,14 @@ function CardNode({ data }: NodeProps) {
     </div>
   );
 }
-const NODE_TYPES = { card: CardNode };
+function LaneNode({ data }: NodeProps) {
+  return (
+    <div className="w-60 rounded-full border border-line-strong bg-surface-2 py-1.5 text-center text-[11px] font-bold tracking-[0.12em] text-fg-muted uppercase">
+      {String(data.label)}
+    </div>
+  );
+}
+const NODE_TYPES = { card: CardNode, lane: LaneNode };
 
 export function MapPage() {
   const services = useApi<BusinessService[]>('/services');
@@ -337,11 +353,34 @@ function GraphView({
     if (!q) return null;
     return new Set(graph.nodes.filter((n) => n.label.toLowerCase().includes(q)).map((n) => n.id));
   }, [graph, hover, query]);
-  const nodes = placed.map((n) => ({
-    ...n,
-    style: { opacity: focus && !focus.has(n.id) ? 0.2 : 1, transition: 'opacity .2s' },
+  // Un titre au-dessus de chaque colonne.
+  const columns = [...new Set(placed.map((n) => n.position.x))].sort((a, b) => a - b);
+  const top = Math.min(0, ...placed.map((n) => n.position.y)) - 60;
+  const lanes: Node[] = columns.map((x, i) => ({
+    id: `lane-${x}`,
+    type: 'lane',
+    position: { x, y: top },
+    selectable: false,
+    data: {
+      label:
+        x === 0
+          ? 'Métiers'
+          : i === 1
+            ? 'Points d’entrée'
+            : i === columns.length - 1
+              ? 'Socle et données'
+              : 'Applications',
+    },
   }));
-  const edges: Edge[] = graph.edges.map((e) => {
+  const nodes = [
+    ...lanes,
+    ...placed.map((n) => ({
+      ...n,
+      style: { opacity: focus && !focus.has(n.id) ? 0.2 : 1, transition: 'opacity .2s' },
+    })),
+  ];
+  const rows = Math.max(1, ...columns.map((x) => placed.filter((n) => n.position.x === x).length));
+  const edges: Edge[] = essential(graph.edges).map((e) => {
     const supports = e.kind === 'supports';
     const source = supports ? e.target : e.source;
     const target = supports ? e.source : e.target;
@@ -350,6 +389,8 @@ function GraphView({
     const color = lit ? '#159A91' : supports ? '#8A99B0' : flow ? '#D99A32' : '#4F7CB8';
     return {
       id: e.id,
+      type: 'smoothstep',
+      pathOptions: { borderRadius: 14 },
       source,
       target,
       animated: lit,
@@ -422,7 +463,11 @@ function GraphView({
           {filter}
           <span className="ml-auto text-xs text-fg-muted">Survolez un élément pour voir toute sa chaîne</span>
         </div>
-        <div className="h-[600px] bg-surface-2/40" data-testid="graph">
+        <div
+          className="bg-surface-2/40"
+          style={{ height: Math.min(760, Math.max(420, rows * ROW + 160)) }}
+          data-testid="graph"
+        >
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -444,6 +489,23 @@ function GraphView({
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
+        {graph.nodes.some((n) => !links.has(n.id) && n.kind !== 'zone') && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-line-strong px-4 py-3">
+            <span className="mr-1 text-xs font-bold text-fg-muted">Sans lien déclaré</span>
+            {graph.nodes
+              .filter((n) => !links.has(n.id) && n.kind !== 'zone')
+              .map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => onSelect(n)}
+                  className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-fg transition hover:border-accent hover:text-accent"
+                >
+                  {n.label}
+                </button>
+              ))}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-xs text-fg-muted">
           {Object.entries(QUANTUM).map(([k, q]) => (
             <span key={k} className="inline-flex items-center gap-1.5">
