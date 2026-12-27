@@ -4,7 +4,8 @@ import { useAuth } from '../auth/AuthContext';
 import { useMemo, useState } from 'react';
 import { Background, Controls, MarkerType, ReactFlow, type Edge, type Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Globe, Network } from 'lucide-react';
+import { Globe, Layers, Network, Server } from 'lucide-react';
+import { DetailHero, InfoGrid, Spotlight } from '../../components/blocks/Detail';
 import { Drawer } from '../../components/blocks/Drawer';
 import { Async } from '../../components/ui/Async';
 import { Badge, type Tone } from '../../components/ui/Badge';
@@ -276,35 +277,36 @@ function Detail({ node }: { node: GNode }) {
         ];
   return (
     <div className="space-y-5 text-sm">
-      <dl className="grid grid-cols-2 gap-4">
-        {rows.map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-xs text-fg-subtle">{k}</dt>
-            <dd className="mt-0.5 font-semibold text-fg">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {node.kind === 'asset' && (
-        <div className="space-y-2">
-          <p className="text-xs font-semibold tracking-wider text-fg-subtle uppercase">Calque quantique</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={q.tone} dot>
-              {q.label}
-            </Badge>
+      <DetailHero
+        icon={node.kind === 'service' ? <Layers aria-hidden /> : <Server aria-hidden />}
+        badges={
+          <>
+            {node.kind === 'asset' && (
+              <Badge tone={q.tone} dot>
+                {q.label}
+              </Badge>
+            )}
             {d.internet_exposed === true && (
               <Badge tone="warning">
                 <Globe className="size-3" /> Exposé à Internet
               </Badge>
             )}
-          </div>
-          {qi && (
-            <p className="text-fg-muted">
-              Probabilité d’exposition {(qi.p_exposure * 100).toFixed(1).replace('.', ',')} %
-              {qi.deadline ? ` · date limite ${new Date(qi.deadline).toLocaleDateString('fr-FR')}` : ''}.
-            </p>
-          )}
-        </div>
+          </>
+        }
+      />
+      {qi && (
+        <Spotlight
+          ratio={qi.p_exposure}
+          value={`${Math.round(qi.p_exposure * 100)} %`}
+          kicker="Calque quantique"
+          title={q.label}
+        >
+          {qi.deadline
+            ? `Date limite ${new Date(qi.deadline).toLocaleDateString('fr-FR')}`
+            : 'Sans date limite'}
+        </Spotlight>
       )}
+      <InfoGrid items={rows} />
     </div>
   );
 }

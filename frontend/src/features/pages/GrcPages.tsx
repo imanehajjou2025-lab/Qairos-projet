@@ -1,5 +1,30 @@
-import { BadgeCheck, ClipboardCheck, Plus, ShieldAlert } from 'lucide-react';
+import {
+  BadgeCheck,
+  ClipboardCheck,
+  Link2,
+  Plus,
+  ShieldAlert,
+  TrendingUp,
+  Flame,
+  Gavel,
+  ShieldCheck,
+  Activity,
+  CalendarClock,
+  Unlink,
+} from 'lucide-react';
 import { useState } from 'react';
+import { Insights } from '../../components/blocks/Insights';
+import {
+  DetailHero,
+  Empty,
+  Gauge,
+  Gauges,
+  Item,
+  Items,
+  Section,
+  Spotlight,
+  Steps,
+} from '../../components/blocks/Detail';
 import { Drawer } from '../../components/blocks/Drawer';
 import { FormButton, options, range, type FieldSpec } from '../../components/blocks/FormDialog';
 import { Button } from '../../components/ui/Button';
@@ -8,9 +33,8 @@ import { useToast } from '../../components/ui/Toast';
 import { api } from '../../services/api';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
-import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
-import { Badge, BandBadge, bandKey, type Tone } from '../../components/ui/Badge';
+import { Badge, BandBadge, type Tone } from '../../components/ui/Badge';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ProgressBar } from '../../components/ui/States';
@@ -95,43 +119,81 @@ function RiskDetail({ risk, done }: { risk: Risk; done: () => Promise<void> }) {
   const max = Math.max(1, ...series.map((p) => p.projected_level));
   return (
     <div className="space-y-5 text-sm">
-      <div className="flex flex-wrap gap-2">
-        {can('risk.write') && (
-          <FormButton
-            title="Modifier le risque"
-            variant="secondary"
-            fields={riskFields(risk)}
-            submit={(b) => api.patch(`/risks/${risk.id}`, b)}
-            onDone={done}
-          >
-            Modifier
-          </FormButton>
-        )}
-        {can('risk.accept') && risk.status === 'open' && (
-          <FormButton
-            title="Accepter le risque"
-            variant="secondary"
-            intro="Décision humaine, tracée au journal."
-            fields={[
-              { name: 'note', label: 'Justification', type: 'textarea', required: true, minLength: 5 },
-            ]}
-            submit={(b) => api.post(`/risks/${risk.id}/accept`, b)}
-            success="Risque accepté."
-            confirmLabel="Accepter"
-            onDone={done}
-          >
-            Accepter
-          </FormButton>
-        )}
-      </div>
-      <div>
-        <h3 className="text-xs font-semibold text-fg-muted">Éléments liés</h3>
-        <ul className="divide-y divide-line">
+      <DetailHero
+        icon={<ShieldAlert aria-hidden />}
+        badges={
+          <>
+            <Badge tone={RISK_STATUS[risk.status]?.[1] ?? 'neutral'}>
+              {RISK_STATUS[risk.status]?.[0] ?? risk.status}
+            </Badge>
+            {risk.source === 'ai' && <Badge tone="primary">Brouillon IA</Badge>}
+          </>
+        }
+        actions={
+          <>
+            {can('risk.write') && (
+              <FormButton
+                title="Modifier le risque"
+                variant="secondary"
+                fields={riskFields(risk)}
+                submit={(b) => api.patch(`/risks/${risk.id}`, b)}
+                onDone={done}
+              >
+                Modifier
+              </FormButton>
+            )}
+            {can('risk.accept') && risk.status === 'open' && (
+              <FormButton
+                title="Accepter le risque"
+                variant="secondary"
+                intro="Décision humaine, tracée au journal."
+                fields={[
+                  { name: 'note', label: 'Justification', type: 'textarea', required: true, minLength: 5 },
+                ]}
+                submit={(b) => api.post(`/risks/${risk.id}/accept`, b)}
+                success="Risque accepté."
+                confirmLabel="Accepter"
+                onDone={done}
+              >
+                Accepter
+              </FormButton>
+            )}
+          </>
+        }
+      />
+      <Spotlight
+        ratio={risk.level / 25}
+        value={risk.level}
+        color={
+          risk.level >= 15
+            ? 'var(--qairos-sev-critical)'
+            : risk.level >= 8
+              ? 'var(--qairos-sev-high)'
+              : 'var(--qairos-sev-low)'
+        }
+        kicker="Niveau de risque sur 25"
+        title={`Risque ${risk.band}`}
+      >
+        {risk.description ?? 'Aucune description.'}
+      </Spotlight>
+      <Gauges>
+        <Gauge label="Vraisemblance" ratio={risk.likelihood / 5} text={`${risk.likelihood} / 5`} />
+        <Gauge label="Impact" ratio={risk.impact / 5} text={`${risk.impact} / 5`} />
+        <Gauge
+          label="Résiduel"
+          ratio={(risk.residual_level ?? 0) / 25}
+          text={risk.residual_level ?? 'Non évalué'}
+        />
+      </Gauges>
+      <Section title="Éléments liés" icon={<Link2 />}>
+        <Items>
           {(links.data ?? []).map((l) => {
             const target = l.asset_id ?? l.service_id ?? l.control_id ?? l.finding_id ?? '';
             return (
-              <li key={String(l.id)} className="flex items-center justify-between gap-2 py-1.5">
-                <span className="text-fg">{names.get(target) ?? `Vulnérabilité ${target.slice(0, 8)}`}</span>
+              <Item key={String(l.id)}>
+                <span className="font-semibold text-fg">
+                  {names.get(target) ?? `Vulnérabilité ${target.slice(0, 8)}`}
+                </span>
                 {can('risk.write') && (
                   <Button
                     size="sm"
@@ -143,11 +205,13 @@ function RiskDetail({ risk, done }: { risk: Risk; done: () => Promise<void> }) {
                     Retirer
                   </Button>
                 )}
-              </li>
+              </Item>
             );
           })}
-          {links.data?.length === 0 && <li className="py-1.5 text-fg-muted">Aucun lien.</li>}
-        </ul>
+        </Items>
+        {links.data?.length === 0 && (
+          <Empty icon={<Link2 />}>Aucun lien : reliez un actif ou un contrôle.</Empty>
+        )}
         {can('risk.write') && (
           <div className="mt-2 flex gap-2">
             <Select aria-label="Élément à lier" value={pick} onChange={(e) => setPick(e.target.value)}>
@@ -183,9 +247,8 @@ function RiskDetail({ risk, done }: { risk: Risk; done: () => Promise<void> }) {
             </Button>
           </div>
         )}
-      </div>
-      <div>
-        <h3 className="text-xs font-semibold text-fg-muted">Risque projeté sur 10 ans</h3>
+      </Section>
+      <Section title="Risque projeté sur 10 ans" icon={<TrendingUp />}>
         {projection.data && !projection.data.quantum_related ? (
           <p className="text-fg-muted">Aucun actif vulnérable au quantique lié : pas d’effet quantique.</p>
         ) : (
@@ -197,7 +260,7 @@ function RiskDetail({ risk, done }: { risk: Risk; done: () => Promise<void> }) {
                 title={`${p.projected_level}`}
               >
                 <div
-                  className="w-full rounded-t bg-accent"
+                  className="w-full rounded-t-md bg-[linear-gradient(180deg,#159A91,#173B70)]"
                   style={{ height: `${(p.projected_level / max) * 90}px` }}
                 />
                 <span className="text-[10px] text-fg-subtle">{p.year}</span>
@@ -205,7 +268,7 @@ function RiskDetail({ risk, done }: { risk: Risk; done: () => Promise<void> }) {
             ))}
           </div>
         )}
-      </div>
+      </Section>
     </div>
   );
 }
@@ -298,30 +361,48 @@ export function RisksPage() {
       <Async state={state}>
         {(rows) => (
           <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <KpiCard label="Risques" value={rows.length} icon={<ShieldAlert className="size-6" />} />
-              <KpiCard
-                label="Ouverts"
-                value={rows.filter((r) => r.status === 'open').length}
-                tone="text-warning"
-              />
-              <KpiCard
-                label="Critiques ou élevés"
-                value={
-                  rows.filter(
-                    (r) =>
-                      r.status === 'open' && (bandKey(r.band) === 'critical' || bandKey(r.band) === 'high'),
-                  ).length
-                }
-                tone="text-sev-high"
-              />
-              <KpiCard label="Acceptés" value={rows.filter((r) => r.status === 'accepted').length} />
-            </div>
             <Card>
               <DataTable
                 rows={rows}
                 columns={columns}
                 label="Risques"
+                insights={(all) => [
+                  {
+                    label: 'Hors appétence',
+                    value: all.filter((r) => r.status === 'open' && r.level >= 15).length,
+                    hint: 'niveau 15 ou plus, encore ouverts',
+                    icon: <Flame />,
+                    ratio: all.filter((r) => r.status === 'open' && r.level >= 15).length / all.length,
+                    tone: 'bad',
+                  },
+                  {
+                    label: 'Décisions attendues',
+                    value: all.filter((r) => r.status === 'open').length,
+                    hint: 'risques à traiter ou accepter',
+                    icon: <Gavel />,
+                    ratio: all.filter((r) => r.status === 'open').length / all.length,
+                    tone: 'warn',
+                  },
+                  {
+                    label: 'Sous contrôle',
+                    value: all.filter((r) => r.status !== 'open').length,
+                    hint: 'traités, acceptés ou clos',
+                    icon: <ShieldCheck />,
+                    ratio: all.filter((r) => r.status !== 'open').length / all.length,
+                    tone: 'good',
+                  },
+                  {
+                    label: 'Exposition moyenne',
+                    value: (all.reduce((t, r) => t + r.level, 0) / all.length).toFixed(1).replace('.', ','),
+                    hint: 'niveau moyen sur 25',
+                    icon: <Activity />,
+                    ratio: all.reduce((t, r) => t + r.level, 0) / all.length / 25,
+                  },
+                ]}
+                facets={[
+                  { label: 'Niveau', value: (r) => r.band },
+                  { label: 'Statut', value: (r) => r.status, text: (v) => RISK_STATUS[v]?.[0] ?? v },
+                ]}
                 onRowClick={(r) => setOpen(r.id)}
                 selectedId={open}
                 getId={(r) => r.id}
@@ -389,6 +470,28 @@ function Requirements({ framework, done }: { framework: FrameworkSummary; done: 
   const shown = (reqs.data ?? []).filter((r) => `${r.ref} ${r.title}`.toLowerCase().includes(q));
   return (
     <div className="space-y-3 text-sm">
+      <Spotlight
+        ratio={framework.compliance_rate ?? 0}
+        value={framework.compliance_rate === null ? '—' : `${Math.round(framework.compliance_rate * 100)} %`}
+        kicker={`${framework.code}${framework.version ? ` · ${framework.version}` : ''}`}
+        title="Niveau de conformité"
+      >
+        {framework.counts.compliant} conforme(s), {framework.counts.partial} partielle(s),{' '}
+        {framework.counts.non_compliant} non conforme(s)
+      </Spotlight>
+      <Gauges>
+        <Gauge label="Exigences" ratio={1} text={framework.requirements_total} />
+        <Gauge
+          label="Couverture"
+          ratio={framework.coverage_rate ?? 0}
+          text={framework.coverage_rate === null ? '—' : `${Math.round(framework.coverage_rate * 100)} %`}
+        />
+        <Gauge
+          label="Sans contrôle"
+          ratio={framework.counts.not_covered / (framework.requirements_total || 1)}
+          text={framework.counts.not_covered}
+        />
+      </Gauges>
       <input
         aria-label="Rechercher une exigence"
         placeholder="Rechercher une exigence…"
@@ -396,9 +499,9 @@ function Requirements({ framework, done }: { framework: FrameworkSummary; done: 
         onChange={(e) => setQuery(e.target.value)}
         className="h-9 w-full rounded-[var(--radius-control)] border border-line bg-canvas/60 px-3 text-sm text-fg"
       />
-      <ul className="divide-y divide-line">
+      <ul className="space-y-2">
         {shown.slice(0, 40).map((r) => (
-          <li key={r.id} className="space-y-1 py-2">
+          <li key={r.id} className="space-y-2 rounded-xl border border-line bg-surface px-3 py-2">
             <p className="text-fg">
               <span className="font-mono text-xs text-fg-subtle">{r.ref}</span> {r.title}
               {!r.source_verified && <Badge tone="warning">à vérifier</Badge>}
@@ -522,6 +625,42 @@ function Controls({ done }: { done: () => Promise<void> }) {
   );
 }
 
+const average = (values: (number | null)[]) =>
+  values.reduce<number>((t, v) => t + (v ?? 0), 0) / (values.length || 1);
+const sum = (values: number[]) => values.reduce((t, v) => t + v, 0);
+
+const complianceInsights = (rows: FrameworkSummary[]) => {
+  const total = sum(rows.map((f) => f.requirements_total)) || 1;
+  const uncovered = sum(rows.map((f) => f.counts.not_covered));
+  const gaps = sum(rows.map((f) => f.counts.non_compliant + f.counts.partial));
+  return [
+    {
+      label: 'Conformité moyenne',
+      value: `${Math.round(average(rows.map((f) => f.compliance_rate)) * 100)} %`,
+      hint: `sur ${rows.length} référentiel(s)`,
+      icon: <BadgeCheck />,
+      ratio: average(rows.map((f) => f.compliance_rate)),
+      tone: 'good' as const,
+    },
+    {
+      label: 'Écarts à combler',
+      value: gaps,
+      hint: 'exigences partielles ou non conformes',
+      icon: <Flame />,
+      ratio: gaps / total,
+      tone: 'bad' as const,
+    },
+    {
+      label: 'Sans contrôle',
+      value: uncovered,
+      hint: `sur ${total} exigences`,
+      icon: <Unlink />,
+      ratio: uncovered / total,
+      tone: 'warn' as const,
+    },
+  ];
+};
+
 export function CompliancePage() {
   const state = useApi<FrameworkSummary[]>('/compliance/summary');
   const [open, setOpen] = useState<string | null>(null);
@@ -544,6 +683,9 @@ export function CompliancePage() {
             </Card>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
+              <div className="lg:col-span-2">
+                <Insights items={complianceInsights(rows)} />
+              </div>
               {rows.map((f) => (
                 <Card key={f.framework_id}>
                   <CardHeader
@@ -634,23 +776,56 @@ function MissionDetail({ mission, done }: { mission: Mission; done: () => Promis
   const tests = useApi<{ id: string; criterion: string; result: string }[]>(`${base}/tests`);
   const findings = useApi<{ id: string; title: string; severity: string }[]>(`${base}/findings`);
   const editable = can('audit.write') && mission.status === 'in_progress';
+  const rated = (tests.data ?? []).filter((t) => t.result !== 'pending').length;
   const move = (step: 'start' | 'complete') =>
     void api.post(`${base}/${step}`).then(done, (e: Error) => toast.show('error', e.message));
   return (
     <div className="space-y-5 text-sm">
-      {can('audit.write') && mission.status === 'draft' && (
-        <Button variant="primary" onClick={() => move('start')}>
-          Démarrer la mission
-        </Button>
-      )}
-      {editable && (
-        <Button variant="secondary" onClick={() => move('complete')}>
-          Terminer la mission
-        </Button>
-      )}
+      <DetailHero
+        icon={<ClipboardCheck aria-hidden />}
+        badges={
+          <>
+            <Badge tone={MISSION_STATUS[mission.status]?.[1] ?? 'neutral'}>
+              {MISSION_STATUS[mission.status]?.[0] ?? mission.status}
+            </Badge>
+            <Badge tone="accent">{mission.campaign}</Badge>
+          </>
+        }
+        actions={
+          <>
+            {can('audit.write') && mission.status === 'draft' && (
+              <Button variant="primary" onClick={() => move('start')}>
+                Démarrer la mission
+              </Button>
+            )}
+            {editable && (
+              <Button variant="secondary" onClick={() => move('complete')}>
+                Terminer la mission
+              </Button>
+            )}
+          </>
+        }
+      />
+      <Steps
+        labels={['À démarrer', 'En cours', 'Terminée']}
+        current={mission.status === 'draft' ? 0 : mission.status === 'in_progress' ? 1 : 3}
+      />
+      <Gauges>
+        <Gauge label="Tests" ratio={(tests.data?.length ?? 0) / 4} text={tests.data?.length ?? '—'} />
+        <Gauge
+          label="Tests notés"
+          ratio={rated / (tests.data?.length || 1)}
+          text={`${rated} / ${tests.data?.length ?? 0}`}
+        />
+        <Gauge
+          label="Constats"
+          ratio={(findings.data?.length ?? 0) / 4}
+          text={findings.data?.length ?? '—'}
+        />
+      </Gauges>
       <div>
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-fg-muted">Tests</h3>
+          <h3 className="text-sm font-bold text-fg">Tests</h3>
           {editable && (
             <FormButton
               title="Nouveau test"
@@ -666,9 +841,12 @@ function MissionDetail({ mission, done }: { mission: Mission; done: () => Promis
             </FormButton>
           )}
         </div>
-        <ul className="divide-y divide-line">
+        <ul className="mt-2 space-y-1.5">
           {(tests.data ?? []).map((t) => (
-            <li key={t.id} className="flex items-center gap-3 py-1.5">
+            <li
+              key={t.id}
+              className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2"
+            >
               <span className="flex-1 text-fg">{t.criterion}</span>
               <span className="text-fg-muted">{RESULTS.find((r) => r.value === t.result)?.label}</span>
               {editable && (
@@ -700,7 +878,7 @@ function MissionDetail({ mission, done }: { mission: Mission; done: () => Promis
       </div>
       <div>
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-fg-muted">Constats</h3>
+          <h3 className="text-sm font-bold text-fg">Constats</h3>
           {editable && (
             <FormButton
               title="Nouveau constat"
@@ -718,9 +896,12 @@ function MissionDetail({ mission, done }: { mission: Mission; done: () => Promis
             </FormButton>
           )}
         </div>
-        <ul className="divide-y divide-line">
+        <ul className="mt-2 space-y-1.5">
           {(findings.data ?? []).map((f) => (
-            <li key={f.id} className="flex items-center gap-3 py-1.5">
+            <li
+              key={f.id}
+              className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2"
+            >
               <span className="flex-1 text-fg">{f.title}</span>
               <span className="text-fg-muted">{SEVERITY.find((v) => v.value === f.severity)?.label}</span>
               {can('audit.write') && (
@@ -827,6 +1008,36 @@ export function AuditsPage() {
               rows={rows}
               columns={columns}
               label="Missions d’audit"
+              insights={(all) => [
+                {
+                  label: 'Missions en cours',
+                  value: all.filter((m) => m.status === 'in_progress').length,
+                  hint: 'sur le terrain',
+                  icon: <ClipboardCheck />,
+                  ratio: all.filter((m) => m.status === 'in_progress').length / all.length,
+                },
+                {
+                  label: 'À lancer',
+                  value: all.filter((m) => m.status === 'draft').length,
+                  hint: 'missions préparées',
+                  icon: <CalendarClock />,
+                  ratio: all.filter((m) => m.status === 'draft').length / all.length,
+                  tone: 'warn',
+                },
+                {
+                  label: 'Taux d’achèvement',
+                  value: `${Math.round((all.filter((m) => m.status === 'completed' || m.status === 'closed').length / all.length) * 100)} %`,
+                  hint: 'missions terminées',
+                  icon: <ShieldCheck />,
+                  ratio:
+                    all.filter((m) => m.status === 'completed' || m.status === 'closed').length / all.length,
+                  tone: 'good',
+                },
+              ]}
+              facets={[
+                { label: 'Statut', value: (m) => m.status, text: (v) => MISSION_STATUS[v]?.[0] ?? v },
+                { label: 'Campagne', value: (m) => m.campaign },
+              ]}
               onRowClick={(m) => setOpen(m.id)}
               selectedId={open}
               getId={(m) => m.id}

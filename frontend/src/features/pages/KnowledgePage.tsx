@@ -1,4 +1,4 @@
-import { BookOpen, Upload } from 'lucide-react';
+import { BookOpen, Upload, Quote, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { FormButton, options } from '../../components/blocks/FormDialog';
@@ -183,6 +183,29 @@ export function KnowledgePage() {
               rows={rows}
               columns={columns}
               label="Documents"
+              insights={(all) => [
+                { label: 'Corpus', value: all.length, hint: 'documents consultables', icon: <BookOpen /> },
+                {
+                  label: 'Passages indexés',
+                  value: all.reduce((t, d) => t + d.chunk_count, 0),
+                  hint: 'extraits citables par l’assistant',
+                  icon: <Quote />,
+                },
+                {
+                  label: 'Indexation',
+                  value: `${Math.round((all.reduce((t, d) => t + d.embedded_count, 0) / (all.reduce((t, d) => t + d.chunk_count, 0) || 1)) * 100)} %`,
+                  hint: 'recherche sémantique prête',
+                  icon: <Sparkles />,
+                  ratio:
+                    all.reduce((t, d) => t + d.embedded_count, 0) /
+                    (all.reduce((t, d) => t + d.chunk_count, 0) || 1),
+                  tone: 'good',
+                },
+              ]}
+              facets={[
+                { label: 'Nature', value: (d) => d.kind },
+                { label: 'Classification', value: (d) => d.classification },
+              ]}
               getId={(d) => d.id}
               searchText={(d) => d.title}
               searchPlaceholder="Filtrer les documents…"

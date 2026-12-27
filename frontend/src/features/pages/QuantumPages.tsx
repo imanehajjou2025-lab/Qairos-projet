@@ -4,10 +4,19 @@ import { useToast } from '../../components/ui/Toast';
 import { api, downloadFile, waitTask } from '../../services/api';
 import { useAuth } from '../auth/AuthContext';
 import { useState } from 'react';
-import { Clock3, KeyRound } from 'lucide-react';
+import {
+  Atom,
+  Clock3,
+  KeyRound,
+  AlarmClock,
+  CalendarClock,
+  ShieldCheck,
+  PenLine,
+  TriangleAlert,
+} from 'lucide-react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
+import { DetailHero, Gauge, Gauges, InfoGrid, Spotlight } from '../../components/blocks/Detail';
 import { Drawer } from '../../components/blocks/Drawer';
-import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
 import { Badge, PqcBadge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
@@ -30,6 +39,15 @@ interface Scope {
 }
 
 const pct = (p: number) => `${(p * 100).toFixed(1).replace('.', ',')} %`;
+
+function nextDeadline(rows: Assessment[]) {
+  const next = rows
+    .filter((r) => r.vulnerable && !r.late && r.deadline_date)
+    .sort((a, b) => (a.deadline_date ?? '').localeCompare(b.deadline_date ?? ''))[0];
+  return next?.deadline_date
+    ? { date: new Date(next.deadline_date).toLocaleDateString('fr-FR'), name: next.asset_name ?? '' }
+    : undefined;
+}
 
 function Deadline({ a }: { a: Assessment }) {
   if (!a.vulnerable) return <span className="font-semibold text-success">Plus vulnérable</span>;
@@ -194,37 +212,57 @@ export function QuantumPage() {
       />
       <Async state={state}>
         {(rows) => {
-          const vuln = rows.filter((r) => r.vulnerable);
-          const next = vuln
-            .filter((r) => !r.late && r.deadline_date)
-            .sort((a, b) => (a.deadline_date ?? '').localeCompare(b.deadline_date ?? ''))[0];
           return (
             <div className="space-y-6">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <KpiCard label="Actifs évalués" value={rows.length} icon={<Clock3 className="size-6" />} />
-                <KpiCard
-                  label="Vulnérables"
-                  value={vuln.length}
-                  tone={vuln.length ? 'text-sev-high' : 'text-success'}
-                />
-                <KpiCard
-                  label="En retard"
-                  value={vuln.filter((r) => r.late).length}
-                  tone={vuln.some((r) => r.late) ? 'text-sev-critical' : 'text-success'}
-                  hint="date limite dépassée"
-                />
-                <KpiCard
-                  label="Prochaine échéance"
-                  value={next?.deadline_date ? new Date(next.deadline_date).toLocaleDateString('fr-FR') : '—'}
-                  hint={next?.asset_name ?? undefined}
-                  tone="text-sev-info"
-                />
-              </div>
               <Card>
                 <DataTable
                   rows={rows}
                   columns={columns}
                   label="Évaluations quantiques"
+                  insights={(all) => [
+                    {
+                      label: 'Migrations en retard',
+                      value: all.filter((a) => a.late).length,
+                      hint: 'date limite dépassée',
+                      icon: <AlarmClock />,
+                      ratio: all.filter((a) => a.late).length / all.length,
+                      tone: all.some((a) => a.late) ? 'warn' : 'good',
+                    },
+                    {
+                      label: 'Prochaine échéance',
+                      value: nextDeadline(all)?.date ?? '—',
+                      hint: nextDeadline(all)?.name ?? 'aucune migration à planifier',
+                      icon: <CalendarClock />,
+                    },
+                    {
+                      label: 'Exposition moyenne',
+                      value: `${Math.round((all.reduce((t, a) => t + a.p_exposure, 0) / all.length) * 100)} %`,
+                      hint: 'probabilité de déchiffrement',
+                      icon: <Atom />,
+                      ratio: all.reduce((t, a) => t + a.p_exposure, 0) / all.length,
+                    },
+                    {
+                      label: 'Hors de portée',
+                      value: all.filter((a) => !a.vulnerable).length,
+                      hint: `sur ${all.length} actif(s) évalué(s)`,
+                      icon: <ShieldCheck />,
+                      ratio: all.filter((a) => !a.vulnerable).length / all.length,
+                      tone: 'good',
+                    },
+                  ]}
+                  facets={[
+                    {
+                      label: 'État',
+                      value: (a) => a.state,
+                      text: (v) =>
+                        ({
+                          late: 'En retard',
+                          urgent: 'Urgent',
+                          planned: 'À planifier',
+                          not_applicable: 'Non vulnérable',
+                        })[v] ?? v,
+                    },
+                  ]}
                   getId={(a) => a.asset_id}
                   searchText={(a) => `${a.asset_name ?? ''} ${a.state}`}
                   onRowClick={setSel}
@@ -240,53 +278,85 @@ export function QuantumPage() {
                 subtitle={sel ? <Deadline a={sel} /> : undefined}
               >
                 {sel && (
-                  <dl className="grid grid-cols-2 gap-4 text-sm">
-                    {can('inventory.write') && (
-                      <div className="col-span-2">
-                        <FormButton
-                          title="Durée de migration (Y)"
-                          variant="secondary"
-                          fields={[
-                            {
-                              name: 'years',
-                              label: 'Années nécessaires',
-                              type: 'number',
-                              min: 0,
-                              max: 30,
-                              step: 0.5,
-                              required: true,
-                              initial: sel.y_years,
-                            },
-                            { name: 'note', label: 'Note', type: 'textarea' },
-                          ]}
-                          submit={(b) => api.put(`/quantum/migration-estimates/${sel.asset_id}`, b)}
-                          success="Estimation enregistrée : relancez l’évaluation."
-                        >
-                          Estimer Y
-                        </FormButton>
-                      </div>
-                    )}
-                    {(
-                      [
-                        ['Probabilité d’exposition', pct(sel.p_exposure)],
-                        ['Priorité', sel.priority_score.toFixed(2)],
-                        ['X — confidentialité', `${sel.x_years} ans`],
-                        ['Y — durée de migration', `${sel.y_years} ans (${sel.y_source})`],
-                        ['État', sel.state],
-                        ['Calculé le', formatDate(sel.computed_at)],
-                      ] as const
-                    ).map(([k, v]) => (
-                      <div key={k}>
-                        <dt className="text-xs text-fg-subtle">{k}</dt>
-                        <dd className="mt-0.5 font-semibold text-fg">{v}</dd>
-                      </div>
-                    ))}
-                    <p className="col-span-2 rounded-lg border border-line bg-surface-2/60 p-3 text-xs text-fg-muted">
+                  <div className="space-y-5 text-sm">
+                    <DetailHero
+                      icon={<Atom aria-hidden />}
+                      badges={<Deadline a={sel} />}
+                      actions={
+                        can('inventory.write') && (
+                          <FormButton
+                            title="Durée de migration (Y)"
+                            variant="secondary"
+                            fields={[
+                              {
+                                name: 'years',
+                                label: 'Années nécessaires',
+                                type: 'number',
+                                min: 0,
+                                max: 30,
+                                step: 0.5,
+                                required: true,
+                                initial: sel.y_years,
+                              },
+                              { name: 'note', label: 'Note', type: 'textarea' },
+                            ]}
+                            submit={(b) => api.put(`/quantum/migration-estimates/${sel.asset_id}`, b)}
+                            success="Estimation enregistrée : relancez l’évaluation."
+                          >
+                            Estimer Y
+                          </FormButton>
+                        )
+                      }
+                    />
+                    <Spotlight
+                      ratio={sel.p_exposure}
+                      value={pct(sel.p_exposure)}
+                      color={
+                        sel.late
+                          ? 'var(--qairos-sev-critical)'
+                          : sel.vulnerable
+                            ? 'var(--qairos-sev-high)'
+                            : 'var(--qairos-sev-low)'
+                      }
+                      kicker="Probabilité d’exposition"
+                      title={
+                        sel.late
+                          ? 'Migration en retard'
+                          : sel.vulnerable
+                            ? 'Migration à anticiper'
+                            : 'Non vulnérable au quantique'
+                      }
+                    >
+                      Calculé le {formatDate(sel.computed_at)}
+                    </Spotlight>
+                    <Gauges>
+                      <Gauge
+                        label="X · confidentialité"
+                        ratio={sel.x_years / 25}
+                        text={`${sel.x_years} ans`}
+                      />
+                      <Gauge label="Y · migration" ratio={sel.y_years / 8} text={`${sel.y_years} ans`} />
+                      <Gauge
+                        label="Priorité"
+                        ratio={sel.priority_score / 6}
+                        text={sel.priority_score.toFixed(2)}
+                      />
+                    </Gauges>
+                    <InfoGrid
+                      items={[
+                        [
+                          'Date limite',
+                          sel.deadline_date ? new Date(sel.deadline_date).toLocaleDateString('fr-FR') : null,
+                        ],
+                        ['Origine de Y', sel.y_source === 'manual' ? 'Saisie manuelle' : 'Valeur par défaut'],
+                      ]}
+                    />
+                    <p className="rounded-xl border border-line bg-surface-2 p-3 text-xs text-fg-muted">
                       Exposé si (d + Y) + X &gt; Z, où Z (années avant un ordinateur quantique capable) est
                       tiré d’une distribution paramétrable. Les hypothèses sont modifiables et le calcul est
                       reproductible (graine fixée).
                     </p>
-                  </dl>
+                  </div>
                 )}
               </Drawer>
             </div>
@@ -430,28 +500,74 @@ export function CryptoPage() {
       <Async state={state}>
         {(rows) => (
           <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <KpiCard
-                label="Éléments cryptographiques"
-                value={rows.length}
-                icon={<KeyRound className="size-6" />}
-              />
-              <KpiCard
-                label="Vulnérables au quantique"
-                value={rows.filter((r) => r.quantum_vulnerable).length}
-                tone={rows.some((r) => r.quantum_vulnerable) ? 'text-sev-high' : 'text-success'}
-              />
-              <KpiCard
-                label="Hybrides ou PQC"
-                value={rows.filter((r) => r.pqc_status === 'hybrid' || r.pqc_status === 'pqc').length}
-                tone="text-success"
-              />
-            </div>
             <Card>
               <DataTable
                 rows={rows}
                 columns={columns}
                 label="Cryptographie"
+                insights={(all) => [
+                  {
+                    label: 'Cassable demain',
+                    value: all.filter((k) => k.quantum_vulnerable).length,
+                    hint: 'algorithmes vulnérables au quantique',
+                    icon: <Atom />,
+                    ratio: all.filter((k) => k.quantum_vulnerable).length / all.length,
+                    tone: all.some((k) => k.quantum_vulnerable) ? 'warn' : 'good',
+                  },
+                  {
+                    label: 'Déjà post-quantiques',
+                    value: all.filter((k) => k.pqc_status === 'hybrid' || k.pqc_status === 'pqc').length,
+                    hint: 'hybrides ou PQC',
+                    icon: <ShieldCheck />,
+                    ratio:
+                      all.filter((k) => k.pqc_status === 'hybrid' || k.pqc_status === 'pqc').length /
+                      all.length,
+                    tone: 'good',
+                  },
+                  {
+                    label: 'Signatures à migrer',
+                    value: all.filter((k) => k.usage === 'signature' && k.quantum_vulnerable).length,
+                    hint: 'certificats et clés d’hôte',
+                    icon: <PenLine />,
+                    ratio:
+                      all.filter((k) => k.usage === 'signature' && k.quantum_vulnerable).length / all.length,
+                    tone: 'warn',
+                  },
+                  {
+                    label: 'Faiblesses classiques',
+                    value: all.filter((k) => !!k.classical_weakness).length,
+                    hint: 'à corriger sans attendre',
+                    icon: <TriangleAlert />,
+                    ratio: all.filter((k) => !!k.classical_weakness).length / all.length,
+                    tone: 'bad',
+                  },
+                ]}
+                facets={[
+                  {
+                    label: 'Résistance',
+                    value: (c) =>
+                      c.quantum_vulnerable
+                        ? 'Vulnérable'
+                        : c.pqc_status === 'hybrid'
+                          ? 'Hybride'
+                          : c.pqc_status === 'pqc'
+                            ? 'Post-quantique'
+                            : 'Symétrique',
+                  },
+                  {
+                    label: 'Usage',
+                    value: (c) => c.usage,
+                    text: (v) =>
+                      ({
+                        key_exchange: 'Échange de clés',
+                        signature: 'Signature',
+                        encryption: 'Chiffrement',
+                        hash: 'Empreinte',
+                      })[v] ?? v,
+                  },
+                  { label: 'Protocole', value: (c) => c.protocol, text: (v) => v.toUpperCase() },
+                  { label: 'Cible', value: (c) => c.target },
+                ]}
                 getId={(c) => c.id}
                 searchText={(c) => `${c.target} ${c.protocol} ${c.algorithm} ${c.pqc_status}`}
                 searchPlaceholder="Rechercher un algorithme, une cible…"

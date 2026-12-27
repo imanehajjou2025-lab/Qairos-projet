@@ -615,3 +615,17 @@ details[open] > summary ~ * {
     animation: none;
   }
 }
+
+/* Module avec indicateurs : la carte englobante s'efface, les tuiles sont sur le fond de page. */
+.fx-card:has(.module-frame) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.fx-card:has(.module-frame)::before {
+  display: none;
+}
+.fx-card:has(.module-frame) > .fx-head {
+  border-bottom: 0;
+  padding-inline: 0.25rem;
+}

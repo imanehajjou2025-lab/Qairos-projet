@@ -1,5 +1,5 @@
 import { FormButton, options } from '../../components/blocks/FormDialog';
-import { Swords } from 'lucide-react';
+import { Swords, Flame, Bug, Target, CircleHelp, DoorOpen, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { Tabs } from '../../components/blocks/Tabs';
@@ -158,6 +158,42 @@ function Findings({ assetName }: { assetName: (id: string | null) => string | nu
             rows={[...rows].sort((a, b) => b.priority_score - a.priority_score)}
             columns={columns}
             label="Vulnérabilités"
+            insights={(all) => [
+              {
+                label: 'Exploitées activement',
+                value: all.filter((f) => f.in_kev).length,
+                hint: 'catalogue KEV de la CISA',
+                icon: <Flame />,
+                ratio: all.filter((f) => f.in_kev).length / all.length,
+                tone: all.some((f) => f.in_kev) ? 'warn' : 'good',
+              },
+              {
+                label: 'Failles distinctes',
+                value: new Set(all.map((f) => f.cve_id)).size,
+                hint: `${all.length} occurrence(s)`,
+                icon: <Bug />,
+              },
+              {
+                label: 'Actifs touchés',
+                value: new Set(all.map((f) => f.asset_id).filter(Boolean)).size,
+                hint: 'avec au moins une faille',
+                icon: <Target />,
+                tone: 'warn',
+              },
+              {
+                label: 'Sans score CVSS',
+                value: all.filter((f) => f.cvss_score === null).length,
+                hint: 'gravité à qualifier',
+                icon: <CircleHelp />,
+                ratio: all.filter((f) => f.cvss_score === null).length / all.length,
+              },
+            ]}
+            facets={[
+              { label: 'Priorité', value: (f) => `${f.priority_band}`, text: (v) => `Bande ${v}` },
+              { label: 'Exploitation', value: (f) => (f.in_kev ? 'Exploitée (KEV)' : 'Non signalée') },
+              { label: 'Applicabilité', value: (f) => f.applicability, text: (v) => APPLICABILITY[v] ?? v },
+              { label: 'Actif', value: (f) => f.asset_id, text: (v) => assetName(v) ?? v },
+            ]}
             getId={(f) => f.id}
             toolbar={
               can('collection.run') && (
@@ -212,6 +248,28 @@ function Surface() {
             rows={rows}
             columns={columns}
             label="Surface d’attaque"
+            insights={(all) => [
+              { label: 'Portes ouvertes', value: all.length, hint: 'services observés', icon: <DoorOpen /> },
+              {
+                label: 'Non déclarés',
+                value: all.filter((v) => !v.declared).length,
+                hint: 'hors inventaire',
+                icon: <EyeOff />,
+                ratio: all.filter((v) => !v.declared).length / all.length,
+                tone: all.some((v) => !v.declared) ? 'warn' : 'good',
+              },
+              {
+                label: 'Actifs concernés',
+                value: new Set(all.map((v) => v.asset_name).filter(Boolean)).size,
+                hint: 'qui écoutent sur le réseau',
+                icon: <Target />,
+              },
+            ]}
+            facets={[
+              { label: 'Actif', value: (s) => s.asset_name },
+              { label: 'Protocole', value: (s) => s.protocol },
+              { label: 'Déclaration', value: (s) => (s.declared ? 'Déclaré' : 'Non déclaré') },
+            ]}
             getId={(s) => s.observation_id}
             searchText={(s) => `${s.target} ${s.service ?? ''} ${s.product ?? ''} ${s.asset_name ?? ''}`}
             empty="Aucun service exposé observé."

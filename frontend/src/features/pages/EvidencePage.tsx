@@ -1,4 +1,4 @@
-import { FileCheck2, Upload } from 'lucide-react';
+import { FileCheck2, Upload, Fingerprint, HardDrive, CalendarClock, Layers } from 'lucide-react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { FormButton, options } from '../../components/blocks/FormDialog';
 import { Async } from '../../components/ui/Async';
@@ -135,6 +135,42 @@ export function EvidencePage() {
               rows={rows}
               columns={columns}
               label="Preuves"
+              insights={(all) => [
+                {
+                  label: 'Pièces au dossier',
+                  value: all.length,
+                  hint: 'chacune avec son empreinte SHA-256',
+                  icon: <Fingerprint />,
+                },
+                {
+                  label: 'Volume conservé',
+                  value: `${Math.ceil(all.reduce((t, e) => t + e.size_bytes, 0) / 1024)} Ko`,
+                  hint: 'fichiers stockés',
+                  icon: <HardDrive />,
+                },
+                {
+                  label: 'Dernière collecte',
+                  value: new Date(Math.max(...all.map((e) => Date.parse(e.created_at)))).toLocaleDateString(
+                    'fr-FR',
+                  ),
+                  hint: 'preuve la plus récente',
+                  icon: <CalendarClock />,
+                },
+                {
+                  label: 'Natures couvertes',
+                  value: new Set(all.map((e) => e.kind)).size,
+                  hint: 'types de preuves',
+                  icon: <Layers />,
+                },
+              ]}
+              facets={[
+                { label: 'Nature', value: (e) => e.kind },
+                {
+                  label: 'Mois',
+                  value: (e) => e.created_at.slice(0, 7),
+                  text: (v) => `${v.slice(5)}/${v.slice(0, 4)}`,
+                },
+              ]}
               getId={(e) => e.id}
               searchText={(e) => `${e.title} ${e.original_filename} ${e.sha256}`}
               searchPlaceholder="Rechercher une preuve…"

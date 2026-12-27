@@ -5,6 +5,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Modules : indicateurs, filtres et fiches
+
+- Tuiles d’indicateurs propres à chaque module (style tableau de bord).
+- Filtres simples communs aux tableaux : recherche sans accents et multi-mots, listes limitées aux valeurs présentes avec leur nombre, « Effacer ».
+- Fiches de détail revues (actif à onglets, service, risque, référentiel, mission, Q-CONTROL, horloge, certificat, carte) avec des blocs communs.
+
 ## 2026-12-27 — Historique des rapports
 
 - Rapports générés conservés avec date, auteur, taille et SHA-256 (table `report_archives`, migration p7a1) ; `POST /reports`, `GET /reports`, téléchargement ; tableau dans la page Reporting.

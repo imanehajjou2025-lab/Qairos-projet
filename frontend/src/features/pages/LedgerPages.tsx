@@ -1,8 +1,19 @@
 import { useState } from 'react';
-import { Download, FilePlus2, ScrollText, ShieldCheck, ShieldX } from 'lucide-react';
+import {
+  BadgeCheck,
+  Download,
+  FilePlus2,
+  ScrollText,
+  ShieldCheck,
+  ShieldX,
+  Link2,
+  Lock,
+  Hourglass,
+  CalendarClock,
+} from 'lucide-react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
+import { DetailHero, Gauge, Gauges } from '../../components/blocks/Detail';
 import { Drawer } from '../../components/blocks/Drawer';
-import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -164,26 +175,42 @@ export function LedgerPage() {
       <Async state={blocks}>
         {(rows) => (
           <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <KpiCard
-                label="Blocs scellés"
-                value={rows.length}
-                icon={<ScrollText className="size-6" />}
-                tone="text-success"
-              />
-              <KpiCard label="Preuves scellées" value={rows.reduce((n, b) => n + b.entries_count, 0)} />
-              <KpiCard
-                label="En attente de scellement"
-                value={pending.data?.length ?? 0}
-                tone={pending.data?.length ? 'text-warning' : 'text-fg'}
-              />
-            </div>
             <Card>
               <CardHeader title="Blocs" subtitle="Du plus ancien au plus récent" />
               <DataTable
                 rows={rows}
                 columns={columns}
                 label="Blocs du registre"
+                insights={(all) => [
+                  {
+                    label: 'Chaîne de blocs',
+                    value: all.length,
+                    hint: 'blocs chaînés et signés ML-DSA-65',
+                    icon: <Link2 />,
+                  },
+                  {
+                    label: 'Preuves scellées',
+                    value: all.reduce((t, b) => t + b.entries_count, 0),
+                    hint: 'devenues infalsifiables',
+                    icon: <Lock />,
+                    tone: 'good',
+                  },
+                  {
+                    label: 'En attente',
+                    value: pending.data?.length ?? 0,
+                    hint: 'à sceller dans le prochain bloc',
+                    icon: <Hourglass />,
+                    tone: pending.data?.length ? 'warn' : 'good',
+                  },
+                  {
+                    label: 'Dernier scellement',
+                    value: new Date(Math.max(...all.map((b) => Date.parse(b.created_at)))).toLocaleDateString(
+                      'fr-FR',
+                    ),
+                    hint: 'bloc le plus récent',
+                    icon: <CalendarClock />,
+                  },
+                ]}
                 getId={(b) => b.id}
                 pageSize={10}
                 empty="Aucun bloc : le registre est vide."
@@ -323,6 +350,23 @@ export function CertificatesPage() {
               rows={rows}
               columns={columns}
               label="Certificats"
+              insights={(all) => [
+                {
+                  label: 'Certificats émis',
+                  value: all.length,
+                  hint: 'vérifiables par un tiers',
+                  icon: <BadgeCheck />,
+                  tone: 'good',
+                },
+                {
+                  label: 'Dernière émission',
+                  value: new Date(Math.max(...all.map((v) => Date.parse(v.created_at)))).toLocaleDateString(
+                    'fr-FR',
+                  ),
+                  hint: 'certificat le plus récent',
+                  icon: <CalendarClock />,
+                },
+              ]}
               getId={(c) => c.evidence_id}
               onRowClick={(c) => void view(c)}
               searchText={(c) => c.title}
@@ -340,7 +384,24 @@ export function CertificatesPage() {
       >
         {open && (
           <div className="space-y-5 text-sm">
-            <p className="text-fg-muted">{open.cert.statement}</p>
+            <DetailHero
+              icon={<BadgeCheck aria-hidden />}
+              badges={<Badge tone="success">Certificat signé</Badge>}
+            />
+            <p className="rounded-xl border border-line bg-surface-2 p-3 text-fg">{open.cert.statement}</p>
+            <Gauges>
+              <Gauge label="Preuves" ratio={1} text={open.cert.evidence?.length ?? 0} />
+              <Gauge
+                label="Ancrages"
+                ratio={(open.cert.anchors?.length ?? 0) / 4}
+                text={open.cert.anchors?.length ?? 0}
+              />
+              <Gauge
+                label="Organisation"
+                ratio={1}
+                text={<span className="text-sm">{open.cert.organization?.name}</span>}
+              />
+            </Gauges>
             <div>
               <p className="mb-2 text-xs font-semibold tracking-wider text-fg-subtle uppercase">
                 Preuves couvertes

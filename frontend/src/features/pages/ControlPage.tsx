@@ -1,6 +1,7 @@
-import { Workflow } from 'lucide-react';
+import { History, Workflow, Wrench, UserPlus, Eye, CheckCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
+import { DetailHero, InfoGrid, Section, Steps, Timeline } from '../../components/blocks/Detail';
 import { Drawer } from '../../components/blocks/Drawer';
 import { Async } from '../../components/ui/Async';
 import { Badge, type Tone } from '../../components/ui/Badge';
@@ -198,17 +199,37 @@ function NextStep({ r, done }: { r: Remediation; done: () => Promise<void> }) {
   return <p className="text-sm text-fg-muted">Aucune étape disponible pour votre rôle à ce stade.</p>;
 }
 
+const STEP: Record<string, number> = {
+  applicable: 0,
+  in_treatment: 1,
+  awaiting_validation: 2,
+  verified: 3,
+  closed: 4,
+};
+
 function Detail({ r, done }: { r: Remediation; done: () => Promise<void> }) {
   const events = useApi<Record<string, unknown>[]>(`/remediations/${r.id}/events`);
   return (
     <div className="space-y-5 text-sm">
-      <div className="flex flex-wrap gap-2">
-        {badge(r.status)}
-        {r.source === 'ai' && <Badge tone="primary">Brouillon IA</Badge>}
-      </div>
+      <DetailHero
+        icon={<Wrench aria-hidden />}
+        badges={
+          <>
+            {badge(r.status)}
+            {r.source === 'ai' && <Badge tone="primary">Brouillon IA</Badge>}
+          </>
+        }
+      />
+      {r.status in STEP && (
+        <Steps labels={['Affecter', 'Corriger', 'Vérifier', 'Clôturer']} current={STEP[r.status] ?? 0} />
+      )}
       {r.description && <p className="whitespace-pre-wrap text-fg">{r.description}</p>}
-      <p className="text-fg-muted">Échéance : {day(r.due_date)}</p>
-      {r.verification_method && <p className="text-fg-muted">Vérification : {r.verification_method}</p>}
+      <InfoGrid
+        items={[
+          ['Échéance', day(r.due_date)],
+          ['Vérification', r.verification_method],
+        ]}
+      />
       <NextStep
         r={r}
         done={async () => {
@@ -216,19 +237,18 @@ function Detail({ r, done }: { r: Remediation; done: () => Promise<void> }) {
           await events.reload();
         }}
       />
-      <div>
-        <h3 className="text-xs font-semibold text-fg-muted">Historique</h3>
-        <ul className="mt-1 space-y-1 text-xs text-fg-muted">
-          {(events.data ?? []).map((e, i) => (
-            <li key={i}>
-              {formatDate(String(e.at ?? ''))} — {String(e.action ?? '')}
-              {(e.payload as { note?: string } | null)?.note
-                ? ` : ${(e.payload as { note: string }).note}`
-                : ''}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <Section title="Historique" icon={<History />}>
+        <Timeline
+          empty="Aucun événement."
+          events={(events.data ?? []).map((e) => {
+            const note = (e.payload as { note?: string } | null)?.note;
+            return [
+              String(e.action ?? ''),
+              `${formatDate(String(e.at ?? ''))}${note ? ` · ${note}` : ''}`,
+            ] as const;
+          })}
+        />
+      </Section>
     </div>
   );
 }
@@ -316,6 +336,47 @@ export function ControlPage() {
               rows={rows}
               columns={columns}
               label="Actions correctives"
+              insights={(all) => [
+                {
+                  label: 'À affecter',
+                  value: all.filter((r) => r.status === 'applicable').length,
+                  hint: 'sans pilote',
+                  icon: <UserPlus />,
+                  ratio: all.filter((r) => r.status === 'applicable').length / all.length,
+                  tone: 'warn',
+                },
+                {
+                  label: 'En cours de correction',
+                  value: all.filter((r) => r.status === 'in_treatment').length,
+                  hint: 'entre les mains des équipes',
+                  icon: <Wrench />,
+                  ratio: all.filter((r) => r.status === 'in_treatment').length / all.length,
+                },
+                {
+                  label: 'À vérifier',
+                  value: all.filter((r) => r.status === 'awaiting_validation').length,
+                  hint: 'regard indépendant attendu',
+                  icon: <Eye />,
+                  ratio: all.filter((r) => r.status === 'awaiting_validation').length / all.length,
+                },
+                {
+                  label: 'Bouclées',
+                  value: all.filter((r) => r.status === 'verified' || r.status === 'closed').length,
+                  hint: 'vérifiées ou clôturées',
+                  icon: <CheckCheck />,
+                  ratio:
+                    all.filter((r) => r.status === 'verified' || r.status === 'closed').length / all.length,
+                  tone: 'good',
+                },
+              ]}
+              facets={[
+                { label: 'Statut', value: (r) => r.effective_status, text: (v) => STATUS[v]?.[0] ?? v },
+                {
+                  label: 'Origine',
+                  value: (r) => r.source,
+                  text: (v) => (v === 'ai' ? 'IA' : v === 'human' ? 'Saisie' : v),
+                },
+              ]}
               getId={(r) => r.id}
               searchText={(r) => r.title}
               onRowClick={(r) => setSelected(r.id)}

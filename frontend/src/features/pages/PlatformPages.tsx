@@ -7,9 +7,29 @@ import { FormButton, options } from '../../components/blocks/FormDialog';
 import { Modal } from '../../components/ui/Overlay';
 import { waitTask } from '../../services/api';
 import { Fragment } from 'react';
-import { Bell, Check, KeyRound, ListChecks, ScrollText, Users, Wrench } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  KeyRound,
+  ListChecks,
+  ScrollText,
+  Users,
+  Wrench,
+  CheckCheck,
+  Hourglass,
+  TriangleAlert,
+  Footprints,
+  Activity,
+  MapPin,
+  UserCheck,
+  UserX,
+  Radar,
+  Ban,
+  RadioTower,
+  PackageOpen,
+  Plug,
+} from 'lucide-react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
-import { KpiCard } from '../../components/blocks/KpiCard';
 import { Async } from '../../components/ui/Async';
 import { Badge, type Tone } from '../../components/ui/Badge';
 import { Card, CardHeader } from '../../components/ui/Card';
@@ -75,6 +95,39 @@ export function AuditLogPage() {
               rows={rows}
               columns={columns}
               label="Journal d’audit"
+              insights={(all) => [
+                {
+                  label: 'Traces affichées',
+                  value: all.length,
+                  hint: 'actions horodatées',
+                  icon: <Footprints />,
+                },
+                {
+                  label: 'Acteurs',
+                  value: new Set(all.map((e) => e.user_id).filter(Boolean)).size,
+                  hint: 'utilisateurs à l’origine',
+                  icon: <Users />,
+                },
+                {
+                  label: 'Dernière 24 h',
+                  value: all.filter((e) => Date.now() - Date.parse(e.created_at) < 86_400_000).length,
+                  hint: 'activité récente',
+                  icon: <Activity />,
+                  ratio:
+                    all.filter((e) => Date.now() - Date.parse(e.created_at) < 86_400_000).length / all.length,
+                },
+                {
+                  label: 'Adresses sources',
+                  value: new Set(all.map((e) => e.ip).filter(Boolean)).size,
+                  hint: 'points de connexion',
+                  icon: <MapPin />,
+                },
+              ]}
+              facets={[
+                { label: 'Utilisateur', value: (e) => e.user_id, text: name },
+                { label: 'Objet', value: (e) => e.entity_type },
+                { label: 'Action', value: (e) => e.action },
+              ]}
               getId={(e) => e.id}
               pageSize={15}
               searchText={(e) => `${e.action} ${e.entity_type ?? ''} ${name(e.user_id)} ${e.ip ?? ''}`}
@@ -221,6 +274,34 @@ export function UsersPage() {
               rows={rows}
               columns={columns}
               label="Utilisateurs"
+              insights={(all) => [
+                {
+                  label: 'Comptes actifs',
+                  value: all.filter((u) => u.is_active).length,
+                  hint: `sur ${all.length} compte(s)`,
+                  icon: <UserCheck />,
+                  ratio: all.filter((u) => u.is_active).length / all.length,
+                  tone: 'good',
+                },
+                {
+                  label: 'Rôles représentés',
+                  value: new Set(all.map((u) => u.role)).size,
+                  hint: 'séparation des tâches',
+                  icon: <Users />,
+                },
+                {
+                  label: 'Jamais connectés',
+                  value: all.filter((u) => !u.last_login_at).length,
+                  hint: 'comptes à vérifier',
+                  icon: <UserX />,
+                  ratio: all.filter((u) => !u.last_login_at).length / all.length,
+                  tone: all.some((u) => !u.last_login_at) ? 'warn' : 'good',
+                },
+              ]}
+              facets={[
+                { label: 'Rôle', value: (u) => u.role, text: (v) => ROLE_LABEL[v as Role] ?? v },
+                { label: 'Compte', value: (u) => (u.is_active ? 'Actif' : 'Désactivé') },
+              ]}
               getId={(u) => u.id}
               searchText={(u) => `${u.full_name} ${u.email} ${u.role}`}
               searchPlaceholder="Rechercher un utilisateur…"
@@ -368,19 +449,6 @@ export function NotificationsPage() {
         description="Restez informé au bon moment de ce qui demande votre attention."
         live
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <KpiCard label="Traités" value={stats.data?.processed ?? '—'} tone="text-success" />
-        <KpiCard
-          label="En attente"
-          value={stats.data?.pending ?? '—'}
-          tone={stats.data?.pending ? 'text-warning' : 'text-fg'}
-        />
-        <KpiCard
-          label="En échec"
-          value={stats.data?.failed ?? '—'}
-          tone={stats.data?.failed ? 'text-sev-critical' : 'text-success'}
-        />
-      </div>
       <Async state={state}>
         {(rows) => (
           <Card>
@@ -388,6 +456,36 @@ export function NotificationsPage() {
               rows={rows}
               columns={columns}
               label="Événements"
+              insights={() => [
+                {
+                  label: 'Traités',
+                  value: stats.data?.processed ?? '—',
+                  hint: 'notifications distribuées',
+                  icon: <CheckCheck />,
+                  tone: 'good',
+                },
+                {
+                  label: 'En file',
+                  value: stats.data?.pending ?? '—',
+                  hint: 'en attente de traitement',
+                  icon: <Hourglass />,
+                  tone: stats.data?.pending ? 'warn' : 'good',
+                },
+                {
+                  label: 'En échec',
+                  value: stats.data?.failed ?? '—',
+                  hint: 'à relancer',
+                  icon: <TriangleAlert />,
+                  tone: stats.data?.failed ? 'bad' : 'good',
+                },
+              ]}
+              facets={[
+                { label: 'Type', value: (e) => e.kind },
+                {
+                  label: 'État',
+                  value: (e) => (e.error ? 'En échec' : e.processed_at ? 'Traité' : 'En attente'),
+                },
+              ]}
               getId={(e) => e.id}
               pageSize={15}
               searchText={(e) => `${e.kind} ${e.entity_type ?? ''}`}
@@ -609,6 +707,34 @@ export function AgentsPage() {
               rows={rows}
               columns={columns}
               label="Agents de scan"
+              insights={(all) => [
+                {
+                  label: 'Agents autorisés',
+                  value: all.filter((a) => !a.revoked_at).length,
+                  hint: 'peuvent recevoir des scans',
+                  icon: <Radar />,
+                  ratio: all.filter((a) => !a.revoked_at).length / all.length,
+                  tone: 'good',
+                },
+                {
+                  label: 'Révoqués',
+                  value: all.filter((a) => !!a.revoked_at).length,
+                  hint: 'accès retiré',
+                  icon: <Ban />,
+                  ratio: all.filter((a) => !!a.revoked_at).length / all.length,
+                },
+                {
+                  label: 'Dernier signal',
+                  value: all.some((a) => a.last_seen_at)
+                    ? new Date(
+                        Math.max(...all.map((a) => Date.parse(a.last_seen_at ?? '1970-01-01'))),
+                      ).toLocaleDateString('fr-FR')
+                    : '—',
+                  hint: 'agent vu le plus récemment',
+                  icon: <RadioTower />,
+                },
+              ]}
+              facets={[{ label: 'État', value: (a) => (a.revoked_at ? 'Révoqué' : 'Autorisé') }]}
               getId={(a) => a.id}
               searchText={(a) => `${a.name} ${a.hostname ?? ''}`}
               searchPlaceholder="Rechercher un agent…"
@@ -728,6 +854,36 @@ export function ImportsPage() {
               rows={rows}
               columns={columns}
               label="Imports"
+              insights={(all) => [
+                { label: 'Lots reçus', value: all.length, hint: 'rapports d’outils', icon: <PackageOpen /> },
+                {
+                  label: 'Fichiers intégrés',
+                  value: all.reduce((t, i) => t + i.files_ok, 0),
+                  hint: 'analysés avec succès',
+                  icon: <CheckCheck />,
+                  ratio:
+                    all.reduce((t, i) => t + i.files_ok, 0) /
+                    (all.reduce((t, i) => t + i.files_total, 0) || 1),
+                  tone: 'good',
+                },
+                {
+                  label: 'Fichiers refusés',
+                  value: all.reduce((t, i) => t + i.files_failed, 0),
+                  hint: 'format ou contenu rejeté',
+                  icon: <TriangleAlert />,
+                  tone: all.some((i) => i.files_failed) ? 'warn' : 'good',
+                },
+                {
+                  label: 'Outils sources',
+                  value: new Set(all.map((i) => i.tool)).size,
+                  hint: 'connecteurs utilisés',
+                  icon: <Plug />,
+                },
+              ]}
+              facets={[
+                { label: 'Outil', value: (i) => i.tool },
+                { label: 'Statut', value: (i) => i.status, text: (v) => IMPORT_STATUS[v]?.[0] ?? v },
+              ]}
               getId={(i) => i.id}
               pageSize={15}
               searchText={(i) => `${i.tool} ${i.status ?? ''}`}
