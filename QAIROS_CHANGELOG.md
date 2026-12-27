@@ -5,6 +5,11 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Q-THREAT : catalogues publics et applicabilité
+
+- Catalogues chargés dans la base de démonstration : CISA KEV 2026.12.23, FIRST EPSS du 2026-12-27, NVD limité aux 30 CVE présentes.
+- Corrigé : une faille signalée par un scanner ayant lu les paquets installés n’est plus écartée parce que NVD nomme le produit autrement.
+
 ## 2026-12-27 — Cartographie
 
 - Lecture de gauche à droite (services, actifs, dépendances), cartes d’actifs et de services, chaîne mise en évidence au survol, recherche sur la carte, flux distingués, tuiles propres au module.

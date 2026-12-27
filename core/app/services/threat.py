@@ -77,10 +77,13 @@ def evaluate_org(db: Session, org_id: uuid.UUID) -> dict[str, int]:
         rec = cves.get(cve_id)
         asset_id = matched.get(obs.id)
         affected = rec.affected if rec else []
-        if affected and (product or version):
-            verdict = evaluate(product, version, evidence, affected)
-        elif evidence in ("package-manager", "authenticated"):
+        # Un scanner qui a lu les paquets installés fait foi : NVD nomme le produit (« openssh »)
+        # autrement que le paquet (« openssh-server ») et ignore les correctifs de la distribution.
+        trusted = evidence in ("package-manager", "authenticated")
+        if trusted and obs.type == ObservationType.VULNERABILITY:
             verdict = Verdict("applicable", "Confirmé par le gestionnaire de paquets")
+        elif affected and (product or version):
+            verdict = evaluate(product, version, evidence, affected)
         else:
             verdict = Verdict("uncertain", "Signalé par un outil, versions non vérifiables")
         key = (asset_id or obs.target, cve_id, normalize_product(product))

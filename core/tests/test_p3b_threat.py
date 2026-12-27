@@ -199,6 +199,28 @@ def test_patched_version_creates_not_applicable_finding_with_zero_priority(
     assert f == [] or f[0]["applicability"] == "not_applicable"
 
 
+def test_package_name_differing_from_catalogue_product_stays_applicable(client, org_a, login, feeds):
+    """Trivy signale le paquet binaire ; NVD nomme le produit amont : la faille reste applicable."""
+    vuln = {
+        "source_tool": "trivy",
+        "connector_version": "1",
+        "type": "vulnerability",
+        "target": "10.0.0.5",
+        "identifier": "CVE-2021-23017:nginx-core",
+        "severity": "high",
+        "normalized": {
+            "cve": "CVE-2021-23017",
+            "product": "nginx-core",
+            "evidence": "package-manager",
+        },
+    }
+    h, _ = _setup(client, org_a, login, extra_vuln=vuln)
+    client.post(f"{API}/findings/evaluate", headers=h)
+    found = {f["product"]: f for f in client.get(f"{API}/findings", headers=h).json()}
+    assert found["nginx-core"]["applicability"] == "applicable"
+    assert found["nginx-core"]["priority_score"] > 0
+
+
 def test_scanner_cve_without_catalogue_entry_is_kept_as_uncertain(client, org_a, login):
     vuln = {
         "source_tool": "openvas",

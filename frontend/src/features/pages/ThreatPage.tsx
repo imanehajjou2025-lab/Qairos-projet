@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { Tabs } from '../../components/blocks/Tabs';
 import { Async } from '../../components/ui/Async';
-import { Badge, BandBadge } from '../../components/ui/Badge';
+import { Badge, BandBadge, BAND_LABEL, bandKey } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { Field, Input, Select } from '../../components/ui/Form';
@@ -189,7 +189,11 @@ function Findings({ assetName }: { assetName: (id: string | null) => string | nu
               },
             ]}
             facets={[
-              { label: 'Priorité', value: (f) => `${f.priority_band}`, text: (v) => `Bande ${v}` },
+              {
+                label: 'Priorité',
+                value: (f) => `${f.priority_band}`,
+                text: (v) => BAND_LABEL[bandKey(v) ?? 'low'],
+              },
               { label: 'Exploitation', value: (f) => (f.in_kev ? 'Exploitée (KEV)' : 'Non signalée') },
               { label: 'Applicabilité', value: (f) => f.applicability, text: (v) => APPLICABILITY[v] ?? v },
               { label: 'Actif', value: (f) => f.asset_id, text: (v) => assetName(v) ?? v },
