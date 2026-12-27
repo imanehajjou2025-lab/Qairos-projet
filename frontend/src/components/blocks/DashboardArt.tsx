@@ -92,7 +92,7 @@ function Orbit() {
           <circle cx="100" cy="178" r="4" fill="#fff" />
         </g>
       </svg>
-      <div className="flex size-36 items-center justify-center rounded-full bg-white/92 shadow-[0_0_50px_-6px_rgb(94_234_212/0.9)]">
+      <div className="flex size-36 items-center justify-center rounded-full bg-canvas shadow-[0_0_50px_-6px_rgb(94_234_212/0.9)]">
         <img src={icon} alt="" className="size-28" />
       </div>
     </div>
