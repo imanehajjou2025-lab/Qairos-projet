@@ -1,0 +1,269 @@
+{
+ "code": "MA-LOI-53-05",
+ "name": "Loi marocaine n° 53-05 — Échange électronique de données juridiques",
+ "version": "2007-12-06",
+ "source": "Dahir n° 1-07-129 (BO n° 5584, 6-12-2007)",
+ "license_note": "Texte officiel marocain : identifiants d’articles et titres de titres/chapitres/sections uniquement. Relu le 2026-12-27 sur le PDF du Bulletin officiel fourni par l’équipe.",
+ "published_on": "2007-12-06",
+ "source_document_sha256": "493295fca597843f58d0428d3768903058b7033991fb5f7d5437628a53422efb",
+ "requirements": [
+  {
+   "ref": "L53-05/Art.1",
+   "title": "Loi 53-05, art. 1 — Chapitre préliminaire",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.2",
+   "title": "Loi 53-05, art. 2 — Titre premier — Validité des actes établis sous forme électronique ou transmis par voie électronique",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.3",
+   "title": "Loi 53-05, art. 3 — Titre premier — Validité des actes établis sous forme électronique ou transmis par voie électronique",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.4",
+   "title": "Loi 53-05, art. 4 — Titre premier — Validité des actes établis sous forme électronique ou transmis par voie électronique",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.5",
+   "title": "Loi 53-05, art. 5 — Titre premier — Validité des actes établis sous forme électronique ou transmis par voie électronique",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.6",
+   "title": "Loi 53-05, art. 6 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 1 — Signature électronique sécurisée",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.7",
+   "title": "Loi 53-05, art. 7 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 1 — Signature électronique sécurisée",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.8",
+   "title": "Loi 53-05, art. 8 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 1 — Signature électronique sécurisée",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.9",
+   "title": "Loi 53-05, art. 9 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 1 — Signature électronique sécurisée",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.10",
+   "title": "Loi 53-05, art. 10 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 1 — Signature électronique sécurisée",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.11",
+   "title": "Loi 53-05, art. 11 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 1 — Signature électronique sécurisée",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.12",
+   "title": "Loi 53-05, art. 12 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 2 — Cryptographie",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.13",
+   "title": "Loi 53-05, art. 13 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 2 — Cryptographie",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.14",
+   "title": "Loi 53-05, art. 14 — Titre II, chapitre premier — Signature électronique sécurisée et cryptographie — Section 2 — Cryptographie",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.15",
+   "title": "Loi 53-05, art. 15 — Titre II, chapitre II — Certification de la signature électronique — Section 1 — Autorité nationale d’agrément et de surveillance",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.16",
+   "title": "Loi 53-05, art. 16 — Titre II, chapitre II — Certification de la signature électronique — Section 1 — Autorité nationale d’agrément et de surveillance",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.17",
+   "title": "Loi 53-05, art. 17 — Titre II, chapitre II — Certification de la signature électronique — Section 1 — Autorité nationale d’agrément et de surveillance",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.18",
+   "title": "Loi 53-05, art. 18 — Titre II, chapitre II — Certification de la signature électronique — Section 1 — Autorité nationale d’agrément et de surveillance",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.19",
+   "title": "Loi 53-05, art. 19 — Titre II, chapitre II — Certification de la signature électronique — Section 1 — Autorité nationale d’agrément et de surveillance",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.20",
+   "title": "Loi 53-05, art. 20 — Titre II, chapitre II — Certification de la signature électronique — Section 2 — Prestataires de services de certification",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.21",
+   "title": "Loi 53-05, art. 21 — Titre II, chapitre II — Certification de la signature électronique — Section 2 — Prestataires de services de certification",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.22",
+   "title": "Loi 53-05, art. 22 — Titre II, chapitre II — Certification de la signature électronique — Section 2 — Prestataires de services de certification",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.23",
+   "title": "Loi 53-05, art. 23 — Titre II, chapitre II — Certification de la signature électronique — Section 2 — Prestataires de services de certification",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.24",
+   "title": "Loi 53-05, art. 24 — Titre II, chapitre II — Certification de la signature électronique — Section 2 — Prestataires de services de certification",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.25",
+   "title": "Loi 53-05, art. 25 — Titre II, chapitre II — Certification de la signature électronique — Section 3 — Obligations du titulaire de certificat",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.26",
+   "title": "Loi 53-05, art. 26 — Titre II, chapitre II — Certification de la signature électronique — Section 3 — Obligations du titulaire de certificat",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.27",
+   "title": "Loi 53-05, art. 27 — Titre II, chapitre II — Certification de la signature électronique — Section 3 — Obligations du titulaire de certificat",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.28",
+   "title": "Loi 53-05, art. 28 — Titre II, chapitre II — Certification de la signature électronique — Section 3 — Obligations du titulaire de certificat",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.29",
+   "title": "Loi 53-05, art. 29 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.30",
+   "title": "Loi 53-05, art. 30 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.31",
+   "title": "Loi 53-05, art. 31 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.32",
+   "title": "Loi 53-05, art. 32 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.33",
+   "title": "Loi 53-05, art. 33 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.34",
+   "title": "Loi 53-05, art. 34 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.35",
+   "title": "Loi 53-05, art. 35 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.36",
+   "title": "Loi 53-05, art. 36 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.37",
+   "title": "Loi 53-05, art. 37 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.38",
+   "title": "Loi 53-05, art. 38 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.39",
+   "title": "Loi 53-05, art. 39 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.40",
+   "title": "Loi 53-05, art. 40 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.41",
+   "title": "Loi 53-05, art. 41 — Titre II, chapitre III — Sanctions, mesures préventives et constatation des infractions",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.42",
+   "title": "Loi 53-05, art. 42 — Dispositions finales",
+   "type": "regulatory",
+   "source_verified": true
+  },
+  {
+   "ref": "L53-05/Art.43",
+   "title": "Loi 53-05, art. 43 — Dispositions finales",
+   "type": "regulatory",
+   "source_verified": true
+  }
+ ]
+}

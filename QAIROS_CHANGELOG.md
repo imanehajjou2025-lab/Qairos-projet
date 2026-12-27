@@ -5,6 +5,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Loi 53-05, diplôme centré, feuille de route allégée
+
+- Loi 53-05 (43 articles) ajoutée d’après le PDF du Bulletin officiel ; elle porte le décret 2-08-518 dans le diplôme.
+- Diplôme centré, sans défilement ; fiche des exigences avec liaison groupée aux contrôles.
+- Feuille de route : une version affichée à la fois, en tableau aligné.
+
 ## 2026-12-27 — Conformité, assistant et carte en écrans fixes
 
 - Conformité : diplôme à sceaux hiérarchisé (loi → décrets, norme → guides), fiche avec liaison groupée aux contrôles, contrôles présentés en « remparts ».

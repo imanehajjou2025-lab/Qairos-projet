@@ -8,13 +8,14 @@ import {
   Landmark,
   ListChecks,
   Network,
-  Scale,
+  FileSignature,
   ShieldCheck,
   Sparkles,
   UserCheck,
   type LucideIcon,
 } from 'lucide-react';
 import { useId } from 'react';
+import { useAuth } from '../../features/auth/AuthContext';
 
 export interface FrameworkSummary {
   framework_id: string;
@@ -43,6 +44,7 @@ const IDENTITY: Record<string, [string, LucideIcon, string]> = {
   'ISO-27002': ['Bonnes pratiques', BookOpenCheck, '#1D87B8'],
   'ISO-27005': ['Risques', Gauge, '#D97B29'],
   'MA-LOI-05-20': ['Cybersécurité', ShieldCheck, '#159A91'],
+  'MA-LOI-53-05': ['Confiance', FileSignature, '#3F6FB5'],
   'MA-LOI-09-08': ['Vie privée', Fingerprint, '#B4478F'],
   'MA-DECRET-2-08-518': ['Signature', KeyRound, '#B08918'],
   'MA-DECRET-2-09-165': ['Données perso.', UserCheck, '#C9546C'],
@@ -75,8 +77,6 @@ interface Branch {
   code: string;
   role: string;
   children?: Branch[];
-  /** Texte de rattachement qui n'est pas chargé comme référentiel. */
-  ghost?: string;
 }
 
 /** La hiérarchie : la loi puis ses textes d'application, la norme puis ses guides. */
@@ -99,9 +99,8 @@ const TREES: { title: string; subtitle: string; roots: Branch[] }[] = [
         children: [{ code: 'MA-DECRET-2-09-165', role: 'Décret d’application' }],
       },
       {
-        code: 'LOI-53-05',
+        code: 'MA-LOI-53-05',
         role: 'Loi',
-        ghost: 'Loi 53-05 · échanges électroniques',
         children: [{ code: 'MA-DECRET-2-08-518', role: 'Décret d’application' }],
       },
     ],
@@ -209,50 +208,35 @@ function Node({
   const f = rows.find((x) => x.code === branch.code);
   const [word, Icon, color] = identity(branch.code);
   const children = (branch.children ?? []).filter((c) => rows.some((x) => x.code === c.code));
-  if (!f && !(branch.ghost && children.length)) return null;
-  const size = root ? 'w-[clamp(6rem,17vh,9rem)]' : 'w-[clamp(4.8rem,13.5vh,7rem)]';
+  if (!f) return null;
+  const size = root ? 'w-[clamp(5.4rem,15vh,9rem)]' : 'w-[clamp(4.3rem,12vh,7rem)]';
   return (
     <li className="compliance-branch flex flex-col items-center">
-      {f ? (
-        <button
-          type="button"
-          onClick={() => open(f.framework_id)}
-          title={`${f.name} — ${branch.role} : ${nextStep(f)}`}
-          className="group flex flex-col items-center gap-0.5 rounded-3xl px-1 text-center"
-        >
-          <span
-            className="transition duration-300 group-hover:scale-110 group-hover:rotate-0! group-focus-visible:scale-110"
-            style={{ rotate: `${tilt}deg` }}
-          >
-            <Seal
-              ratio={f.compliance_rate ?? 0}
-              color={color}
-              Icon={Icon}
-              legend={word.toUpperCase()}
-              size={size}
-            />
-          </span>
-          <span
-            className={`${root ? 'text-sm' : 'text-xs'} whitespace-nowrap font-bold text-fg group-hover:text-accent`}
-          >
-            {short(f.name)}
-          </span>
-          <span className="text-[10px] tracking-wide text-fg-muted uppercase">{branch.role}</span>
-        </button>
-      ) : (
+      <button
+        type="button"
+        onClick={() => open(f.framework_id)}
+        title={`${f.name} — ${branch.role} : ${nextStep(f)}`}
+        className="group flex flex-col items-center gap-0.5 rounded-3xl px-1 text-center"
+      >
         <span
-          className="flex flex-col items-center gap-0.5 px-1 text-center"
-          title="Texte de rattachement, non chargé"
+          className="transition duration-300 group-hover:scale-110 group-hover:rotate-0! group-focus-visible:scale-110"
+          style={{ rotate: `${tilt}deg` }}
         >
-          <span className={`${size} aspect-square p-[7%]`}>
-            <span className="flex size-full items-center justify-center rounded-full border-2 border-dashed border-line-strong text-fg-subtle">
-              <Scale className="size-[34%]" strokeWidth={1.5} aria-hidden />
-            </span>
-          </span>
-          <span className="text-sm font-bold text-fg-muted">Loi 53-05</span>
-          <span className="text-[10px] tracking-wide text-fg-muted uppercase">Loi · non chargée</span>
+          <Seal
+            ratio={f.compliance_rate ?? 0}
+            color={color}
+            Icon={Icon}
+            legend={word.toUpperCase()}
+            size={size}
+          />
         </span>
-      )}
+        <span
+          className={`${root ? 'text-sm' : 'text-xs'} whitespace-nowrap font-bold text-fg group-hover:text-accent`}
+        >
+          {short(f.name)}
+        </span>
+        <span className="text-[10px] tracking-wide text-fg-muted uppercase">{branch.role}</span>
+      </button>
       {children.length > 0 && (
         <ul className="compliance-children">
           {children.map((child, i) => (
@@ -266,6 +250,7 @@ function Node({
 
 /** La conformité en un regard : un diplôme où chaque texte est un sceau à décrocher. */
 export function ComplianceSeals({ rows, open }: { rows: FrameworkSummary[]; open: (id: string) => void }) {
+  const { user } = useAuth();
   // Un référentiel ajouté plus tard et absent de la hiérarchie reste visible.
   const others = rows.filter((f) => !PLACED.has(f.code)).map((f) => ({ code: f.code, role: 'Référentiel' }));
   const total = rows.reduce((t, f) => t + f.requirements_total, 0);
@@ -279,22 +264,18 @@ export function ComplianceSeals({ rows, open }: { rows: FrameworkSummary[]; open
   return (
     <section className="compliance-paper flex min-h-0 flex-col rounded-[2rem] p-3 lg:flex-1">
       <div className="compliance-frame flex min-h-0 flex-1 flex-col rounded-3xl px-4 py-3 lg:overflow-y-auto">
-        <header className="flex flex-wrap items-center gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-xl font-bold text-fg italic">Diplôme de conformité</h2>
-            <p className="text-xs text-fg-muted">
-              {protectedCount} exigence(s) sur {total} protégée(s) · {Math.round(average * 100)} % du diplôme
-              décroché
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => open(focus.framework_id)}
-            className="flex items-center gap-2 rounded-full bg-[image:var(--qairos-action)] px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg"
-          >
-            <Sparkles className="size-4" aria-hidden />
-            Prochain sceau : {identity(focus.code)[0]}
-          </button>
+        <header className="text-center">
+          <h2 className="font-serif text-[clamp(1.2rem,3.4vh,1.9rem)] leading-tight font-bold text-fg italic">
+            Diplôme de conformité
+          </h2>
+          <p className="text-xs text-fg-muted">
+            Décerné à <strong className="text-fg">{user?.organization.name.replace(' (démo)', '')}</strong>,
+            sceau après sceau
+          </p>
+          <span className="mx-auto mt-1 flex max-w-xs items-center gap-2 text-[#b08918]" aria-hidden>
+            <span className="h-px flex-1 bg-current opacity-50" />✦
+            <span className="h-px flex-1 bg-current opacity-50" />
+          </span>
         </header>
         <div className="flex flex-1 flex-wrap items-center justify-center gap-x-3 gap-y-4 py-2">
           {TREES.map((tree, index) => (
@@ -315,6 +296,23 @@ export function ComplianceSeals({ rows, open }: { rows: FrameworkSummary[]; open
             </div>
           ))}
         </div>
+        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center">
+          <span className="text-xs text-fg-muted">
+            <strong className="text-fg">
+              {protectedCount} / {total}
+            </strong>{' '}
+            exigences protégées · <strong className="text-fg">{Math.round(average * 100)} %</strong> du
+            diplôme
+          </span>
+          <button
+            type="button"
+            onClick={() => open(focus.framework_id)}
+            className="flex items-center gap-2 rounded-full bg-[image:var(--qairos-action)] px-4 py-1.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg"
+          >
+            <Sparkles className="size-4" aria-hidden />
+            Prochain sceau : {identity(focus.code)[0]}
+          </button>
+        </footer>
       </div>
     </section>
   );

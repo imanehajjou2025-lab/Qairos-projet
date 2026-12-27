@@ -5,7 +5,6 @@ import {
   PenLine,
   Plus,
   Rocket,
-  Route,
   Scale,
   Send,
   ShieldCheck,
@@ -23,7 +22,6 @@ import { Card, CardHeader } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Form';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { RobotGreeter } from '../../components/ui/RobotGreeter';
-import { ProgressBar } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
 import { useApi } from '../../hooks/useApi';
 import { api, ApiError, streamEvents } from '../../services/api';
@@ -487,6 +485,7 @@ function Plans() {
   const { can } = useAuth();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [chosen, setChosen] = useState('');
   const name = (id: string) => assets.data?.find((a) => a.id === id)?.name ?? id.slice(0, 8);
 
   const generate = async () => {
@@ -513,107 +512,106 @@ function Plans() {
   };
 
   return (
-    <div className="min-h-0 space-y-4 lg:flex-1 lg:overflow-y-auto lg:pr-1">
-      <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(120deg,#14254f,#173b70_55%,#127a78)] p-5 text-white">
-        <Route className="pointer-events-none absolute -right-6 -bottom-8 size-44 text-white/8" aria-hidden />
-        <div className="relative flex flex-wrap items-center gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-bold">Votre feuille de route post-quantique</h2>
-            <p className="text-sm text-white/80">De l’actif exposé à la migration datée, en trois temps.</p>
-          </div>
-          <Button
-            variant="primary"
-            loading={busy}
-            icon={<Rocket className="size-4" />}
-            onClick={() => void generate()}
-          >
-            Construire ma feuille de route
-          </Button>
-        </div>
-        <ol className="relative mt-4 grid gap-3 md:grid-cols-3">
+    <div className="min-h-0 space-y-3 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+      <Card className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3">
+        <ol className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-2 text-sm">
           {PIPELINE.map(({ icon: Icon, title, text }, i) => (
-            <li key={title} className="rounded-2xl border border-white/20 bg-white/10 p-3">
-              <span className="flex items-center gap-2 text-sm font-bold">
-                <Icon className="size-4 text-[#8ff0e6]" aria-hidden />
-                {i + 1}. {title}
+            <li key={title} title={text} className="flex items-center gap-2">
+              {i > 0 && <span className="mr-1 hidden h-px w-8 bg-line-strong sm:block" aria-hidden />}
+              <span className="flex size-8 items-center justify-center rounded-full bg-accent/12 text-accent">
+                <Icon className="size-4" aria-hidden />
               </span>
-              <span className="mt-1 block text-xs text-white/75">{text}</span>
+              <span className="font-semibold text-fg">{title}</span>
             </li>
           ))}
         </ol>
-      </section>
+        <Button
+          variant="primary"
+          loading={busy}
+          icon={<Rocket className="size-4" />}
+          onClick={() => void generate()}
+        >
+          Construire ma feuille de route
+        </Button>
+      </Card>
       <Async state={plans}>
-        {(rows) =>
-          rows.length === 0 ? (
-            <Card className="px-5 py-8 text-center text-sm text-fg-muted">
-              Aucune feuille de route pour l’instant : lancez la première.
-            </Card>
-          ) : (
-            <div className="grid gap-4 xl:grid-cols-2">
-              {rows.map((p) => {
-                const [label, tone] = PLAN_STATUS[p.status] ?? [p.status, 'neutral' as Tone];
-                const ok = p.steps.filter((s) => s.validation.ok).length;
-                return (
-                  <Card key={p.id} className="self-start">
-                    <CardHeader
-                      title={`Feuille de route du ${formatDate(p.created_at)}`}
-                      subtitle={p.decision_note || `${ok} étape(s) sur ${p.steps.length} prêtes à engager`}
-                      actions={
-                        <Badge tone={tone} dot>
-                          {label}
-                        </Badge>
-                      }
-                    />
-                    <div className="px-5 pt-3">
-                      <ProgressBar value={(ok / (p.steps.length || 1)) * 100} tone="success" />
-                    </div>
-                    <ol className="space-y-0 px-5 py-3">
-                      {p.steps.map((s, i) => (
-                        <li key={s.order} className="relative flex gap-3 pb-4 last:pb-1">
-                          {i < p.steps.length - 1 && (
-                            <span
-                              className="absolute top-8 bottom-0 left-4 w-px bg-line-strong"
-                              aria-hidden
-                            />
-                          )}
-                          <span
-                            className={`z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${s.validation.ok ? 'bg-success' : 'bg-sev-critical'}`}
-                          >
-                            {s.order}
-                          </span>
-                          <div className="min-w-0 flex-1 text-sm">
-                            <p className="font-semibold text-fg">{name(s.asset_id)}</p>
-                            <p className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-                              <span className="rounded-full bg-accent/12 px-2 py-0.5 font-mono text-fg">
-                                {s.target_algorithm}
-                              </span>
-                              {s.planned_end && (
-                                <span>avant le {new Date(s.planned_end).toLocaleDateString('fr-FR')}</span>
-                              )}
-                              <span className={s.validation.ok ? 'text-success' : 'text-danger'}>
-                                {s.validation.ok ? 'Règles respectées' : s.validation.errors.join(' ; ')}
-                              </span>
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                    {p.status === 'draft' && can('plan.approve') && (
-                      <div className="flex gap-2 border-t border-line px-5 py-3">
-                        <Button size="sm" variant="primary" onClick={() => void decide(p.id, 'approve')}>
-                          Approuver
-                        </Button>
-                        <Button size="sm" variant="danger" onClick={() => void decide(p.id, 'reject')}>
-                          Écarter
-                        </Button>
-                      </div>
+        {(rows) => {
+          const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+          const p = sorted.find((x) => x.id === chosen) ?? sorted[0];
+          if (!p)
+            return (
+              <Card className="px-5 py-10 text-center text-sm text-fg-muted">
+                Aucune feuille de route pour l’instant : lancez la première.
+              </Card>
+            );
+          const [label, tone] = PLAN_STATUS[p.status] ?? [p.status, 'neutral' as Tone];
+          const ok = p.steps.filter((s) => s.validation.ok).length;
+          return (
+            <Card className="overflow-hidden">
+              <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
+                <h2 className="text-base font-bold text-fg">Votre feuille de route post-quantique</h2>
+                <Badge tone={tone} dot>
+                  {label}
+                </Badge>
+                <span className="text-xs text-fg-muted">
+                  {ok} étape(s) sur {p.steps.length} prêtes
+                </span>
+                {sorted.length > 1 && (
+                  <select
+                    aria-label="Version de la feuille de route"
+                    value={p.id}
+                    onChange={(e) => setChosen(e.target.value)}
+                    className="ml-auto rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-fg"
+                  >
+                    {sorted.map((x, i) => (
+                      <option key={x.id} value={x.id}>
+                        {i === 0 ? 'La plus récente · ' : ''}
+                        {formatDate(x.created_at)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              {p.decision_note && <p className="px-5 pt-2 text-xs text-fg-muted">{p.decision_note}</p>}
+              <ol className="divide-y divide-line">
+                {p.steps.map((s) => (
+                  <li
+                    key={s.order}
+                    className="grid items-center gap-x-4 gap-y-1 px-5 py-3 text-sm sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,14rem)_8rem_1.5rem]"
+                  >
+                    <span className="flex size-7 items-center justify-center rounded-full bg-surface-3 text-xs font-bold text-fg">
+                      {s.order}
+                    </span>
+                    <span className="truncate font-semibold text-fg">{name(s.asset_id)}</span>
+                    <span className="w-fit rounded-full bg-accent/12 px-2.5 py-0.5 font-mono text-xs text-fg">
+                      {s.target_algorithm}
+                    </span>
+                    <span className="text-xs text-fg-muted">
+                      {s.planned_end ? new Date(s.planned_end).toLocaleDateString('fr-FR') : '—'}
+                    </span>
+                    {s.validation.ok ? (
+                      <ShieldCheck className="size-4 text-success" aria-label="Règles respectées" />
+                    ) : (
+                      <span className="text-xs text-danger sm:col-span-4 sm:col-start-2">
+                        {s.validation.errors.join(' ; ')}
+                      </span>
                     )}
-                  </Card>
-                );
-              })}
-            </div>
-          )
-        }
+                  </li>
+                ))}
+              </ol>
+              {p.status === 'draft' && can('plan.approve') && (
+                <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+                  <Button size="sm" variant="danger" onClick={() => void decide(p.id, 'reject')}>
+                    Écarter
+                  </Button>
+                  <Button size="sm" variant="primary" onClick={() => void decide(p.id, 'approve')}>
+                    Approuver
+                  </Button>
+                </div>
+              )}
+            </Card>
+          );
+        }}
       </Async>
     </div>
   );
