@@ -199,11 +199,12 @@ def list_assessments(
     org_id: CurrentOrg,
     late: bool | None = None,
     state: str | None = None,
+    include_resolved: bool = False,
     limit: int = Query(default=200, ge=1, le=1000),
 ) -> list[dict[str, Any]]:
-    stmt = select(QuantumAssessment).where(
-        QuantumAssessment.org_id == org_id, QuantumAssessment.vulnerable.is_(True)
-    )
+    stmt = select(QuantumAssessment).where(QuantumAssessment.org_id == org_id)
+    if not include_resolved:  # actifs corrigés (plus vulnérables) : sur demande seulement
+        stmt = stmt.where(QuantumAssessment.vulnerable.is_(True))
     if late is not None:
         stmt = stmt.where(QuantumAssessment.late.is_(late))
     if state:

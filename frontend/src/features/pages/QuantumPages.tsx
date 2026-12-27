@@ -32,7 +32,7 @@ interface Scope {
 const pct = (p: number) => `${(p * 100).toFixed(1).replace('.', ',')} %`;
 
 function Deadline({ a }: { a: Assessment }) {
-  if (!a.vulnerable) return <span className="text-fg-subtle">Non concerné</span>;
+  if (!a.vulnerable) return <span className="font-semibold text-success">Plus vulnérable</span>;
   if (a.late)
     return (
       <Badge tone="critical" dot>
@@ -52,7 +52,7 @@ function Deadline({ a }: { a: Assessment }) {
 }
 
 export function QuantumPage() {
-  const state = useApi<Assessment[]>('/quantum/assessments?limit=500');
+  const state = useApi<Assessment[]>('/quantum/assessments?include_resolved=true&limit=500');
   const [sel, setSel] = useState<Assessment | null>(null);
   const { can } = useAuth();
   const toast = useToast();

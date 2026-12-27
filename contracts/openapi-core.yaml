@@ -2180,6 +2180,13 @@ paths:
           - type: string
           - type: 'null'
           title: State
+      - name: include_resolved
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Resolved
       - name: limit
         in: query
         required: false
@@ -2815,9 +2822,9 @@ paths:
       tags:
       - remédiation (Q-CONTROL)
       summary: Assignees
-      description: 'Personnes pouvant porter une action (droit de soumettre une correction) : sans e-mail, pour que
+      description: 'Personnes pouvant porter une action (droit de soumettre), sans e-mail : affecter ne demande
 
-        l''affectation ne demande pas le droit de gestion des utilisateurs.'
+        pas le droit de gestion des utilisateurs.'
       operationId: assignees_api_v1_remediations_assignees_get
       responses:
         '200':

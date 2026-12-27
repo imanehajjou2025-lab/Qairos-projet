@@ -5,6 +5,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Démonstration de migration post-quantique
+
+- `lab-legacy` passé en TLS/SSH hybride, rescanné et réévalué : exposition 85,5 % → 0 % ; signatures encore classiques.
+- Preuve déposée, registre scellé (bloc 2, ML-DSA-65) et vérifié.
+- Horloge quantique : un actif corrigé reste affiché (`include_resolved`), au lieu de disparaître du tableau.
+
 ## 2026-12-27 — Logo officiel
 
 - Logo de `frontend/Logo.png` : versions claire et sombre, sans slogan dans le menu, bouclier seul menu replié,

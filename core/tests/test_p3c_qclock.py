@@ -4,6 +4,8 @@ from datetime import UTC, date, datetime
 
 import pytest
 
+from sqlalchemy import select
+
 from app.engines.quantum.risk_engine import (
     DEFAULT_Z_CDF,
     ParameterError,
@@ -316,3 +318,17 @@ def test_signature_only_vulnerability_is_not_a_confidentiality_exposure(client, 
     db.commit()
     client.post(f"{API}/quantum/assess", headers=analyst)
     assert client.get(f"{API}/quantum/clock/{asset['id']}", headers=analyst).json()["late"]
+
+
+def test_resolved_asset_is_listed_only_on_request(client, org_a, login, db):
+    """Après migration, l'actif reste consultable (0 %) sans fausser la liste par défaut."""
+    rssi, analyst, asset = _env(client, org_a, login, db)
+    client.post(f"{API}/quantum/assess", headers=analyst)
+    for c in db.scalars(select(CryptoAsset)):
+        c.quantum_vulnerable, c.pqc_status = False, PqcStatus.HYBRID
+    db.commit()
+    client.post(f"{API}/quantum/assess", headers=analyst)
+    url = f"{API}/quantum/assessments"
+    assert client.get(url, headers=analyst).json() == []
+    [row] = client.get(url, headers=analyst, params={"include_resolved": True}).json()
+    assert row["asset_id"] == asset["id"] and not row["vulnerable"] and row["p_exposure"] == 0
