@@ -5,6 +5,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Q-THREAT, registre signé, imports
+
+- Q-THREAT : une ligne par CVE, les trois à corriger d’abord, détail par paquet.
+- Registre signé : bandeau d’intégrité et chaîne visuelle des blocs.
+- Imports : sources reconnues, scans maîtrisés en tête, statuts en clair.
+
 ## 2026-12-27 — Loi 53-05, diplôme centré, feuille de route allégée
 
 - Loi 53-05 (43 articles) ajoutée d’après le PDF du Bulletin officiel ; elle porte le décret 2-08-518 dans le diplôme.
