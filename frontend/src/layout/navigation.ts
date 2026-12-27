@@ -54,6 +54,7 @@ export const navigation: NavSection[] = [
     title: 'Pilotage',
     items: [
       { key: 'dashboard', label: 'Tableau de bord', path: '/dashboard', icon: Gauge, status: 'available' },
+      { key: 'reporting', label: 'Reporting', path: '/reporting', icon: FileBarChart, status: 'available' },
     ],
   },
   {
@@ -86,7 +87,7 @@ export const navigation: NavSection[] = [
     ],
   },
   {
-    title: 'Pilotage des actions',
+    title: 'Q-CONTROL',
     items: [
       {
         key: 'control',
@@ -95,7 +96,6 @@ export const navigation: NavSection[] = [
         icon: Workflow,
         status: 'available',
       },
-      { key: 'reporting', label: 'Reporting', path: '/reporting', icon: FileBarChart, status: 'available' },
     ],
   },
   {
