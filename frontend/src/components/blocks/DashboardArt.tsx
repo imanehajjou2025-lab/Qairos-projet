@@ -154,7 +154,7 @@ export function SolidTile({
   to,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   hint: string;
   icon: ReactNode;
   color: keyof typeof SOLID;

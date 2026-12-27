@@ -5,6 +5,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Historique des rapports
+
+- Rapports générés conservés avec date, auteur, taille et SHA-256 (table `report_archives`, migration p7a1) ; `POST /reports`, `GET /reports`, téléchargement ; tableau dans la page Reporting.
+- Page Reporting : bulletin de posture, feuille de route en colonnes, indicateurs propres au reporting.
+- CBOM CycloneDX 1.6 indenté (`.cdx.json`), validé avec le validateur officiel. Compte RSSI de démonstration : « Imane RSSI ».
+
 ## 2026-12-27 — Reporting
 
 - Page Reporting : synthèse (jauges, actions conseillées, chiffres clés), livrables, frise des instantanés, comparaison en barres.

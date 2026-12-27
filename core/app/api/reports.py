@@ -1,17 +1,19 @@
 # ruff: noqa: E501
 """Rapports (S7) : instantanés avant / après, changements, proposition de criticité, export PDF."""
 
+import hashlib
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.deps import CurrentOrg, CurrentUser, DbSession, get_in_org
 from app.errors import forbidden, unprocessable
-from app.models import Asset, Organization, Snapshot
+from app.models import Asset, Organization, ReportArchive, Snapshot, User
 from app.services import audit, report_details
 from app.services import dashboard as dash
 from app.services import reports as svc
@@ -100,14 +102,11 @@ def criticality_proposal(
     return svc.criticality_proposal(db, org, get_in_org(db, Asset, asset_id, org))
 
 
-@router.get("/reports/summary")
-def summary_report(
-    db: DbSession, org: CurrentOrg, user: CurrentUser,
-    format: str = Query(default="html", pattern="^(html|pdf)$"),
-    before: uuid.UUID | None = None, after: uuid.UUID | None = None,
-) -> Response:  # fmt: skip
-    """Rapport de synthèse HTML ou PDF, avec comparaison avant / après si deux instantanés sont donnés."""
-    _guard(user)
+def _render(
+    db: Session, user: User, fmt: str, before: uuid.UUID | None, after: uuid.UUID | None
+) -> tuple[bytes, str | None]:
+    """Fabrique le document (HTML ou PDF) et le libellé de la comparaison éventuelle."""
+    org = user.org_id
     comparison = None
     if before and after:
         comparison = svc.compare(
@@ -120,11 +119,93 @@ def summary_report(
         "QAIROS — rapport de synthèse", dash.report(db, org), comparison,
         organization.name if organization else "", report_details.collect(db, user),
     )  # fmt: skip
-    if format == "html":
-        return Response(document, media_type="text/html; charset=utf-8")
+    title = (
+        f"{comparison['before']['label']} → {comparison['after']['label']}" if comparison else None
+    )
+    return (document.encode("utf-8") if fmt == "html" else svc.html_to_pdf(document)), title
+
+
+MEDIA = {"html": "text/html; charset=utf-8", "pdf": "application/pdf"}
+
+
+def _file(content: bytes, fmt: str, filename: str) -> Response:
+    headers = {"X-Content-Type-Options": "nosniff"}
+    if fmt == "pdf":
+        headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return Response(content, media_type=MEDIA[fmt], headers=headers)
+
+
+def _unavailable(exc: Exception) -> Response:
+    return Response(str(exc), status_code=503, media_type="text/plain; charset=utf-8")
+
+
+@router.get("/reports/summary")
+def summary_report(
+    db: DbSession, org: CurrentOrg, user: CurrentUser,
+    format: str = Query(default="html", pattern="^(html|pdf)$"),
+    before: uuid.UUID | None = None, after: uuid.UUID | None = None,
+) -> Response:  # fmt: skip
+    """Aperçu du rapport de synthèse, sans l'enregistrer."""
+    _guard(user)
     try:
-        pdf = svc.html_to_pdf(document)
+        content, _ = _render(db, user, format, before, after)
     except svc.PdfUnavailableError as exc:
-        return Response(str(exc), status_code=503, media_type="text/plain; charset=utf-8")
-    return Response(pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": 'attachment; filename="qairos-rapport.pdf"'})  # fmt: skip
+        return _unavailable(exc)
+    return _file(content, format, "qairos-rapport.pdf")
+
+
+class ReportIn(BaseModel):
+    format: Literal["pdf", "html"] = "html"
+    before: uuid.UUID | None = None
+    after: uuid.UUID | None = None
+
+
+def _report_view(r: ReportArchive, author: str | None) -> dict[str, Any]:
+    return {"id": r.id, "format": r.format, "comparison": r.comparison, "size": r.size,
+            "sha256": r.sha256, "created_at": r.created_at, "author": author}  # fmt: skip
+
+
+@router.post("/reports", status_code=201, response_model=None)
+def create_report(body: ReportIn, db: DbSession, user: CurrentUser) -> dict[str, Any] | Response:
+    """Génère un rapport et le conserve avec sa date, son auteur et son empreinte SHA-256."""
+    _guard(user)
+    try:
+        content, comparison = _render(db, user, body.format, body.before, body.after)
+    except svc.PdfUnavailableError as exc:
+        return _unavailable(exc)
+    report = ReportArchive(
+        org_id=user.org_id, format=body.format, comparison=comparison, size=len(content),
+        sha256=hashlib.sha256(content).hexdigest(), content=content, generated_by=user.id,
+    )  # fmt: skip
+    db.add(report)
+    db.flush()
+    audit.record(db, org_id=user.org_id, user_id=user.id, action="report.create",
+                 entity_type="report", entity_id=report.id,
+                 payload={"format": body.format, "sha256": report.sha256})  # fmt: skip
+    db.commit()
+    return _report_view(report, user.full_name)
+
+
+@router.get("/reports")
+def list_reports(db: DbSession, org: CurrentOrg, user: CurrentUser) -> list[dict[str, Any]]:
+    _guard(user)
+    rows = db.execute(
+        select(ReportArchive, User.full_name)
+        .outerjoin(User, User.id == ReportArchive.generated_by)
+        .where(ReportArchive.org_id == org)
+        .order_by(ReportArchive.created_at.desc())
+        .limit(200)
+    )
+    return [_report_view(report, author) for report, author in rows]
+
+
+@router.get("/reports/{report_id}/download")
+def download_report(
+    report_id: uuid.UUID, db: DbSession, org: CurrentOrg, user: CurrentUser
+) -> Response:
+    _guard(user)
+    report = get_in_org(db, ReportArchive, report_id, org)
+    name = f"qairos-rapport-{report.created_at:%Y%m%d-%H%M}.{report.format}"
+    response = _file(report.content, report.format, name)
+    response.headers["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response

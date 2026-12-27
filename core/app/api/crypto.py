@@ -1,8 +1,8 @@
 import hashlib
+import json
 import uuid
 
-from fastapi import APIRouter, File, Query, Request, UploadFile, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, File, Query, Request, Response, UploadFile, status
 from sqlalchemy import select
 
 from app.connectors.code import MAX_UPLOAD, CodeScanError, scan_code
@@ -113,12 +113,12 @@ def list_crypto_assets(
 
 
 @router.get("/cbom")
-def cbom(db: DbSession, org_id: CurrentOrg, asset_id: uuid.UUID | None = None) -> JSONResponse:
+def cbom(db: DbSession, org_id: CurrentOrg, asset_id: uuid.UUID | None = None) -> Response:
     """CBOM CycloneDX 1.6 (JSON) de l'organisation, ou d'un seul actif."""
     if asset_id is not None:
         get_in_org(db, Asset, asset_id, org_id)
-    return JSONResponse(
-        build_cbom(db, org_id, asset_id),
+    return Response(
+        json.dumps(build_cbom(db, org_id, asset_id), ensure_ascii=False, indent=2),
         media_type="application/vnd.cyclonedx+json",
         headers={"Content-Disposition": 'inline; filename="cbom.cdx.json"'},
     )

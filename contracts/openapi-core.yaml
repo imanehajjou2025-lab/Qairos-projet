@@ -1131,7 +1131,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReportIn'
+              $ref: '#/components/schemas/app__api__ai__ReportIn'
         required: true
       responses:
         '201':
@@ -4451,7 +4451,7 @@ paths:
       tags:
       - Rapports
       summary: Summary Report
-      description: Rapport de synthèse HTML ou PDF, avec comparaison avant / après si deux instantanés sont donnés.
+      description: Aperçu du rapport de synthèse, sans l'enregistrer.
       operationId: summary_report_api_v1_reports_summary_get
       security:
       - HTTPBearer: []
@@ -4482,6 +4482,79 @@ paths:
             format: uuid
           - type: 'null'
           title: After
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reports:
+    get:
+      tags:
+      - Rapports
+      summary: List Reports
+      operationId: list_reports_api_v1_reports_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response List Reports Api V1 Reports Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Rapports
+      summary: Create Report
+      description: Génère un rapport et le conserve avec sa date, son auteur et son empreinte SHA-256.
+      operationId: create_report_api_v1_reports_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/app__api__reports__ReportIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/reports/{report_id}/download:
+    get:
+      tags:
+      - Rapports
+      summary: Download Report
+      operationId: download_report_api_v1_reports__report_id__download_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Report Id
       responses:
         '200':
           description: Successful Response
@@ -12168,31 +12241,6 @@ components:
       - closed
       - risk_accepted
       title: RemediationStatus
-    ReportIn:
-      properties:
-        kind:
-          type: string
-          enum:
-          - compliance_gaps
-          - risk_impact
-          - audit_prep
-          title: Kind
-        framework_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Framework Id
-        question:
-          anyOf:
-          - type: string
-            maxLength: 2000
-          - type: 'null'
-          title: Question
-      type: object
-      required:
-      - kind
-      title: ReportIn
     RequestOut:
       properties:
         id:
@@ -14104,6 +14152,31 @@ components:
           title: Description
       type: object
       title: ZoneUpdate
+    app__api__ai__ReportIn:
+      properties:
+        kind:
+          type: string
+          enum:
+          - compliance_gaps
+          - risk_impact
+          - audit_prep
+          title: Kind
+        framework_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Framework Id
+        question:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Question
+      type: object
+      required:
+      - kind
+      title: ReportIn
     app__api__audits__FindingOut:
       properties:
         title:
@@ -14302,6 +14375,29 @@ components:
       - justification
       - expires_on
       title: AcceptIn
+    app__api__reports__ReportIn:
+      properties:
+        format:
+          type: string
+          enum:
+          - pdf
+          - html
+          title: Format
+          default: html
+        before:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Before
+        after:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: After
+      type: object
+      title: ReportIn
     app__api__risks__AcceptIn:
       properties:
         note:

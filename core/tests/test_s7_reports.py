@@ -1,5 +1,6 @@
 """S7 — instantanés avant/après, changements, proposition de criticité, rapport HTML/PDF."""
 
+import hashlib
 from datetime import UTC, datetime, timedelta
 
 from app.models import Role
@@ -117,3 +118,20 @@ def test_html_report_with_comparison_and_pdf_when_available(client, org_a, login
         assert pdf.content.startswith(b"%PDF")
     else:  # WeasyPrint absent de cet environnement : message explicite, pas d'erreur 500
         assert "WeasyPrint" in pdf.text
+
+
+def test_generated_reports_are_kept_with_date_author_and_hash(client, org_a, org_b, login, db):
+    rssi, analyst, _ = _env(client, org_a, login, db)
+    r = client.post(f"{API}/reports", headers=rssi, json={"format": "html"})
+    assert r.status_code == 201, r.text
+    made = r.json()
+    assert made["created_at"] and made["author"] and made["size"] > 0
+    listed = client.get(f"{API}/reports", headers=rssi).json()
+    assert [x["id"] for x in listed] == [made["id"]] and "content" not in listed[0]
+    file = client.get(f"{API}/reports/{made['id']}/download", headers=rssi)
+    assert file.status_code == 200 and "attachment" in file.headers["content-disposition"]
+    assert hashlib.sha256(file.content).hexdigest() == made["sha256"]
+    other = login(org_b.users[Role.RSSI])
+    assert client.get(f"{API}/reports", headers=other).json() == []
+    assert client.get(f"{API}/reports/{made['id']}/download", headers=other).status_code == 404
+    assert client.post(f"{API}/reports", headers=analyst, json={}).status_code == 403

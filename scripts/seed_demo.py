@@ -43,7 +43,7 @@ def wait(tid):
 # --- utilisateurs par rôle -------------------------------------------------------------------
 domain = email.split("@")[1]
 have = {u["email"] for u in get("/users")}
-for role, name in [("rssi", "Salma RSSI"), ("analyst", "Youssef Analyste"), ("auditor", "Nadia Auditrice"), ("executive", "Karim Direction")]:
+for role, name in [("rssi", "Imane RSSI"), ("analyst", "Youssef Analyste"), ("auditor", "Nadia Auditrice"), ("executive", "Karim Direction")]:
     if f"{role}@{domain}" not in have:
         post("/users", {"email": f"{role}@{domain}", "full_name": name, "role": role, "password": pw})
 
