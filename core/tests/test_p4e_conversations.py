@@ -75,11 +75,8 @@ def test_intent_routing_is_deterministic(client, org_a, login, ai):  # noqa: F81
     assert knowledge["assistant_message"]["intent"] == "knowledge"
     assert knowledge["analysis"]["kind"] == "knowledge"
     summary = _say(client, h, cid, "Donne-moi une synthèse de la situation.")
-    assert (
-        summary["assistant_message"]["intent"] == "summary"
-        and summary["analysis"]["kind"] == "summary"
-    )
-    assert any(e["name"].startswith("dashboard.") for e in _sent(ai)["context"]["engine_results"])
+    assert summary["assistant_message"]["intent"] == "summary" and summary["analysis"] is None
+    assert "Actifs :" in summary["assistant_message"]["content"]
     free = _say(client, h, cid, "Comment avancer sur ce sujet ?")
     assert free["assistant_message"]["intent"] == "chat"
 

@@ -143,6 +143,51 @@ def route(question: str, explicit: list[dict[str, str]], history: list[AiMessage
     return Route("entity" if entities else "chat", entities=entities)
 
 
+# --------------------------------------------------------------------------- synthèse sans modèle
+_BANDS = {"4": "critique", "3": "élevé", "2": "moyen", "1": "faible"}
+
+
+def _bands(by_band: dict[str, int]) -> str:
+    return ", ".join(f"{n} de niveau {_BANDS.get(str(k), k)}" for k, n in by_band.items() if n)
+
+
+def summary_text(sections: dict[str, Any]) -> str:
+    """Synthèse écrite par le Core à partir des tableaux de bord : le modèle confondait les chiffres."""
+    lines = ["Situation de votre organisation :"]
+    if s := sections.get("inventory"):
+        lines.append(f"• Actifs : {s['assets']}, dont {s['internet_exposed']} exposés à Internet "
+                     f"et {s['critical_assets']} critiques.")  # fmt: skip
+    if s := sections.get("findings"):
+        detail = f" ({_bands(s['by_band'])})" if _bands(s["by_band"]) else ""
+        lines.append(f"• Vulnérabilités ouvertes : {s['open']}{detail} ; "
+                     f"exploitées connues (KEV) : {s['open_kev']}.")  # fmt: skip
+    if s := sections.get("risks"):
+        detail = f" ({_bands(s['by_band'])})" if _bands(s["by_band"]) else ""
+        lines.append(f"• Risques : {s['total']}, dont {s['open']} ouverts{detail} ; "
+                     f"acceptés : {s['accepted']} ; niveau maximal : {s['max_level']}.")  # fmt: skip
+    if s := sections.get("quantum"):
+        line = (f"• Quantique : {s['assessed_assets']} actif(s) évalué(s), {s['vulnerable_assets']} "
+                f"vulnérable(s), {s['late_assets']} en retard.")  # fmt: skip
+        top = s.get("top_priority")
+        if top and top.get("deadline_date"):
+            line += f" Prochaine échéance de migration : {top['deadline_date']}."
+        lines.append(line)
+    if s := sections.get("remediations"):
+        lines.append(f"• Actions correctives : {s['total']}, dont {s['overdue']} en retard et "
+                     f"{s['awaiting_validation']} à valider.")  # fmt: skip
+    if s := sections.get("audits"):
+        lines.append(f"• Audits : {sum(s['missions'].values())} mission(s), "
+                     f"{s['open_findings']} constat(s) ouvert(s).")  # fmt: skip
+    if s := sections.get("compliance"):
+        for f in s["frameworks"]:
+            lines.append(f"• {f['name']} : conformité {f['compliance_rate']:.0%}, "
+                         f"évaluation couverte {f['coverage_rate']:.0%}.")  # fmt: skip
+    if s := sections.get("ledger"):
+        lines.append(f"• Registre de preuves : {s['blocks']} bloc(s), "
+                     f"{s['pending_entries']} preuve(s) à sceller.")  # fmt: skip
+    return "\n".join(lines)
+
+
 # --------------------------------------------------------------------------- mémoire bornée
 def _clip(text: str, n: int) -> str:
     text = " ".join(text.split())

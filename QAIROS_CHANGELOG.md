@@ -5,6 +5,12 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-27 — Énumérations et synthèse de l'assistant
+
+- « Quelles sont les… » : le passage qui annonce le nombre d'éléments passe en tête ; CSF 2.0 vérifié (six fonctions).
+- La synthèse demandée à l'assistant est écrite par le Core à partir des tableaux de bord, sans modèle :
+  la version du modèle annonçait des risques acceptés qui n'existaient pas.
+
 ## 2026-12-27 — Assistant : salutations, aiguillage, découpage des lois
 
 - Salutations, remerciements et demande d'aide : réponse fixe, sans modèle (idée reprise de SocAI : aiguiller avant le modèle, dire qui répond).

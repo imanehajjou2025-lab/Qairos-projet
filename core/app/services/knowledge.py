@@ -511,6 +511,21 @@ def _named_refs(query: str) -> list[str]:
     return list(dict.fromkeys(_NAMED_REF.findall(query)))
 
 
+# « Quelles sont les fonctions… » : le passage qui annonce leur nombre (« six Fonctions ») évite au
+# modèle d'en oublier une ou de compter à partir d'un extrait partiel.
+_LIST_QUESTION = re.compile(
+    r"\b(?:quel(?:le)?s?\s+sont\s+les|combien\s+(?:de|y\s+a[- ]t[- ]il\s+de))\s+"
+    r"(?:(?:principaux|principales|différents|différentes)\s+)?([^\W\d_]{4,})",
+    re.IGNORECASE,
+)
+_NUMBER_WORDS = "deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze"
+
+
+def _list_noun(query: str) -> str | None:
+    m = _LIST_QUESTION.search(query)
+    return m.group(1).lower().rstrip("sx") if m else None
+
+
 def _load(db: Session, rows: list[Any]) -> dict[uuid.UUID, Hit]:
     out: dict[uuid.UUID, Hit] = {}
     for r in rows:
@@ -596,6 +611,33 @@ def search(db: Session, user: User, query: str, *, top_k: int | None = None) -> 
     general = sorted(hits.values(), key=lambda h: h.score, reverse=True)
     ordered = [hits[i] for i in first] + [h for h in general if h.chunk_id not in first]
     ordered = ordered[:k]
+    if (noun := _list_noun(query)) and ordered:
+        by_cosine = "c.embedding <=> CAST(:q AS vector)" if qvec is not None else "c.ordinal"
+        counting = db.execute(
+            text(
+                f"SELECT {select_cols} FROM {base} WHERE {_FILTER} "  # noqa: S608
+                "AND c.document_id = ANY(CAST(:docs AS uuid[])) AND c.text ~* :pat "
+                f"ORDER BY (c.text ~* :listed) DESC, {by_cosine} LIMIT 1"  # d'abord celui qui énumère
+            ),
+            {
+                **params,
+                "docs": [str(h.document_id) for h in ordered],
+                "pat": rf"\m({_NUMBER_WORDS})\s+{noun}",
+                "listed": rf"\m({_NUMBER_WORDS})\s+{noun}[^.]{{0,40}}:",
+                **(
+                    {"q": "[" + ",".join(f"{x:.7g}" for x in qvec) + "]"}
+                    if qvec is not None
+                    else {}
+                ),
+            },
+        ).first()
+        if counting is not None:
+            first_hit = hits.get(counting.id) or _load(db, [counting])[counting.id]
+            # Le modèle ne reçoit que le début du passage : on le fait commencer près du décompte.
+            found = re.search(rf"\b({_NUMBER_WORDS})\s+{noun}", first_hit.text, re.IGNORECASE)
+            if found and found.start() > s.kb_excerpt_chars // 2:
+                first_hit.text = first_hit.text[found.start() - 200 :]
+            ordered = [first_hit, *[h for h in ordered if h.chunk_id != counting.id]][:k]
     best_cos = max((h.cosine for h in hits.values() if h.cosine is not None), default=None)
     best_lex = max((h.lexical for h in hits.values()), default=0.0)
     # Décision d'abstention : la similarité sémantique fait foi ; sans embeddings (mode lexical, ou

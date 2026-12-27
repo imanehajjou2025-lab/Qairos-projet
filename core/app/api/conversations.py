@@ -111,7 +111,11 @@ def _prepare(db: Any, user: User, conv: AiConversation, body: MessageIn) -> tupl
     mem = conv_svc.memory(conv, history)
     prepared: ai_api.Prepared | None = None
     if route.intent == "summary":
-        prepared = ai_api._prep_summary(db, user, ai_api.SummaryIn())
+        # Droits vérifiés par la préparation ; le texte est écrit par le Core, sans appel au modèle.
+        bundle_b = ai_api._prep_summary(db, user, ai_api.SummaryIn())[3]
+        route.clarification = conv_svc.summary_text(
+            {e["name"].removeprefix("dashboard."): e["factors"] for e in bundle_b.engine_results}
+        )
     elif route.intent in ("entity", "chat"):
         refs = [ai_api.EntityRef(type=e["type"], id=uuid.UUID(e["id"])) for e in route.entities]
         prepared = ai_api._prep_chat(db, user, ai_api.ChatIn(question=body.question, entities=refs))
@@ -151,7 +155,7 @@ def post_message(
     )
     db.commit()  # la question est conservée même si le service IA est indisponible
     analysis: AiAnalysis | None = None
-    if route.intent in ("clarify", "smalltalk"):
+    if route.intent in ("clarify", "smalltalk", "summary"):
         text = route.clarification or ""
     elif route.intent == "knowledge":
         if "knowledge.read" not in rbac.effective_permissions(db, user):
@@ -198,7 +202,7 @@ def post_message_stream(
             hist2 = conv_svc.messages_of(session, conv2)[
                 :-1
             ]  # sans la question qu'on vient d'ajouter
-            if route.intent in ("clarify", "smalltalk", "knowledge"):
+            if route.intent in ("clarify", "smalltalk", "summary", "knowledge"):
                 if route.intent == "knowledge":
                     analysis = ai_api._run(kb.ask, session, user, knowledge_query).analysis
                     session.commit()

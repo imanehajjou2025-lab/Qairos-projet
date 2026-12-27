@@ -28,7 +28,7 @@ const ROUTE_LABEL: Record<string, string> = {
   smalltalk: 'Réponse automatique, sans IA',
   clarify: 'Précision demandée',
   knowledge: 'Base de connaissances',
-  summary: 'Synthèse de l’organisation',
+  summary: 'Synthèse calculée par QAIROS, sans IA',
   entity: 'Objet sélectionné',
   chat: 'Conversation libre, sans source',
 };

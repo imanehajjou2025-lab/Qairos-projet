@@ -528,3 +528,16 @@ def test_running_headers_are_dropped_and_each_article_is_a_section():
     pieces = kb.chunk_pages([(2, page)])
     assert [p.section for p in pieces] == ["Article 4", "Article 5"]
     assert all("BULLETIN" not in p.text for p in pieces)
+
+
+def test_a_list_question_brings_the_passage_that_counts_the_items(client, org_a, login, ai):
+    h = login(org_a.users[Role.RSSI])
+    filler = "\n\n".join(
+        f"{i}. Fonctions\n\nQuelles sont les fonctions du cadre : les fonctions Identifier et Protéger ({i})."
+        for i in range(1, 9)
+    )
+    _upload(client, h, body=filler + "\n\n9. Glossaire\n\nIl existe six Fonctions dans ce cadre.")
+    r = client.post(
+        f"{API}/search", headers=h, json={"query": "Quelles sont les fonctions du cadre ?"}
+    ).json()
+    assert "six Fonctions" in r["hits"][0]["text"]
