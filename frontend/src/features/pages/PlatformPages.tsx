@@ -28,6 +28,7 @@ import {
   RadioTower,
   PackageOpen,
   Plug,
+  ShieldCheck,
 } from 'lucide-react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { Async } from '../../components/ui/Async';
@@ -513,6 +514,27 @@ interface Agent {
 }
 
 const SCAN_TOOLS = ['nmap_scan', 'lynis_audit', 'openscap_scan'];
+const SCAN_LABEL: Record<string, string> = {
+  nmap_scan: 'Ports et services',
+  lynis_audit: 'Durcissement du système',
+  openscap_scan: 'Conformité de configuration',
+};
+const SCAN_STATUS: Record<string, [string, Tone]> = {
+  pending_approval: ['Attend un second regard', 'warning'],
+  approved: ['Autorisé, en file', 'accent'],
+  running: ['En cours', 'accent'],
+  succeeded: ['Terminé', 'success'],
+  failed: ['Échec', 'danger'],
+  rejected: ['Refusé', 'neutral'],
+  cancelled: ['Annulé', 'neutral'],
+};
+/** Les sources que la plateforme sait lire, regroupées par ce qu'elles révèlent. */
+const SOURCES = [
+  { icon: Radar, title: 'Réseau et exposition', tools: 'Nmap · Amass · SpiderFoot' },
+  { icon: ShieldCheck, title: 'Systèmes et conformité', tools: 'Lynis · OpenSCAP' },
+  { icon: PackageOpen, title: 'Code et conteneurs', tools: 'Trivy · SonarCloud · Gitleaks' },
+  { icon: Plug, title: 'Web et infrastructure', tools: 'ZAP · Checkov · SARIF' },
+];
 interface ScanJob {
   id: string;
   tool: string;
@@ -533,13 +555,20 @@ function ScanJobs() {
       .then(() => jobs.reload())
       .catch((e: Error) => toast.show('error', e.message));
   if (!can('collection.run')) return null;
+  const rows = jobs.data ?? [];
   return (
-    <Card className="mt-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <h2 className="font-semibold text-fg">Scans demandés</h2>
+    <Card className="mb-4 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[linear-gradient(120deg,#14254f,#173b70_55%,#127a78)] px-5 py-4 text-white">
+        <div>
+          <h2 className="text-lg font-bold">Scans maîtrisés</h2>
+          <p className="text-sm text-white/80">
+            Vous ciblez, un second responsable autorise, l’agent exécute.
+          </p>
+        </div>
         <FormButton
-          title="Demander un scan"
+          title="Lancer un scan maîtrisé"
           intro="Le scan ne part qu’après approbation par une autre personne."
+          variant="primary"
           fields={[
             {
               name: 'scope_id',
@@ -548,43 +577,56 @@ function ScanJobs() {
               required: true,
               options: (scopes.data ?? []).map((x) => ({ value: x.id, label: x.name })),
             },
-            { name: 'tool', label: 'Outil', type: 'select', required: true, options: options(SCAN_TOOLS) },
+            {
+              name: 'tool',
+              label: 'Que voulez-vous examiner ?',
+              type: 'select',
+              required: true,
+              options: options(SCAN_TOOLS.map((t) => [t, SCAN_LABEL[t] ?? t] as [string, string])),
+            },
             { name: 'target', label: 'Cible (dans le périmètre)', required: true },
           ]}
           submit={(b) => api.post('/scan-jobs', b)}
-          success="Scan demandé, en attente d’approbation."
-          confirmLabel="Demander"
+          success="Scan programmé : il attend une approbation."
+          confirmLabel="Programmer"
           onDone={() => jobs.reload()}
         >
-          Demander un scan
+          Lancer un scan
         </FormButton>
       </div>
-      <ul className="divide-y divide-line px-4 pb-3 text-sm">
-        {(jobs.data ?? []).map((j) => (
-          <li key={j.id} className="flex flex-wrap items-center gap-3 py-2">
-            <Badge tone="accent">{j.tool}</Badge>
-            <span className="font-mono text-xs text-fg">{j.target}</span>
-            <span className="text-fg-muted">{j.status}</span>
-            <span className="ml-auto flex gap-2">
-              {j.status === 'pending_approval' && can('scans.approve') && j.requested_by !== user?.id && (
-                <>
-                  <Button size="sm" variant="primary" onClick={() => act(j.id, 'approve')}>
-                    Approuver
+      <ul className="max-h-64 divide-y divide-line overflow-y-auto px-5 text-sm">
+        {rows.map((j) => {
+          const [label, tone] = SCAN_STATUS[j.status] ?? [j.status, 'neutral' as Tone];
+          return (
+            <li key={j.id} className="flex flex-wrap items-center gap-3 py-2.5">
+              <span className="font-semibold text-fg">{SCAN_LABEL[j.tool] ?? j.tool}</span>
+              <span className="font-mono text-xs text-fg-muted">{j.target}</span>
+              <span className="ml-auto flex items-center gap-2">
+                <Badge tone={tone} dot>
+                  {label}
+                </Badge>
+                {j.status === 'pending_approval' && can('scans.approve') && j.requested_by !== user?.id && (
+                  <>
+                    <Button size="sm" variant="primary" onClick={() => act(j.id, 'approve')}>
+                      Approuver
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => act(j.id, 'reject')}>
+                      Refuser
+                    </Button>
+                  </>
+                )}
+                {['pending_approval', 'approved'].includes(j.status) && (
+                  <Button size="sm" variant="ghost" onClick={() => act(j.id, 'cancel')}>
+                    Annuler
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => act(j.id, 'reject')}>
-                    Refuser
-                  </Button>
-                </>
-              )}
-              {['pending_approval', 'approved'].includes(j.status) && (
-                <Button size="sm" variant="ghost" onClick={() => act(j.id, 'cancel')}>
-                  Annuler
-                </Button>
-              )}
-            </span>
-          </li>
-        ))}
-        {jobs.data?.length === 0 && <li className="py-3 text-fg-muted">Aucun scan demandé.</li>}
+                )}
+              </span>
+            </li>
+          );
+        })}
+        {rows.length === 0 && (
+          <li className="py-4 text-center text-fg-muted">Aucun scan programmé pour l’instant.</li>
+        )}
       </ul>
     </Card>
   );
@@ -847,6 +889,23 @@ export function ImportsPage() {
           )
         }
       />
+      <section className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sources reconnues">
+        {SOURCES.map(({ icon: Icon, title, tools }) => (
+          <div
+            key={title}
+            className="flex items-center gap-3 rounded-3xl border border-line bg-surface p-4 transition hover:-translate-y-1 hover:shadow-lg"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(130deg,#173b70,#127a78)] text-white">
+              <Icon className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-fg">{title}</span>
+              <span className="block text-xs text-fg-muted">{tools}</span>
+            </span>
+          </div>
+        ))}
+      </section>
+      <ScanJobs />
       <Async state={state}>
         {(rows) => (
           <Card>
@@ -893,7 +952,6 @@ export function ImportsPage() {
           </Card>
         )}
       </Async>
-      <ScanJobs />
     </>
   );
 }

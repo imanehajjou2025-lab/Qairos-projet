@@ -1,7 +1,8 @@
 import { FormButton, options } from '../../components/blocks/FormDialog';
-import { Swords, Flame, Bug, Target, CircleHelp, DoorOpen, EyeOff } from 'lucide-react';
+import { Swords, Target, DoorOpen, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
+import { Drawer } from '../../components/blocks/Drawer';
 import { Tabs } from '../../components/blocks/Tabs';
 import { Async } from '../../components/ui/Async';
 import { Badge, BandBadge, BAND_LABEL, bandKey } from '../../components/ui/Badge';
@@ -46,6 +47,22 @@ interface Exposed {
   last_seen: string;
 }
 
+interface Flaw {
+  cve: string;
+  top: Finding;
+  items: Finding[];
+}
+
+/** Une ligne par faille : les occurrences (paquets, actifs) sont regroupées, la plus urgente en tête. */
+function group(rows: Finding[]): Flaw[] {
+  const map = new Map<string, Finding[]>();
+  for (const f of [...rows].sort(
+    (a, b) => b.priority_score - a.priority_score || (b.cvss_score ?? 0) - (a.cvss_score ?? 0),
+  ))
+    map.set(f.cve_id, [...(map.get(f.cve_id) ?? []), f]);
+  return [...map].map(([cve, items]) => ({ cve, top: items[0] as Finding, items }));
+}
+
 const APPLICABILITY: Record<string, string> = {
   detected: 'Détectée',
   applicable: 'Applicable',
@@ -68,149 +85,193 @@ function Findings({ assetName }: { assetName: (id: string | null) => string | nu
       toast.show('error', message(e));
     }
   };
-  const columns: Column<Finding>[] = [
+  const [open, setOpen] = useState<string | null>(null);
+  const where = (f: Finding) => assetName(f.asset_id) ?? f.target ?? '—';
+  const columns: Column<Flaw>[] = [
     {
       key: 'cve',
-      header: 'Vulnérabilité',
-      sort: (a, b) => a.cve_id.localeCompare(b.cve_id),
-      render: (f) => (
-        <div>
-          <span className="font-semibold text-fg">{f.cve_id}</span>
-          <span className="block text-xs text-fg-muted">
-            {f.product} {f.version}
-          </span>
-        </div>
-      ),
+      header: 'Faille',
+      sort: (a, b) => a.cve.localeCompare(b.cve),
+      render: (g) => <span className="font-semibold whitespace-nowrap text-fg">{g.cve}</span>,
     },
-    { key: 'asset', header: 'Actif', render: (f) => assetName(f.asset_id) ?? f.target ?? '—' },
     {
       key: 'prio',
       header: 'Priorité',
-      sort: (a, b) => a.priority_score - b.priority_score,
-      render: (f) => (
+      sort: (a, b) => a.top.priority_score - b.top.priority_score,
+      render: (g) => <BandBadge band={g.top.priority_band} />,
+    },
+    {
+      key: 'cvss',
+      header: 'Gravité (CVSS)',
+      sort: (a, b) => (a.top.cvss_score ?? 0) - (b.top.cvss_score ?? 0),
+      render: (g) => (
         <div className="flex items-center gap-2">
-          <BandBadge band={f.priority_band} />
-          <span className="text-xs text-fg-subtle">{f.priority_score.toFixed(1)}</span>
+          <span className="block h-1.5 w-20 overflow-hidden rounded-full bg-surface-3">
+            <span
+              className={`block h-full rounded-full ${(g.top.cvss_score ?? 0) >= 9 ? 'bg-sev-critical' : (g.top.cvss_score ?? 0) >= 7 ? 'bg-warning' : 'bg-accent'}`}
+              style={{ width: `${(g.top.cvss_score ?? 0) * 10}%` }}
+            />
+          </span>
+          <span className="text-xs font-semibold text-fg">{g.top.cvss_score ?? '—'}</span>
         </div>
       ),
     },
     {
-      key: 'signals',
-      header: 'Signaux',
-      sort: (a, b) => (a.epss ?? 0) - (b.epss ?? 0),
-      render: (f) => (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-          {f.in_kev && <Badge tone="critical">Exploitée (KEV)</Badge>}
-          <span>CVSS {f.cvss_score ?? '—'}</span>
-          <span>EPSS {f.epss == null ? '—' : pct(f.epss)}</span>
-        </div>
+      key: 'epss',
+      header: 'Probabilité d’attaque (EPSS)',
+      sort: (a, b) => (a.top.epss ?? 0) - (b.top.epss ?? 0),
+      render: (g) => (
+        <span className="text-xs text-fg-muted">
+          {g.top.epss == null ? '—' : pct(g.top.epss)}
+          {g.top.in_kev && <Badge tone="critical">Exploitée (KEV)</Badge>}
+        </span>
       ),
     },
-    { key: 'app', header: 'Applicabilité', render: (f) => APPLICABILITY[f.applicability] ?? f.applicability },
-    { key: 'seen', header: 'Vue le', render: (f) => formatDate(f.last_seen) },
     {
-      key: 'decision',
-      header: 'Décision',
-      render: (f) =>
-        can('observations.review') && (
-          <FormButton
-            title={`Décision sur ${f.cve_id}`}
-            variant="ghost"
-            size="sm"
-            intro="Votre arbitrage, tracé et conservé à chaque recalcul."
-            fields={[
-              {
-                name: 'verification',
-                label: 'Vérification',
-                type: 'select',
-                options: options([
-                  ['unverified', 'Non vérifiée'],
-                  ['confirmed', 'Confirmée'],
-                  ['rejected', 'Rejetée'],
-                ]),
-              },
-              {
-                name: 'status',
-                label: 'Statut',
-                type: 'select',
-                initial: f.status,
-                options: options([
-                  ['open', 'Ouverte'],
-                  ['false_positive', 'Faux positif'],
-                  ['accepted', 'Acceptée'],
-                ]),
-              },
-              { name: 'note', label: 'Justification', type: 'textarea' },
-            ]}
-            submit={(b) => api.patch(`/findings/${f.id}`, b)}
-            onDone={() => state.reload()}
-          >
-            Décider
-          </FormButton>
-        ),
+      key: 'where',
+      header: 'Touche',
+      sort: (a, b) => a.items.length - b.items.length,
+      render: (g) => (
+        <div>
+          <span className="text-fg">{[...new Set(g.items.map(where))].join(', ')}</span>
+          <span className="block text-xs text-fg-muted">{g.items.length} paquet(s)</span>
+        </div>
+      ),
     },
   ];
   return (
     <Async state={state}>
-      {(rows) => (
-        <Card>
-          <DataTable
-            rows={[...rows].sort((a, b) => b.priority_score - a.priority_score)}
-            columns={columns}
-            label="Vulnérabilités"
-            insights={(all) => [
-              {
-                label: 'Exploitées activement',
-                value: all.filter((f) => f.in_kev).length,
-                hint: 'catalogue KEV de la CISA',
-                icon: <Flame />,
-                ratio: all.filter((f) => f.in_kev).length / all.length,
-                tone: all.some((f) => f.in_kev) ? 'warn' : 'good',
-              },
-              {
-                label: 'Failles distinctes',
-                value: new Set(all.map((f) => f.cve_id)).size,
-                hint: `${all.length} occurrence(s)`,
-                icon: <Bug />,
-              },
-              {
-                label: 'Actifs touchés',
-                value: new Set(all.map((f) => f.asset_id).filter(Boolean)).size,
-                hint: 'avec au moins une faille',
-                icon: <Target />,
-                tone: 'warn',
-              },
-              {
-                label: 'Sans score CVSS',
-                value: all.filter((f) => f.cvss_score === null).length,
-                hint: 'gravité à qualifier',
-                icon: <CircleHelp />,
-                ratio: all.filter((f) => f.cvss_score === null).length / all.length,
-              },
-            ]}
-            facets={[
-              {
-                label: 'Priorité',
-                value: (f) => `${f.priority_band}`,
-                text: (v) => BAND_LABEL[bandKey(v) ?? 'low'],
-              },
-              { label: 'Exploitation', value: (f) => (f.in_kev ? 'Exploitée (KEV)' : 'Non signalée') },
-              { label: 'Applicabilité', value: (f) => f.applicability, text: (v) => APPLICABILITY[v] ?? v },
-              { label: 'Actif', value: (f) => f.asset_id, text: (v) => assetName(v) ?? v },
-            ]}
-            getId={(f) => f.id}
-            toolbar={
-              can('collection.run') && (
-                <Button size="sm" onClick={() => void evaluate()}>
-                  Recalculer les priorités
-                </Button>
-              )
-            }
-            searchText={(f) => `${f.cve_id} ${f.product} ${assetName(f.asset_id) ?? f.target ?? ''}`}
-            empty="Aucune vulnérabilité : importez un rapport (Trivy, Nmap…) depuis « Imports et tâches »."
-          />
-        </Card>
-      )}
+      {(rows) => {
+        const flaws = group(rows);
+        const current = flaws.find((g) => g.cve === open);
+        return (
+          <>
+            {flaws.length > 0 && (
+              <section className="mb-4 grid gap-3 md:grid-cols-3" aria-label="À corriger d’abord">
+                {flaws.slice(0, 3).map((g, i) => (
+                  <button
+                    key={g.cve}
+                    type="button"
+                    onClick={() => setOpen(g.cve)}
+                    className="relative overflow-hidden rounded-3xl bg-[linear-gradient(130deg,#14254f,#173b70_60%,#127a78)] p-4 text-left text-white transition hover:-translate-y-1 hover:shadow-xl"
+                  >
+                    <span className="absolute -top-3 right-3 text-7xl font-black text-white/10" aria-hidden>
+                      {i + 1}
+                    </span>
+                    <span className="text-[10px] font-bold tracking-[0.18em] text-[#8ff0e6] uppercase">
+                      À corriger {i === 0 ? 'en premier' : 'ensuite'}
+                    </span>
+                    <span className="mt-1 block text-lg font-bold">{g.cve}</span>
+                    <span className="block truncate text-xs text-white/75">
+                      {g.top.product} · {where(g.top)}
+                    </span>
+                    <span className="mt-2 flex gap-2 text-xs font-semibold">
+                      <span className="rounded-full bg-white/15 px-2.5 py-0.5">
+                        CVSS {g.top.cvss_score ?? '—'}
+                      </span>
+                      <span className="rounded-full bg-white/15 px-2.5 py-0.5">
+                        EPSS {g.top.epss == null ? '—' : pct(g.top.epss)}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </section>
+            )}
+            <Card>
+              <DataTable
+                rows={flaws}
+                columns={columns}
+                label="Vulnérabilités"
+                facets={[
+                  {
+                    label: 'Priorité',
+                    value: (g) => `${g.top.priority_band}`,
+                    text: (v) => BAND_LABEL[bandKey(v) ?? 'low'],
+                  },
+                  {
+                    label: 'Exploitation',
+                    value: (g) => (g.top.in_kev ? 'Exploitée (KEV)' : 'Non signalée'),
+                  },
+                  { label: 'Actif', value: (g) => where(g.top) },
+                ]}
+                getId={(g) => g.cve}
+                onRowClick={(g) => setOpen(g.cve)}
+                toolbar={
+                  can('collection.run') && (
+                    <Button size="sm" onClick={() => void evaluate()}>
+                      Recalculer les priorités
+                    </Button>
+                  )
+                }
+                searchText={(g) => `${g.cve} ${g.items.map((f) => `${f.product} ${where(f)}`).join(' ')}`}
+                empty="Aucune vulnérabilité : importez un rapport (Trivy, Nmap…) depuis « Imports et tâches »."
+              />
+            </Card>
+            <Drawer
+              open={!!current}
+              onClose={() => setOpen(null)}
+              title={current?.cve ?? ''}
+              subtitle={current ? `${current.items.length} paquet(s) touché(s)` : undefined}
+              width="max-w-2xl"
+            >
+              <ul className="space-y-2 text-sm">
+                {current?.items.map((f) => (
+                  <li
+                    key={f.id}
+                    className="flex flex-wrap items-center gap-3 rounded-2xl border border-line px-4 py-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-fg">
+                        {f.product} <span className="font-mono text-xs text-fg-muted">{f.version}</span>
+                      </p>
+                      <p className="text-xs text-fg-muted">
+                        {where(f)} · {APPLICABILITY[f.applicability] ?? f.applicability} · vue le{' '}
+                        {formatDate(f.last_seen)}
+                      </p>
+                    </div>
+                    {can('observations.review') && (
+                      <FormButton
+                        title={`Décision sur ${f.cve_id}`}
+                        variant="secondary"
+                        size="sm"
+                        intro="Votre arbitrage, tracé et conservé à chaque recalcul."
+                        fields={[
+                          {
+                            name: 'verification',
+                            label: 'Vérification',
+                            type: 'select',
+                            options: options([
+                              ['unverified', 'Non vérifiée'],
+                              ['confirmed', 'Confirmée'],
+                              ['rejected', 'Rejetée'],
+                            ]),
+                          },
+                          {
+                            name: 'status',
+                            label: 'Statut',
+                            type: 'select',
+                            initial: f.status,
+                            options: options([
+                              ['open', 'Ouverte'],
+                              ['false_positive', 'Faux positif'],
+                              ['accepted', 'Acceptée'],
+                            ]),
+                          },
+                          { name: 'note', label: 'Justification', type: 'textarea' },
+                        ]}
+                        submit={(body) => api.patch(`/findings/${f.id}`, body)}
+                        onDone={() => state.reload()}
+                      >
+                        Décider
+                      </FormButton>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Drawer>
+          </>
+        );
+      }}
     </Async>
   );
 }

@@ -17,7 +17,7 @@ import { Drawer } from '../../components/blocks/Drawer';
 import { Async } from '../../components/ui/Async';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Card, CardHeader } from '../../components/ui/Card';
+import { Card } from '../../components/ui/Card';
 import { Field, Input } from '../../components/ui/Form';
 import { ConfirmDialog, Modal } from '../../components/ui/Overlay';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -64,45 +64,7 @@ export function LedgerPage() {
     }
   };
 
-  const columns: Column<Block>[] = [
-    {
-      key: 'idx',
-      header: 'Bloc',
-      sort: (a, b) => a.index - b.index,
-      render: (b) => <span className="font-semibold text-fg">#{b.index}</span>,
-    },
-    {
-      key: 'entries',
-      header: 'Preuves',
-      sort: (a, b) => a.entries_count - b.entries_count,
-      render: (b) => b.entries_count,
-    },
-    {
-      key: 'merkle',
-      header: 'Racine de Merkle',
-      render: (b) => (
-        <span className="font-mono text-xs" title={b.merkle_root}>
-          {short(b.merkle_root)}
-        </span>
-      ),
-    },
-    {
-      key: 'hash',
-      header: 'Empreinte du bloc',
-      render: (b) => (
-        <span className="font-mono text-xs" title={b.block_hash}>
-          {short(b.block_hash)}
-        </span>
-      ),
-    },
-    { key: 'alg', header: 'Signature', render: (b) => <Badge tone="primary">{b.algorithm}</Badge> },
-    {
-      key: 'date',
-      header: 'Scellé le',
-      sort: (a, b) => a.created_at.localeCompare(b.created_at),
-      render: (b) => formatDate(b.created_at),
-    },
-  ];
+  const [picked, setPicked] = useState<Block | null>(null);
   return (
     <>
       <PageHeader
@@ -143,82 +105,113 @@ export function LedgerPage() {
           </>
         }
       />
-      {verify && (
-        <Card className={`mb-6 ${verify.ok ? 'border-success/50' : 'border-danger/60'}`}>
-          <div className="flex items-start gap-3 px-5 py-4" role="status">
-            {verify.ok ? (
-              <ShieldCheck className="mt-0.5 size-6 shrink-0 text-success" />
-            ) : (
-              <ShieldX className="mt-0.5 size-6 shrink-0 text-danger" />
-            )}
-            <div className="min-w-0 text-sm">
-              <p className={`font-semibold ${verify.ok ? 'text-success' : 'text-danger'}`}>
-                {verify.ok
-                  ? 'Registre intègre : empreintes, racines, chaînage et signatures vérifiés.'
-                  : 'Anomalie détectée dans le registre.'}
+      <section
+        className={`relative mb-4 overflow-hidden rounded-3xl p-5 text-white ${verify && !verify.ok ? 'bg-[linear-gradient(120deg,#5b1220,#8f2335)]' : 'bg-[linear-gradient(120deg,#14254f,#173b70_55%,#127a78)]'}`}
+      >
+        <Lock className="pointer-events-none absolute -right-6 -bottom-10 size-48 text-white/8" aria-hidden />
+        <div className="relative flex flex-wrap items-center gap-5" role="status">
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-white/30 bg-white/10">
+            {verify && !verify.ok ? <ShieldX className="size-8" /> : <ShieldCheck className="size-8" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-bold">
+              {!verify ? 'Votre chaîne de confiance' : verify.ok ? 'Intégrité prouvée' : 'Anomalie détectée'}
+            </h2>
+            <p className="text-sm text-white/80">
+              {!verify
+                ? 'Un clic pour recalculer chaque empreinte, chaque chaînage et chaque signature.'
+                : verify.ok
+                  ? 'Empreintes, racines, chaînage et signatures vérifiés.'
+                  : `Bloc ${verify.first_invalid?.block_index ?? '—'} : ${verify.first_invalid?.reason ?? ''}`}
+            </p>
+            {verify?.warnings?.map((w) => (
+              <p key={w} className="text-xs text-[#ffd98a]">
+                {w}
               </p>
-              {!verify.ok && verify.first_invalid && (
-                <p className="mt-1 text-fg-muted">
-                  Premier élément invalide : bloc {verify.first_invalid.block_index ?? '—'} —{' '}
-                  {verify.first_invalid.reason}
-                </p>
-              )}
-              {verify.warnings?.map((w) => (
-                <p key={w} className="mt-1 text-xs text-warning">
-                  {w}
-                </p>
-              ))}
-            </div>
+            ))}
           </div>
-        </Card>
-      )}
+          <dl className="flex gap-6 text-center">
+            {[
+              ['Blocs', blocks.data?.length ?? 0],
+              ['Preuves scellées', blocks.data?.reduce((t, b) => t + b.entries_count, 0) ?? 0],
+              ['En attente', pending.data?.length ?? 0],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dd className="text-2xl font-black">{value}</dd>
+                <dt className="text-[10px] tracking-wider text-white/70 uppercase">{label}</dt>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
       <Async state={blocks}>
         {(rows) => (
-          <div className="space-y-6">
-            <Card>
-              <CardHeader title="Blocs" subtitle="Du plus ancien au plus récent" />
-              <DataTable
-                rows={rows}
-                columns={columns}
-                label="Blocs du registre"
-                insights={(all) => [
-                  {
-                    label: 'Chaîne de blocs',
-                    value: all.length,
-                    hint: 'blocs chaînés et signés ML-DSA-65',
-                    icon: <Link2 />,
-                  },
-                  {
-                    label: 'Preuves scellées',
-                    value: all.reduce((t, b) => t + b.entries_count, 0),
-                    hint: 'devenues infalsifiables',
-                    icon: <Lock />,
-                    tone: 'good',
-                  },
-                  {
-                    label: 'En attente',
-                    value: pending.data?.length ?? 0,
-                    hint: 'à sceller dans le prochain bloc',
-                    icon: <Hourglass />,
-                    tone: pending.data?.length ? 'warn' : 'good',
-                  },
-                  {
-                    label: 'Dernier scellement',
-                    value: new Date(Math.max(...all.map((b) => Date.parse(b.created_at)))).toLocaleDateString(
-                      'fr-FR',
-                    ),
-                    hint: 'bloc le plus récent',
-                    icon: <CalendarClock />,
-                  },
-                ]}
-                getId={(b) => b.id}
-                pageSize={10}
-                empty="Aucun bloc : le registre est vide."
-              />
-            </Card>
-          </div>
+          <Card className="p-5">
+            <h2 className="mb-4 text-base font-bold text-fg">La chaîne, du plus récent au plus ancien</h2>
+            <ol className="flex flex-wrap items-stretch gap-y-4">
+              {pending.data?.length ? (
+                <li className="flex items-center">
+                  <div className="flex w-44 flex-col items-center justify-center self-stretch rounded-2xl border-2 border-dashed border-warning/60 p-4 text-center">
+                    <Hourglass className="size-5 text-warning" aria-hidden />
+                    <p className="mt-1 text-sm font-bold text-fg">Prochain bloc</p>
+                    <p className="text-xs text-fg-muted">{pending.data.length} preuve(s) à sceller</p>
+                  </div>
+                  <Link2 className="mx-2 size-5 text-fg-subtle" aria-hidden />
+                </li>
+              ) : null}
+              {[...rows]
+                .sort((a, b) => b.index - a.index)
+                .map((b, i, all) => (
+                  <li key={b.id} className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => setPicked(b)}
+                      className="w-44 rounded-2xl border border-line bg-surface p-4 text-left transition hover:-translate-y-1 hover:border-accent hover:shadow-lg"
+                    >
+                      <span className="flex items-center justify-between">
+                        <span className="text-xl font-black text-fg">#{b.index}</span>
+                        <Lock className="size-4 text-success" aria-label="Scellé" />
+                      </span>
+                      <span className="mt-1 block text-sm font-semibold text-fg">
+                        {b.entries_count} preuve(s)
+                      </span>
+                      <span className="block truncate font-mono text-[11px] text-fg-muted">
+                        {short(b.block_hash)}
+                      </span>
+                      <span className="block text-[11px] text-fg-muted">{formatDate(b.created_at)}</span>
+                    </button>
+                    {i < all.length - 1 && <Link2 className="mx-2 size-5 text-accent" aria-hidden />}
+                  </li>
+                ))}
+            </ol>
+            {rows.length === 0 && !pending.data?.length && (
+              <p className="py-6 text-center text-sm text-fg-muted">Aucun bloc : le registre est vide.</p>
+            )}
+          </Card>
         )}
       </Async>
+      <Drawer
+        open={!!picked}
+        onClose={() => setPicked(null)}
+        title={picked ? `Bloc #${picked.index}` : ''}
+        subtitle={picked ? `Scellé le ${formatDate(picked.created_at)}` : undefined}
+      >
+        {picked && (
+          <dl className="space-y-3 text-sm">
+            {[
+              ['Preuves contenues', String(picked.entries_count)],
+              ['Signature', picked.algorithm],
+              ['Empreinte du bloc', picked.block_hash],
+              ['Racine de Merkle', picked.merkle_root],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-2xl border border-line px-4 py-3">
+                <dt className="text-xs text-fg-muted">{label}</dt>
+                <dd className="font-mono text-xs break-all text-fg">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </Drawer>
       <ConfirmDialog
         open={confirmSeal}
         title="Sceller les preuves en attente"
