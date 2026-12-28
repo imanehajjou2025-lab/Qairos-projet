@@ -1,7 +1,7 @@
 """Administration de la plateforme : les entreprises clientes et leurs comptes.
 
-Réservé à l'administrateur principal. Il voit les comptes, jamais le contenu des dossiers des
-entreprises : aucune route ici ne lit leurs actifs, leurs risques ni leurs preuves."""
+Réservé à l'administrateur principal. Il voit les comptes et peut ouvrir un dossier d'entreprise ;
+chaque ouverture passe par un compte à son nom et reste inscrite au journal de l'entreprise."""
 
 import uuid
 from datetime import datetime
@@ -11,9 +11,11 @@ from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 
+from app.api.studies import open_session_for
 from app.deps import CurrentUser, DbSession, client_ip
 from app.errors import conflict, forbidden, not_found
 from app.models import Organization, Role, StudyDossier, User
+from app.schemas.org import TokenResponse
 from app.security import PASSWORD_MIN_LENGTH, hash_password
 from app.services import audit, sessions, studies
 
@@ -46,6 +48,12 @@ class EnterpriseUpdate(BaseModel):
     active: bool
 
 
+class DossierIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    contact: str | None = Field(default=None, max_length=200)
+    objective: str | None = Field(default=None, max_length=2000)
+
+
 class AccountOut(BaseModel):
     full_name: str
     email: str
@@ -55,7 +63,11 @@ class AccountOut(BaseModel):
 
 
 class CaseOut(BaseModel):
+    id: uuid.UUID
     name: str
+    created_at: datetime
+    done: int
+    total: int
     status: str
     accounts: list[AccountOut]
 
@@ -100,8 +112,13 @@ def _enterprise(db: DbSession, admin: User) -> EnterpriseOut:
         assert case_org is not None  # noqa: S101 - clé étrangère
         case_orgs.add(d.org_id)
         team = db.scalars(select(User).where(User.org_id == d.org_id).order_by(User.full_name))
+        steps = studies.steps(db, d.org_id)
         cases.append(
             CaseOut(
+                id=d.id,
+                created_at=d.created_at,
+                done=sum(1 for x in steps if x["count"]),
+                total=len(steps),
                 name=d.title or case_org.name,
                 status=d.status,
                 accounts=[_account(u) for u in team if u.id not in members],
@@ -196,3 +213,59 @@ def update_enterprise(
     )
     db.commit()
     return _enterprise(db, admin)
+
+
+@router.post(
+    "/enterprises/{enterprise_id}/dossiers",
+    response_model=EnterpriseOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_dossier(
+    enterprise_id: uuid.UUID,
+    body: DossierIn,
+    request: Request,
+    db: DbSession,
+    me: PlatformAdmin,
+) -> EnterpriseOut:
+    """Un dossier de plus pour cette entreprise, tenu par son administrateur."""
+    admin = next((a for a in _admins(db) if a.org_id == enterprise_id), None)
+    if admin is None:
+        raise not_found()
+    if not admin.is_active:
+        raise conflict("L’accès de cette entreprise est suspendu")
+    org = db.get(Organization, admin.org_id)
+    assert org is not None  # noqa: S101 - clé étrangère
+    dossier = studies.create(db, admin, sector=org.sector, **body.model_dump())
+    audit.record(
+        db,
+        org_id=me.org_id,
+        user_id=me.id,
+        action="platform.dossier_created",
+        entity_type="study_dossier",
+        entity_id=dossier.id,
+        payload={"name": body.name},
+        ip=client_ip(request),
+    )
+    db.commit()
+    return _enterprise(db, admin)
+
+
+@router.post("/dossiers/{study_id}/open", response_model=TokenResponse)
+def open_dossier(
+    study_id: uuid.UUID, request: Request, db: DbSession, me: PlatformAdmin
+) -> TokenResponse:
+    source = db.get(StudyDossier, study_id)
+    if source is None:
+        raise not_found()
+    mine = studies.grant_access(db, me, source)
+    audit.record(
+        db,
+        org_id=mine.org_id,
+        user_id=mine.member_user_id,
+        action="platform.dossier_opened",
+        entity_type="study_dossier",
+        entity_id=source.id,
+        payload={"platform_admin": me.email},
+        ip=client_ip(request),
+    )
+    return open_session_for(db, request, mine)

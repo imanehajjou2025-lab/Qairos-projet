@@ -61,13 +61,32 @@ def create(
     org = Organization(name=name.strip(), slug=slug, sector=sector, country="MA")
     db.add(org)
     db.flush()  # les rôles système de l'organisation sont créés à l'insertion
+    member = _member(db, owner, org)
+    dossier = StudyDossier(
+        org_id=org.id,
+        owner_user_id=owner.id,
+        member_user_id=member.id,
+        contact=contact,
+        objective=objective,
+    )
+    db.add(dossier)
+    db.flush()
+    return dossier
+
+
+def _member(db: Session, owner: User, org: Organization) -> User:
+    """Le compte réservé à ``owner`` dans l'organisation, créé une seule fois."""
     local, domain = owner.email.split("@", 1)
+    email = f"{local}+{org.slug}@{domain}"
+    member = db.scalar(select(User).where(User.email == email, User.org_id == org.id))
+    if member is not None:
+        return member
     member = User(
         org_id=org.id,
-        email=f"{local}+{slug}@{domain}",
+        email=email,
         full_name=owner.full_name,
         role=Role.ADMIN,
-        # Aucun mot de passe connu : ce compte ne s'ouvre que depuis le compte consultant.
+        # Ce compte ne s'ouvre que depuis le compte de son titulaire.
         password_hash=hash_password(secrets.token_urlsafe(48)),
         is_active=True,
     )
@@ -81,16 +100,31 @@ def create(
     )
     for role_id in roles:
         db.add(UserRole(org_id=org.id, user_id=member.id, role_id=role_id))
-    dossier = StudyDossier(
+    return member
+
+
+def grant_access(db: Session, owner: User, source: StudyDossier) -> StudyDossier:
+    """Accès de l'administration principale à un dossier tenu par une entreprise."""
+    mine = db.scalar(
+        select(StudyDossier).where(
+            StudyDossier.org_id == source.org_id, StudyDossier.owner_user_id == owner.id
+        )
+    )
+    if mine is not None:
+        return mine
+    org = db.get(Organization, source.org_id)
+    assert org is not None  # noqa: S101 - clé étrangère
+    mine = StudyDossier(
         org_id=org.id,
         owner_user_id=owner.id,
-        member_user_id=member.id,
-        contact=contact,
-        objective=objective,
+        member_user_id=_member(db, owner, org).id,
+        title=source.title,
+        contact=source.contact,
+        objective=source.objective,
     )
-    db.add(dossier)
+    db.add(mine)
     db.flush()
-    return dossier
+    return mine
 
 
 def adopt(db: Session, owner: User, *, name: str, objective: str | None) -> StudyDossier:

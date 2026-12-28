@@ -105,11 +105,7 @@ def create_study(body: StudyIn, request: Request, db: DbSession, user: Consultan
     return _out(db, d)
 
 
-@router.post("/{study_id}/open", response_model=TokenResponse)
-def open_study(
-    study_id: uuid.UUID, request: Request, db: DbSession, user: Consultant
-) -> TokenResponse:
-    d = _owned(db, study_id, user)
+def open_session_for(db: DbSession, request: Request, d: StudyDossier) -> TokenResponse:
     member = db.get(User, d.member_user_id)
     if member is None or not member.is_active:
         raise forbidden("L'accès à ce dossier a été retiré par l'entreprise")
@@ -133,6 +129,13 @@ def open_study(
     )
     db.commit()
     return TokenResponse(access_token=token, expires_in=ttl)
+
+
+@router.post("/{study_id}/open", response_model=TokenResponse)
+def open_study(
+    study_id: uuid.UUID, request: Request, db: DbSession, user: Consultant
+) -> TokenResponse:
+    return open_session_for(db, request, _owned(db, study_id, user))
 
 
 @router.patch("/{study_id}", response_model=StudyOut)

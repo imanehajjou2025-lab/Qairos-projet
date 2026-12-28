@@ -1,15 +1,26 @@
-import { Building2, FolderKanban, Plus, Search, ShieldCheck, UserCheck, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  ChevronDown,
+  CirclePause,
+  CirclePlay,
+  FolderKanban,
+  Plus,
+  Search,
+  ShieldCheck,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { FormButton } from '../../components/blocks/FormDialog';
 import { Async } from '../../components/ui/Async';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Form';
 import { ConfirmDialog } from '../../components/ui/Overlay';
 import { useToast } from '../../components/ui/Toast';
 import { useApi } from '../../hooks/useApi';
-import { api } from '../../services/api';
+import { api, tokenStore } from '../../services/api';
 
 interface Account {
   full_name: string;
@@ -24,7 +35,14 @@ interface Enterprise {
   sector: string | null;
   admin: Account;
   accounts: Account[];
-  cases: { name: string; status: string; accounts: Account[] }[];
+  cases: {
+    id: string;
+    name: string;
+    status: string;
+    done: number;
+    total: number;
+    accounts: Account[];
+  }[];
 }
 
 const ROLE: Record<string, [string, string]> = {
@@ -51,28 +69,87 @@ const everyone = (e: Enterprise) => [
   ).values(),
 ];
 
-function Summary({ rows }: { rows: Enterprise[] }) {
+/** Bandeau d'accueil : le titre et le portefeuille en un coup d'œil. */
+function Hero({ rows }: { rows: Enterprise[] }) {
   const accounts = rows.flatMap(everyone);
+  const dossiers = rows.flatMap((e) => e.cases);
+  const active = accounts.filter((a) => a.active).length;
+  const share = (part: number, whole: number) => (whole ? Math.round((100 * part) / whole) : 0);
+  const steps = dossiers.reduce((t, d) => t + d.total, 0);
+  const done = dossiers.reduce((t, d) => t + d.done, 0);
+  const open = rows.filter((e) => e.admin.active).length;
+  // Entreprises : part avec un accès actif ; dossiers : avancement ; actifs : part des membres.
   const tiles = [
-    { label: 'Entreprises', value: rows.length, icon: Building2 },
-    { label: 'Dossiers ouverts', value: rows.reduce((t, e) => t + e.cases.length, 0), icon: FolderKanban },
-    { label: 'Comptes', value: accounts.length, icon: Users },
-    { label: 'Comptes actifs', value: accounts.filter((a) => a.active).length, icon: UserCheck },
+    {
+      label: 'Entreprises',
+      value: rows.length,
+      icon: Building2,
+      color: '#2f67b3',
+      share: share(open, rows.length),
+    },
+    {
+      label: 'Dossiers',
+      value: dossiers.length,
+      icon: FolderKanban,
+      color: '#159a91',
+      share: share(done, steps),
+    },
+    {
+      label: 'Membres',
+      value: accounts.length,
+      icon: Users,
+      color: '#d97b29',
+      share: share(accounts.length, accounts.length),
+    },
+    {
+      label: 'Actifs',
+      value: active,
+      icon: UserCheck,
+      color: '#7c5cd6',
+      share: share(active, accounts.length),
+    },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map(({ label, value, icon: Icon }) => (
-        <Card key={label} className="flex items-center gap-3 px-4 py-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[image:var(--qairos-action)] text-white">
-            <Icon className="size-5" aria-hidden />
-          </span>
-          <div>
-            <dd className="text-2xl leading-none font-black text-fg">{value}</dd>
-            <dt className="mt-1 text-xs text-fg-muted">{label}</dt>
-          </div>
-        </Card>
-      ))}
-    </dl>
+    <section className="relative overflow-hidden rounded-3xl bg-[linear-gradient(120deg,#0f1d44,#173b70_52%,#127a78)] px-7 py-3.5 text-white shadow-[0_24px_50px_-28px_#14254f]">
+      <span
+        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-[radial-gradient(circle,rgb(143_240_230/0.35),transparent_70%)]"
+        aria-hidden
+      />
+      <span
+        className="pointer-events-none absolute -bottom-32 left-1/3 size-72 rounded-full border border-white/10 shadow-[0_0_0_36px_rgb(255_255_255/0.04),0_0_0_72px_rgb(255_255_255/0.025)]"
+        aria-hidden
+      />
+      <div className="relative flex flex-wrap items-center justify-between gap-6">
+        <div>
+          <p className="text-[11px] font-black tracking-[0.25em] text-[#8ff0e6] uppercase">
+            Votre portefeuille
+          </p>
+          <h1 className="mt-1 font-serif text-3xl font-bold">Dossiers d’étude</h1>
+          <p className="mt-1 max-w-md text-sm text-white/80">
+            Chaque entreprise, son groupe et ses dossiers : pilotez vos missions d’un seul regard.
+          </p>
+        </div>
+        <dl className="grid select-none grid-cols-2 gap-x-7 gap-y-4 rounded-[1.75rem] bg-white px-6 py-2.5 text-[#14254f] shadow-[0_18px_40px_-18px_rgb(0_0_0/0.55)] sm:grid-cols-4">
+          {tiles.map(({ label, value, icon: Icon, color, share }) => (
+            <div key={label} className="group flex flex-col items-center gap-1.5 text-center">
+              {/* Anneau : la part remplie donne le sens du chiffre. */}
+              <span
+                className="flex size-14 items-center justify-center rounded-full transition group-hover:scale-105"
+                style={{ background: `conic-gradient(${color} ${share}%, ${color}26 0)` }}
+              >
+                <span className="flex size-11 items-center justify-center rounded-full bg-white">
+                  <dd className="text-xl font-black">{value}</dd>
+                </span>
+              </span>
+              <dt className="flex items-center gap-1.5 text-xs font-bold">
+                <Icon className="size-3.5" style={{ color }} aria-hidden />
+                {label}
+              </dt>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
   );
 }
 
@@ -105,19 +182,124 @@ function AccountCard({ account }: { account: Account }) {
   );
 }
 
+type Case = Enterprise['cases'][number];
+
+/** Le groupe d'un dossier : pastilles repliées, liste avec recherche une fois ouverte. */
+function Team({ accounts }: { accounts: Account[] }) {
+  const [shown, setShown] = useState(false);
+  const [query, setQuery] = useState('');
+  if (!accounts.length)
+    return <p className="mt-3 text-xs text-fg-muted">Aucun membre dans ce groupe pour l’instant.</p>;
+  const needle = query.trim().toLowerCase();
+  const found = accounts.filter((a) =>
+    `${a.full_name} ${a.email} ${roleOf(a.role)[0]}`.toLowerCase().includes(needle),
+  );
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <button
+        type="button"
+        aria-expanded={shown}
+        onClick={() => setShown(!shown)}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <span className="flex -space-x-2" aria-hidden>
+          {accounts.slice(0, 6).map((a) => (
+            <span
+              key={a.email}
+              className="flex size-8 items-center justify-center rounded-full border-2 border-surface text-[10px] font-bold text-white"
+              style={{ background: roleOf(a.role)[1] }}
+            >
+              {initials(a.full_name)}
+            </span>
+          ))}
+        </span>
+        <span className="text-sm font-semibold text-fg">Groupe · {accounts.length}</span>
+        <ChevronDown
+          className={`ml-auto size-4 text-fg-muted transition ${shown ? 'rotate-180' : ''}`}
+          aria-hidden
+        />
+      </button>
+      {shown && (
+        <div className="mt-3 space-y-2.5">
+          {accounts.length > 6 && (
+            <label className="relative block">
+              <span className="sr-only">Rechercher un membre</span>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+                aria-hidden
+              />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Nom, e-mail ou rôle…"
+                className="w-full pl-9"
+              />
+            </label>
+          )}
+          <ul className="grid max-h-72 content-start gap-2 overflow-y-auto sm:grid-cols-2">
+            {found.map((a) => (
+              <AccountCard key={a.email} account={a} />
+            ))}
+          </ul>
+          {!found.length && <p className="text-center text-sm text-fg-muted">Aucun membre ne correspond.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CaseCard({ dossier }: { dossier: Case }) {
+  const toast = useToast();
+  const percent = dossier.total ? Math.round((100 * dossier.done) / dossier.total) : 0;
+  const open = async () => {
+    try {
+      const path = `/platform/dossiers/${dossier.id}/open`;
+      const { access_token } = await api.post<{ access_token: string }>(path);
+      tokenStore.enter(access_token);
+      window.location.assign('/parcours');
+    } catch (e) {
+      toast.show('error', e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <li className="rounded-2xl border border-line bg-surface-2/40 p-4 transition hover:border-accent hover:shadow-md">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[image:var(--qairos-action)] text-white">
+          <FolderKanban className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-fg">{dossier.name}</p>
+          <div className="mt-1.5 h-1.5 max-w-64 overflow-hidden rounded-full bg-line" aria-hidden>
+            <div
+              className="h-full rounded-full bg-[image:var(--qairos-action)]"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+          <p className="mt-1 text-xs text-fg-muted">
+            {dossier.status === 'delivered'
+              ? 'Remis'
+              : `${dossier.done}/${dossier.total} étapes · ${percent} %`}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="primary"
+          icon={<ArrowRight className="size-4" />}
+          onClick={() => void open()}
+        >
+          Ouvrir le dossier
+        </Button>
+      </div>
+      <Team accounts={dossier.accounts} />
+    </li>
+  );
+}
+
 function Detail({ enterprise, reload }: { enterprise: Enterprise; reload: () => Promise<unknown> }) {
   const toast = useToast();
-  // null : toute l'équipe ; sinon le dossier choisi.
-  const [folder, setFolder] = useState<number | null>(null);
-  const [query, setQuery] = useState('');
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const active = enterprise.admin.active;
-  const team = folder === null ? everyone(enterprise) : (enterprise.cases[folder]?.accounts ?? []);
-  const needle = query.trim().toLowerCase();
-  const shown = team.filter((a) =>
-    `${a.full_name} ${a.email} ${roleOf(a.role)[0]}`.toLowerCase().includes(needle),
-  );
   const toggle = async () => {
     setBusy(true);
     try {
@@ -130,11 +312,9 @@ function Detail({ enterprise, reload }: { enterprise: Enterprise; reload: () => 
       setBusy(false);
     }
   };
-  const chip = (selected: boolean) =>
-    `rounded-full px-3 py-1.5 text-xs font-semibold transition ${selected ? 'bg-[image:var(--qairos-action)] text-white' : 'border border-line text-fg-muted hover:border-accent hover:text-fg'}`;
 
   return (
-    <Card className="flex min-w-0 flex-col overflow-hidden">
+    <Card className="flex min-h-0 min-w-0 flex-col overflow-hidden">
       <header className="flex flex-wrap items-center gap-3 bg-[linear-gradient(120deg,#14254f,#173b70_55%,#127a78)] px-5 py-4 text-white">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-lg font-black">
           {initials(enterprise.name)}
@@ -142,66 +322,70 @@ function Detail({ enterprise, reload }: { enterprise: Enterprise; reload: () => 
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-lg font-bold">{enterprise.name}</h3>
           <p className="truncate text-xs text-white/75">
-            {[enterprise.sector, `administrée par ${enterprise.admin.full_name}`].filter(Boolean).join(' · ')}
+            {[enterprise.sector, `administrée par ${enterprise.admin.full_name} (${enterprise.admin.email})`]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
-        <span className="rounded-full bg-surface">
-          <Badge tone={active ? 'success' : 'danger'} dot>
-            {active ? 'Accès actif' : 'Accès suspendu'}
-          </Badge>
+        <span className="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold backdrop-blur">
+          <span className="relative flex size-2.5" aria-hidden>
+            {active && (
+              <span className="absolute inset-0 rounded-full bg-emerald-300 opacity-70 motion-safe:animate-ping" />
+            )}
+            <span className={`relative size-2.5 rounded-full ${active ? 'bg-emerald-300' : 'bg-rose-400'}`} />
+          </span>
+          {active ? 'Accès actif' : 'Accès suspendu'}
         </span>
-        <Button size="sm" variant="secondary" onClick={() => setAsking(true)}>
-          {active ? 'Suspendre' : 'Réactiver'}
-        </Button>
-      </header>
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
         <button
           type="button"
-          aria-pressed={folder === null}
-          className={chip(folder === null)}
-          onClick={() => setFolder(null)}
+          onClick={() => setAsking(true)}
+          className={`flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold text-white transition ${active ? 'border-white/30 hover:border-rose-300 hover:bg-rose-500/25' : 'border-emerald-300/60 bg-emerald-500/20 hover:bg-emerald-500/35'}`}
         >
-          Toute l’équipe · {everyone(enterprise).length}
+          {active ? (
+            <CirclePause className="size-4" aria-hidden />
+          ) : (
+            <CirclePlay className="size-4" aria-hidden />
+          )}
+          {active ? 'Suspendre' : 'Réactiver'}
         </button>
-        {enterprise.cases.map((c, i) => (
-          <button
-            key={c.name}
-            type="button"
-            aria-pressed={folder === i}
-            className={chip(folder === i)}
-            onClick={() => setFolder(i)}
+      </header>
+      <div className="flex items-center justify-between gap-2 px-5 pt-4">
+        <h4 className="text-[11px] font-black tracking-widest text-accent uppercase">
+          Dossiers et leurs groupes
+        </h4>
+        {active && (
+          <FormButton
+            title={`Nouveau dossier · ${enterprise.name}`}
+            intro="Une étude de plus pour cette entreprise."
+            variant="secondary"
+            size="sm"
+            icon={<Plus className="size-4" />}
+            fields={[
+              { name: 'name', label: 'Nom du dossier', required: true, minLength: 2 },
+              { name: 'contact', label: 'Personne contact' },
+              { name: 'objective', label: 'Objectif de l’étude', type: 'textarea' },
+            ]}
+            submit={(b) => api.post(`/platform/enterprises/${enterprise.id}/dossiers`, b)}
+            success="Dossier ouvert."
+            confirmLabel="Créer le dossier"
+            onDone={() => reload()}
           >
-            {c.name} · {c.accounts.length}
-          </button>
-        ))}
-        <label className="relative ml-auto w-full sm:w-64">
-          <span className="sr-only">Rechercher un compte</span>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
-            aria-hidden
-          />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Nom, e-mail ou rôle…"
-            className="w-full pl-9"
-          />
-        </label>
+            Nouveau dossier
+          </FormButton>
+        )}
       </div>
-      {shown.length ? (
-        <ul className="grid max-h-[max(14rem,calc(100vh-33rem))] content-start gap-2.5 overflow-y-auto p-4 sm:grid-cols-2">
-          {shown.map((a) => (
-            <AccountCard key={a.email} account={a} />
+      {enterprise.cases.length ? (
+        <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+          {enterprise.cases.map((c) => (
+            <CaseCard key={c.id} dossier={c} />
           ))}
         </ul>
       ) : (
-        <p className="p-8 text-center text-sm text-fg-muted">
-          {needle ? 'Aucun compte ne correspond.' : 'Aucun compte ajouté à ce dossier.'}
-        </p>
+        <p className="p-6 text-center text-sm text-fg-muted">Aucun dossier ouvert pour l’instant.</p>
       )}
       <p className="flex items-center gap-2 border-t border-line px-5 py-2.5 text-xs text-fg-muted">
         <ShieldCheck className="size-4 text-accent" aria-hidden />
-        Vous voyez les comptes ; le contenu des dossiers de l’entreprise reste privé.
+        Chaque ouverture d’un dossier est inscrite au journal de l’entreprise.
       </p>
       <ConfirmDialog
         open={asking}
@@ -222,6 +406,7 @@ function Detail({ enterprise, reload }: { enterprise: Enterprise; reload: () => 
 export function EnterprisesPanel() {
   const state = useApi<Enterprise[]>('/platform/enterprises');
   const [picked, setPicked] = useState<string | null>(null);
+  const [filter, setFilter] = useState('');
   const add = (
     <FormButton
       title="Ajouter une entreprise"
@@ -250,51 +435,72 @@ export function EnterprisesPanel() {
     </FormButton>
   );
   return (
-    <Async state={state}>
-      {(rows) => {
-        const current = rows.find((e) => e.id === picked) ?? rows[0];
-        return (
-          <div className="space-y-4">
-            <Summary rows={rows} />
-            <div className="grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]">
-              <Card className="p-3">
-                {add}
-                <ul className="mt-3 space-y-2">
-                  {rows.map((e) => (
-                    <li key={e.id}>
-                      <button
-                        type="button"
-                        aria-pressed={current?.id === e.id}
-                        onClick={() => setPicked(e.id)}
-                        className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition hover:border-accent ${current?.id === e.id ? 'border-accent bg-accent/10' : 'border-line'}`}
-                      >
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[image:var(--qairos-action)] text-sm font-bold text-white">
-                          {initials(e.name)}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-fg">{e.name}</span>
-                          <span className="block text-xs text-fg-muted">
-                            {e.cases.length} dossier(s) · {everyone(e).length} compte(s)
-                          </span>
-                        </span>
-                        <span
-                          className={`size-2.5 shrink-0 rounded-full ${e.admin.active ? 'bg-success' : 'bg-danger'}`}
-                          title={e.admin.active ? 'Accès actif' : 'Accès suspendu'}
-                        />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-              {current ? (
-                <Detail key={current.id} enterprise={current} reload={state.reload} />
-              ) : (
-                <Card className="p-10 text-center text-fg-muted">Aucune entreprise pour l’instant.</Card>
-              )}
+    <div className="flex min-h-0 flex-1 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+      <Async state={state}>
+        {(rows) => {
+          const current = rows.find((e) => e.id === picked) ?? rows[0];
+          return (
+            <div className="flex min-h-0 flex-1 flex-col gap-4">
+              <Hero rows={rows} />
+              <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+                <Card className="flex min-h-0 flex-col p-3">
+                  {add}
+                  {rows.length > 5 && (
+                    <label className="relative mt-3 block shrink-0">
+                      <span className="sr-only">Rechercher une entreprise</span>
+                      <Search
+                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-subtle"
+                        aria-hidden
+                      />
+                      <Input
+                        value={filter}
+                        onChange={(e) => setFilter(e.target.value)}
+                        placeholder="Rechercher une entreprise…"
+                        className="w-full pl-9"
+                      />
+                    </label>
+                  )}
+                  <ul className="mt-3 max-h-96 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1 lg:max-h-none">
+                    {rows
+                      .filter((e) => e.name.toLowerCase().includes(filter.trim().toLowerCase()))
+                      .map((e) => (
+                        <li key={e.id}>
+                          <button
+                            type="button"
+                            aria-pressed={current?.id === e.id}
+                            onClick={() => setPicked(e.id)}
+                            className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition hover:border-accent ${current?.id === e.id ? 'border-accent bg-accent/10' : 'border-line'}`}
+                          >
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[image:var(--qairos-action)] text-sm font-bold text-white">
+                              {initials(e.name)}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-fg">{e.name}</span>
+                              <span className="block text-xs text-fg-muted">
+                                {e.cases.length} dossier(s) · {everyone(e).length} compte(s)
+                              </span>
+                            </span>
+                            <span
+                              className={`size-2.5 shrink-0 rounded-full ${e.admin.active ? 'bg-success' : 'bg-danger'}`}
+                              title={e.admin.active ? 'Accès actif' : 'Accès suspendu'}
+                            />
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                </Card>
+                {current ? (
+                  <Detail key={current.id} enterprise={current} reload={state.reload} />
+                ) : (
+                  <Card className="p-10 text-center text-fg-muted">
+                    Créez votre première entreprise pour ouvrir un dossier.
+                  </Card>
+                )}
+              </div>
             </div>
-          </div>
-        );
-      }}
-    </Async>
+          );
+        }}
+      </Async>
+    </div>
   );
 }

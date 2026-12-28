@@ -7981,6 +7981,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/platform/enterprises/{enterprise_id}/dossiers:
+    post:
+      tags:
+      - administration de la plateforme
+      summary: Create Dossier
+      description: Un dossier de plus pour cette entreprise, tenu par son administrateur.
+      operationId: create_dossier_api_v1_platform_enterprises__enterprise_id__dossiers_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: enterprise_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Enterprise Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DossierIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/platform/dossiers/{study_id}/open:
+    post:
+      tags:
+      - administration de la plateforme
+      summary: Open Dossier
+      operationId: open_dossier_api_v1_platform_dossiers__study_id__open_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AccessFindingDecision:
@@ -9350,9 +9415,23 @@ components:
       title: CapacityIn
     CaseOut:
       properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
         name:
           type: string
           title: Name
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        done:
+          type: integer
+          title: Done
+        total:
+          type: integer
+          title: Total
         status:
           type: string
           title: Status
@@ -9363,7 +9442,11 @@ components:
           title: Accounts
       type: object
       required:
+      - id
       - name
+      - created_at
+      - done
+      - total
       - status
       - accounts
       title: CaseOut
@@ -9948,6 +10031,29 @@ components:
       - attempts
       - error
       title: DomainEventOut
+    DossierIn:
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 2
+          title: Name
+        contact:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Contact
+        objective:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Objective
+      type: object
+      required:
+      - name
+      title: DossierIn
     EnterpriseIn:
       properties:
         name:

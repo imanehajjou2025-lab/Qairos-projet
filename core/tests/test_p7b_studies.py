@@ -94,6 +94,27 @@ def test_platform_admin_manages_enterprises_which_manage_their_cases(client, org
     assert [c["name"] for c in listed[0]["cases"]] == ["Audit 2027"]
 
     inside = _open(client, ent, case["id"])
+    client.post(f"{API}/assets", headers=inside, json={"name": "SRV", "type": "it"})
+    path = f"{API}/platform/dossiers/{listed[0]['cases'][0]['id']}/open"
+    assert client.post(path, headers=ent).status_code == 403
+    opened = client.post(path, headers=boss_h)
+    assert opened.status_code == 200, opened.text
+    client.post(path, headers=boss_h)  # une seconde ouverture ne recrée aucun compte
+    seen = {"Authorization": f"Bearer {opened.json()['access_token']}"}
+    assert [a["name"] for a in client.get(f"{API}/assets", headers=seen).json()] == ["SRV"]
+    mine = client.get(f"{API}/studies", headers=boss_h).json()
+    assert [s["name"] for s in mine] == ["Audit 2027"]
+    again = client.get(f"{API}/platform/enterprises", headers=boss_h).json()
+    assert [c["name"] for c in again[0]["cases"]] == ["Audit 2027"]
+    extra = client.post(
+        f"{API}/platform/enterprises/{listed[0]['id']}/dossiers",
+        headers=boss_h,
+        json={"name": "Audit 2028"},
+    )
+    assert extra.status_code == 201, extra.text
+    assert {c["name"] for c in extra.json()["cases"]} == {"Audit 2027", "Audit 2028"}
+    assert len(client.get(f"{API}/studies", headers=ent).json()) == 2
+
     off = client.patch(
         f"{API}/platform/enterprises/{listed[0]['id']}", headers=boss_h, json={"active": False}
     )
