@@ -570,18 +570,27 @@ function ScanJobs() {
   }
   const rows = [...groups.values()].map((g) => ({ ...(g[0] as ScanJob), runs: g.length }));
   return (
-    <Card className="mb-4 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[linear-gradient(120deg,#14254f,#173b70_55%,#127a78)] px-5 py-4 text-white">
-        <div>
-          <h2 className="text-lg font-bold">Scans maîtrisés</h2>
-          <p className="text-sm text-white/80">
-            Vous ciblez, un second responsable autorise, l’agent exécute.
-          </p>
-        </div>
+    <Card className="mb-4 grid overflow-hidden lg:grid-cols-[21rem_minmax(0,1fr)]">
+      <div className="relative flex flex-col items-center justify-center overflow-hidden bg-[linear-gradient(150deg,#14254f,#173b70_50%,#127a78)] px-6 py-6 text-center text-white">
+        <span
+          className="scan-radar relative flex size-24 items-center justify-center rounded-full"
+          aria-hidden
+        >
+          <span className="scan-ring absolute inset-0 rounded-full border border-white/40" />
+          <span className="scan-ring scan-ring-late absolute inset-0 rounded-full border border-white/40" />
+          <span className="scan-sweep absolute inset-1 rounded-full" />
+          <Radar className="relative size-10" />
+        </span>
+        <h2 className="mt-3 text-xl font-bold">Voyez avant l’attaquant</h2>
+        <p className="mt-1 text-sm text-white/80">
+          Vous ciblez, un second responsable autorise, l’agent exécute.
+        </p>
         <FormButton
           title="Lancer un scan maîtrisé"
           intro="Le scan ne part qu’après approbation par une autre personne."
           variant="primary"
+          icon={<Radar className="size-6" />}
+          className="scan-launch relative mt-4 w-full max-w-64 justify-center rounded-full py-4 text-lg font-bold"
           fields={[
             {
               name: 'scope_id',
@@ -607,58 +616,56 @@ function ScanJobs() {
           Lancer un scan
         </FormButton>
       </div>
-      {/* Les adresses des cibles restent hors écran : on lit l'examen, sa date et son état. */}
-      <ul className="fx-stagger grid max-h-80 grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3 overflow-y-auto p-4 text-sm">
-        {rows.map((j) => {
-          const [label, tone] = SCAN_STATUS[j.status] ?? [j.status, 'neutral' as Tone];
-          const Icon = SCAN_ICON[j.tool] ?? Radar;
-          const mine = j.requested_by === user?.id;
-          return (
-            <li
-              key={j.id}
-              className="flex flex-col gap-2 rounded-2xl border border-line bg-surface-2/50 p-3 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md"
-            >
-              <span className="flex items-start justify-between gap-2">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[image:var(--qairos-action)] text-white">
+      <div className="min-w-0 p-4">
+        <h3 className="mb-3 text-sm font-bold text-fg">Scans maîtrisés</h3>
+        <ul className="fx-stagger max-h-72 space-y-2.5 overflow-y-auto text-sm">
+          {rows.map((j) => {
+            const [label, tone] = SCAN_STATUS[j.status] ?? [j.status, 'neutral' as Tone];
+            const Icon = SCAN_ICON[j.tool] ?? Radar;
+            const mine = j.requested_by === user?.id;
+            return (
+              <li
+                key={j.id}
+                className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface-2/50 px-3 py-3 transition hover:border-accent hover:shadow-md"
+              >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[image:var(--qairos-action)] text-white">
                   <Icon className="size-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-fg">{SCAN_LABEL[j.tool] ?? j.tool}</span>
+                  {j.created_at && (
+                    <span className="block text-xs text-fg-muted">
+                      {j.runs > 1 ? `${j.runs} passages · dernier le ` : ''}
+                      {formatDate(j.created_at)}
+                    </span>
+                  )}
                 </span>
                 <Badge tone={tone} dot>
                   {label}
                 </Badge>
-              </span>
-              <span className="font-semibold text-fg">{SCAN_LABEL[j.tool] ?? j.tool}</span>
-              {j.created_at && (
-                <span className="text-xs text-fg-muted">
-                  {j.runs > 1 ? `${j.runs} passages · dernier le ` : ''}
-                  {formatDate(j.created_at)}
-                </span>
-              )}
-              {['pending_approval', 'approved'].includes(j.status) && (
-                <span className="flex flex-wrap gap-2">
-                  {j.status === 'pending_approval' && can('scans.approve') && !mine && (
-                    <>
-                      <Button size="sm" variant="primary" onClick={() => act(j.id, 'approve')}>
-                        Approuver
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => act(j.id, 'reject')}>
-                        Refuser
-                      </Button>
-                    </>
-                  )}
+                {j.status === 'pending_approval' && can('scans.approve') && !mine && (
+                  <>
+                    <Button size="sm" variant="primary" onClick={() => act(j.id, 'approve')}>
+                      Approuver
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => act(j.id, 'reject')}>
+                      Refuser
+                    </Button>
+                  </>
+                )}
+                {['pending_approval', 'approved'].includes(j.status) && (
                   <Button size="sm" variant="ghost" onClick={() => act(j.id, 'cancel')}>
                     Annuler
                   </Button>
-                </span>
-              )}
-            </li>
-          );
-        })}
-        {rows.length === 0 && (
-          <li className="col-span-full py-4 text-center text-fg-muted">
-            Aucun scan programmé pour l’instant.
-          </li>
-        )}
-      </ul>
+                )}
+              </li>
+            );
+          })}
+          {rows.length === 0 && (
+            <li className="py-6 text-center text-fg-muted">Votre premier scan apparaîtra ici.</li>
+          )}
+        </ul>
+      </div>
     </Card>
   );
 }

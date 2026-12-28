@@ -199,17 +199,19 @@ export function FormButton({
   variant = 'primary',
   size,
   icon,
+  className,
   ...form
 }: Omit<Parameters<typeof FormDialog>[0], 'onClose'> & {
   children: ReactNode;
   variant?: ButtonProps['variant'];
   size?: ButtonProps['size'];
   icon?: ReactNode;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant={variant} size={size} icon={icon} onClick={() => setOpen(true)}>
+      <Button variant={variant} size={size} icon={icon} className={className} onClick={() => setOpen(true)}>
         {children}
       </Button>
       {open && <FormDialog {...form} onClose={() => setOpen(false)} />}

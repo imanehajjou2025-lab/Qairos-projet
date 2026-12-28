@@ -354,6 +354,45 @@
     animation: none;
   }
 }
+/* Lancement de scan : radar qui balaie et bouton mis en avant. */
+.scan-ring {
+  animation: scan-ping 2.6s ease-out infinite;
+}
+.scan-ring-late {
+  animation-delay: 1.3s;
+}
+.scan-sweep {
+  background: conic-gradient(from 0deg, rgb(143 240 230 / 0.55), transparent 28%);
+  animation: ai-spin 3s linear infinite;
+}
+.scan-launch {
+  background: #fff !important;
+  color: #14254f !important;
+  box-shadow: 0 10px 28px -8px rgb(143 240 230 / 0.9);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.scan-launch:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 14px 36px -8px rgb(143 240 230);
+}
+@keyframes scan-ping {
+  from {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-ring,
+  .scan-sweep {
+    animation: none;
+  }
+}
 /* Entrée en cascade des blocs d'une page */
 .fx-page > * {
   animation: fx-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
