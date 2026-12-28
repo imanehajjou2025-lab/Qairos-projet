@@ -7,7 +7,7 @@ import { formatDate } from '../services/format';
 import { ROLE_LABEL, type Dashboard } from '../types/api';
 import { Badge } from '../components/ui/Badge';
 import { ThemeToggle } from './ThemeToggle';
-import { findNav, STEP_COUNT, studyFlow } from './navigation';
+import { findNav, phaseOf, studyFlow } from './navigation';
 import { GlobalSearch } from './GlobalSearch';
 
 function Breadcrumbs() {
@@ -57,8 +57,11 @@ function StepGuide() {
           <ChevronLeft className="size-4" />
         </Link>
       )}
-      <span className="hidden text-[11px] font-semibold whitespace-nowrap text-fg-subtle 2xl:inline">
-        Étape {current.step}/{STEP_COUNT}
+      <span
+        className="hidden text-[11px] font-black tracking-widest whitespace-nowrap uppercase 2xl:inline"
+        style={{ color: phaseOf(current.step)?.color }}
+      >
+        {phaseOf(current.step)?.name}
       </span>
       {next && (
         <Link

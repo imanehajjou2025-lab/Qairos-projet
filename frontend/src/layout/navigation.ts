@@ -263,4 +263,12 @@ export function studyFlow(permissions: string[]): { item: NavItem; step: number 
   );
 }
 
-export const STEP_COUNT = Math.max(...navigation.map((s) => s.step ?? 0));
+/** Les quatre temps d’une étude, mêmes couleurs que le parcours du dossier. */
+const PHASES = [
+  { name: 'Découvrir', color: '#3f6fb5', last: 2 },
+  { name: 'Collecter', color: '#159a91', last: 5 },
+  { name: 'Décider', color: '#b7791f', last: 7 },
+  { name: 'Prouver', color: '#7c5cd6', last: 9 },
+];
+
+export const phaseOf = (step?: number) => (step ? PHASES.find((p) => step <= p.last) : undefined);

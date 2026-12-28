@@ -4,7 +4,7 @@ import { NavLink } from 'react-router-dom';
 import { ArrowLeft, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
 import { Logo } from './Logo';
-import { visibleSections, type NavItem } from './navigation';
+import { phaseOf, visibleSections, type NavItem } from './navigation';
 
 export const SIDEBAR_EXPANDED = 272;
 export const SIDEBAR_COLLAPSED = 76;
@@ -113,34 +113,47 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
             {!collapsed && 'Changer de dossier'}
           </button>
         )}
-        {sections.map((section) => (
-          <div key={section.title} className="mb-3">
-            {collapsed ? (
-              <div className="mx-4 mb-1.5 flex items-center gap-1.5" aria-hidden>
-                <span className="h-px flex-1 bg-line" />
-                {section.step && <span className="text-[9px] font-bold text-accent">{section.step}</span>}
-                <span className="h-px flex-1 bg-line" />
-              </div>
-            ) : (
-              <div className="mb-1 flex items-center gap-2 px-5 text-[10px] font-semibold tracking-[0.16em] text-fg-subtle uppercase">
-                {section.step && (
-                  <span
-                    className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[image:var(--qairos-action)] text-[10px] tracking-normal text-white"
-                    aria-label={`Étape ${section.step}`}
+        {sections.map((section, i) => {
+          const phase = phaseOf(section.step);
+          const opens = phase && phase !== phaseOf(sections[i - 1]?.step);
+          return (
+            <div key={section.title} className="mb-2">
+              {opens &&
+                (collapsed ? (
+                  <div
+                    className="mx-4 mt-2 mb-2 h-1 rounded-full"
+                    style={{ background: phase.color }}
+                    title={phase.name}
+                  />
+                ) : (
+                  <div
+                    className="mx-3 mt-2 mb-2 flex items-center gap-2 rounded-xl px-3 py-1.5 text-[11px] font-black tracking-[0.18em] uppercase"
+                    style={{ color: phase.color, background: `${phase.color}1f` }}
                   >
-                    {section.step}
-                  </span>
+                    <span className="size-2 rounded-full" style={{ background: phase.color }} />
+                    {phase.name}
+                  </div>
+                ))}
+              <div
+                className={phase && !collapsed ? 'ml-4 border-l-2 pt-0.5' : ''}
+                style={phase ? { borderColor: `${phase.color}66` } : undefined}
+              >
+                {collapsed ? (
+                  !opens && <div className="mx-4 mb-1.5 h-px bg-line" aria-hidden />
+                ) : (
+                  <div className="mb-1 px-4 text-[10px] font-semibold tracking-[0.16em] text-fg-subtle uppercase">
+                    {section.title}
+                  </div>
                 )}
-                {section.title}
+                <div className="space-y-0.5">
+                  {section.items.map((item) => (
+                    <NavEntry key={item.key} item={item} collapsed={collapsed} onTip={show} onHide={hide} />
+                  ))}
+                </div>
               </div>
-            )}
-            <div className="space-y-0.5">
-              {section.items.map((item) => (
-                <NavEntry key={item.key} item={item} collapsed={collapsed} onTip={show} onHide={hide} />
-              ))}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
       <button
         type="button"
