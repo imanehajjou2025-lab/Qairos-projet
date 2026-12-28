@@ -116,9 +116,21 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         {sections.map((section) => (
           <div key={section.title} className="mb-3">
             {collapsed ? (
-              <div className="mx-4 mb-1.5 h-px bg-line" aria-hidden />
+              <div className="mx-4 mb-1.5 flex items-center gap-1.5" aria-hidden>
+                <span className="h-px flex-1 bg-line" />
+                {section.step && <span className="text-[9px] font-bold text-accent">{section.step}</span>}
+                <span className="h-px flex-1 bg-line" />
+              </div>
             ) : (
-              <div className="mb-1 px-5 text-[10px] font-semibold tracking-[0.16em] text-fg-subtle uppercase">
+              <div className="mb-1 flex items-center gap-2 px-5 text-[10px] font-semibold tracking-[0.16em] text-fg-subtle uppercase">
+                {section.step && (
+                  <span
+                    className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[image:var(--qairos-action)] text-[10px] tracking-normal text-white"
+                    aria-label={`Étape ${section.step}`}
+                  >
+                    {section.step}
+                  </span>
+                )}
                 {section.title}
               </div>
             )}

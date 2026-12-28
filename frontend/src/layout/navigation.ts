@@ -47,6 +47,8 @@ export interface NavItem {
 
 export interface NavSection {
   title: string;
+  /** Rang dans la démarche d’étude ; absent pour les outils transverses. */
+  step?: number;
   items: NavItem[];
 }
 
@@ -62,11 +64,33 @@ export const navigation: NavSection[] = [
         status: 'available',
       },
       { key: 'dashboard', label: 'Tableau de bord', path: '/dashboard', icon: Gauge, status: 'available' },
-      { key: 'reporting', label: 'Reporting', path: '/reporting', icon: FileBarChart, status: 'available' },
+    ],
+  },
+  {
+    title: 'Équipe',
+    step: 1,
+    items: [
+      {
+        key: 'users',
+        label: 'Utilisateurs',
+        path: '/users',
+        icon: Users,
+        status: 'available',
+        permission: 'users.manage',
+      },
+      {
+        key: 'roles',
+        label: 'Rôles et permissions',
+        path: '/roles',
+        icon: KeyRound,
+        status: 'available',
+        permission: 'roles.manage',
+      },
     ],
   },
   {
     title: 'Inventaire',
+    step: 2,
     items: [
       { key: 'assets', label: 'Actifs', path: '/assets', icon: Boxes, status: 'available' },
       { key: 'services', label: 'Services métier', path: '/services', icon: Layers, status: 'available' },
@@ -74,20 +98,45 @@ export const navigation: NavSection[] = [
     ],
   },
   {
+    title: 'Collecte',
+    step: 3,
+    items: [
+      { key: 'crypto', label: 'Cryptographie (CBOM)', path: '/crypto', icon: KeyRound, status: 'available' },
+      {
+        key: 'imports',
+        label: 'Imports et tâches',
+        path: '/imports',
+        icon: ListChecks,
+        status: 'available',
+        permission: 'collection.run',
+      },
+      {
+        key: 'agents',
+        label: 'Agents de scan',
+        path: '/agents',
+        icon: Wrench,
+        status: 'available',
+        permission: 'agents.manage',
+      },
+    ],
+  },
+  {
     title: 'Q-CLOCK',
+    step: 4,
     items: [
       { key: 'clock', label: 'Horloge quantique', path: '/quantum', icon: Clock3, status: 'available' },
-      { key: 'crypto', label: 'Cryptographie (CBOM)', path: '/crypto', icon: KeyRound, status: 'available' },
     ],
   },
   {
     title: 'Q-THREAT',
+    step: 5,
     items: [
       { key: 'threat', label: 'Menaces et exposition', path: '/q-threat', icon: Swords, status: 'available' },
     ],
   },
   {
     title: 'Risques & conformité',
+    step: 6,
     items: [
       { key: 'risks', label: 'Gestion des risques', path: '/risks', icon: ShieldAlert, status: 'available' },
       { key: 'compliance', label: 'Conformité', path: '/compliance', icon: BadgeCheck, status: 'available' },
@@ -96,6 +145,7 @@ export const navigation: NavSection[] = [
   },
   {
     title: 'Q-CONTROL',
+    step: 7,
     items: [
       {
         key: 'control',
@@ -108,6 +158,7 @@ export const navigation: NavSection[] = [
   },
   {
     title: 'Preuves',
+    step: 8,
     items: [
       {
         key: 'evidence',
@@ -133,6 +184,13 @@ export const navigation: NavSection[] = [
         status: 'available',
         permission: 'ledger.verify',
       },
+    ],
+  },
+  {
+    title: 'Rapport',
+    step: 9,
+    items: [
+      { key: 'reporting', label: 'Reporting', path: '/reporting', icon: FileBarChart, status: 'available' },
     ],
   },
   {
@@ -168,38 +226,6 @@ export const navigation: NavSection[] = [
         permission: 'auditlog.read',
       },
       {
-        key: 'agents',
-        label: 'Agents de scan',
-        path: '/agents',
-        icon: Wrench,
-        status: 'available',
-        permission: 'agents.manage',
-      },
-      {
-        key: 'imports',
-        label: 'Imports et tâches',
-        path: '/imports',
-        icon: ListChecks,
-        status: 'available',
-        permission: 'collection.run',
-      },
-      {
-        key: 'users',
-        label: 'Utilisateurs',
-        path: '/users',
-        icon: Users,
-        status: 'available',
-        permission: 'users.manage',
-      },
-      {
-        key: 'roles',
-        label: 'Rôles et permissions',
-        path: '/roles',
-        icon: KeyRound,
-        status: 'available',
-        permission: 'roles.manage',
-      },
-      {
         key: 'notifications',
         label: 'Notifications',
         path: '/notifications',
@@ -229,3 +255,12 @@ export function visibleSections(permissions: string[]): NavSection[] {
     }))
     .filter((s) => s.items.length > 0);
 }
+
+/** Les pages visibles dans l’ordre de la démarche, pour « étape précédente / suivante ». */
+export function studyFlow(permissions: string[]): { item: NavItem; step: number }[] {
+  return visibleSections(permissions).flatMap((s) =>
+    s.step ? s.items.map((item) => ({ item, step: s.step as number })) : [],
+  );
+}
+
+export const STEP_COUNT = Math.max(...navigation.map((s) => s.step ?? 0));

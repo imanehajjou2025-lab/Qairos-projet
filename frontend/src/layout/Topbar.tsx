@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, LogOut, Search, ShieldCheck } from 'lucide-react';
+import { Bell, ChevronLeft, ChevronRight, LogOut, Search, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
 import { useApi } from '../hooks/useApi';
 import { formatDate } from '../services/format';
 import { ROLE_LABEL, type Dashboard } from '../types/api';
 import { Badge } from '../components/ui/Badge';
 import { ThemeToggle } from './ThemeToggle';
-import { findNav } from './navigation';
+import { findNav, STEP_COUNT, studyFlow } from './navigation';
 import { GlobalSearch } from './GlobalSearch';
 
 function Breadcrumbs() {
@@ -30,6 +30,46 @@ function Breadcrumbs() {
             {found.item.label}
           </span>
         </>
+      )}
+    </nav>
+  );
+}
+
+/** Guide la démarche : d’où l’on vient et la prochaine étape. */
+function StepGuide() {
+  const { pathname } = useLocation();
+  const { user } = useAuth();
+  const flow = studyFlow(user?.permissions ?? []);
+  const i = flow.findIndex((f) => f.item.path === pathname);
+  const current = flow[i];
+  if (!current) return null;
+  const previous = flow[i - 1];
+  const next = flow[i + 1];
+  return (
+    <nav aria-label="Étapes de l’étude" className="hidden shrink-0 items-center gap-1.5 lg:flex">
+      {previous && (
+        <Link
+          to={previous.item.path}
+          aria-label={`Étape précédente : ${previous.item.label}`}
+          title={previous.item.label}
+          className="flex size-8 items-center justify-center rounded-full border border-line text-fg-muted hover:border-accent hover:text-accent"
+        >
+          <ChevronLeft className="size-4" />
+        </Link>
+      )}
+      <span className="hidden text-[11px] font-semibold whitespace-nowrap text-fg-subtle 2xl:inline">
+        Étape {current.step}/{STEP_COUNT}
+      </span>
+      {next && (
+        <Link
+          to={next.item.path}
+          title={`Étape suivante : ${next.item.label}`}
+          className="flex h-8 items-center gap-1 rounded-full bg-[image:var(--qairos-action)] pr-2 pl-3 text-xs font-semibold whitespace-nowrap text-white transition hover:brightness-110"
+        >
+          <span className="hidden max-w-40 truncate xl:inline">{next.item.label}</span>
+          <span className="xl:hidden">Suivant</span>
+          <ChevronRight className="size-4" />
+        </Link>
       )}
     </nav>
   );
@@ -278,10 +318,11 @@ export function Topbar({ left }: { left: number }) {
       <div className="min-w-0 flex-1">
         <Breadcrumbs />
       </div>
+      <StepGuide />
       <button
         type="button"
         onClick={() => setSearchOpen(true)}
-        className="hidden h-9 w-44 items-center xl:w-64 gap-2 rounded-full border border-line bg-surface-2/60 px-3.5 text-xs text-fg-subtle transition hover:border-accent/70 hover:shadow-[0_0_16px_-6px_var(--color-accent)] md:flex"
+        className="hidden h-9 w-44 items-center xl:w-48 2xl:w-64 gap-2 rounded-full border border-line bg-surface-2/60 px-3.5 text-xs text-fg-subtle transition hover:border-accent/70 hover:shadow-[0_0_16px_-6px_var(--color-accent)] md:flex"
       >
         <Search className="size-4" /> Rechercher…
         <kbd className="ml-auto rounded border border-line px-1.5 font-mono text-[10px]">Ctrl K</kbd>
