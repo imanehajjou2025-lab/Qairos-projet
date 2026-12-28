@@ -138,6 +138,29 @@ def open_study(
     return open_session_for(db, request, _owned(db, study_id, user))
 
 
+@router.delete("/{study_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_study(study_id: uuid.UUID, request: Request, db: DbSession, user: Consultant) -> None:
+    remove_dossier(db, request, _owned(db, study_id, user), user)
+
+
+def remove_dossier(db: DbSession, request: Request, d: StudyDossier, actor: User) -> None:
+    org = db.get(Organization, d.org_id)
+    assert org is not None  # noqa: S101 - clé étrangère
+    name, dossier_id = d.title or org.name, d.id
+    studies.delete_empty(db, d)
+    audit.record(
+        db,
+        org_id=actor.org_id,
+        user_id=actor.id,
+        action="study.deleted",
+        entity_type="study_dossier",
+        entity_id=dossier_id,
+        payload={"name": name},
+        ip=client_ip(request),
+    )
+    db.commit()
+
+
 @router.patch("/{study_id}", response_model=StudyOut)
 def update_study(
     study_id: uuid.UUID, body: StudyUpdate, request: Request, db: DbSession, user: Consultant

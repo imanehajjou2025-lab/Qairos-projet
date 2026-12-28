@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
+import { DeleteDossier } from '../../components/blocks/DeleteDossier';
 import { FormButton } from '../../components/blocks/FormDialog';
 import { Async } from '../../components/ui/Async';
 import { Button } from '../../components/ui/Button';
@@ -248,7 +249,7 @@ function Team({ accounts }: { accounts: Account[] }) {
   );
 }
 
-function CaseCard({ dossier }: { dossier: Case }) {
+function CaseCard({ dossier, reload }: { dossier: Case; reload: () => Promise<unknown> }) {
   const toast = useToast();
   const percent = dossier.total ? Math.round((100 * dossier.done) / dossier.total) : 0;
   const open = async () => {
@@ -289,6 +290,9 @@ function CaseCard({ dossier }: { dossier: Case }) {
         >
           Ouvrir le dossier
         </Button>
+        {dossier.done === 0 && (
+          <DeleteDossier name={dossier.name} path={`/platform/dossiers/${dossier.id}`} onDeleted={reload} />
+        )}
       </div>
       <Team accounts={dossier.accounts} />
     </li>
@@ -377,7 +381,7 @@ function Detail({ enterprise, reload }: { enterprise: Enterprise; reload: () => 
       {enterprise.cases.length ? (
         <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           {enterprise.cases.map((c) => (
-            <CaseCard key={c.id} dossier={c} />
+            <CaseCard key={c.id} dossier={c} reload={reload} />
           ))}
         </ul>
       ) : (

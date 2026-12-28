@@ -1,6 +1,8 @@
 """Dossiers d'étude : réservés à la consultante, chaque entreprise reste cloisonnée."""
+import uuid
 
-from app.models import Role
+from app.models import Role, StudyDossier
+from app.services import studies
 
 API = "/api/v1"
 
@@ -121,3 +123,24 @@ def test_platform_admin_manages_enterprises_which_manage_their_cases(client, org
     assert off.status_code == 200
     assert client.get(f"{API}/auth/me", headers=ent).status_code == 401
     assert client.get(f"{API}/auth/me", headers=inside).status_code == 401
+
+
+def test_only_an_empty_dossier_can_be_deleted(client, org_a, org_b, login, db):
+    mine = _consultant(db, org_a, login)
+    theirs = _consultant(db, org_b, login)
+    empty = client.post(f"{API}/studies", headers=mine, json={"name": "Vide SA"}).json()
+    used = client.post(f"{API}/studies", headers=mine, json={"name": "Active SA"}).json()
+    inside = _open(client, mine, used["id"])
+    body = {"name": "SRV", "type": "it", "ip": "10.1.1.2"}
+    assert client.post(f"{API}/assets", headers=inside, json=body).status_code == 201
+    # Un second titulaire a sa propre fiche du dossier vide.
+    other = db.merge(org_b.users[Role.ADMIN])
+    studies.grant_access(db, other, db.get(StudyDossier, uuid.UUID(empty["id"])))
+    db.commit()
+
+    url = f"{API}/studies/{empty['id']}"
+    assert client.delete(url, headers=theirs).status_code == 404
+    assert client.delete(f"{API}/studies/{used['id']}", headers=mine).status_code == 409
+    assert client.delete(url, headers=mine).status_code == 204
+    assert [s["name"] for s in client.get(f"{API}/studies", headers=mine).json()] == ["Active SA"]
+    assert client.get(f"{API}/studies", headers=theirs).json() == []

@@ -8,14 +8,16 @@ import secrets
 import unicodedata
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.errors import conflict
 from app.models import (
     Asset,
     BusinessService,
     ControlAssessment,
     Dependency,
+    Evidence,
     Flow,
     LedgerBlock,
     Observation,
@@ -125,6 +127,24 @@ def grant_access(db: Session, owner: User, source: StudyDossier) -> StudyDossier
     db.add(mine)
     db.flush()
     return mine
+
+
+def delete_empty(db: Session, dossier: StudyDossier) -> None:
+    """Retire un dossier vide chez tous ses titulaires, avec son organisation.
+
+    Un dossier qui contient un travail, ou l'organisation d'une entreprise cliente, est refusé :
+    ses preuves et ses rapports ne doivent pas disparaître."""
+    org_id = dossier.org_id
+    mine = select(StudyDossier.member_user_id).where(StudyDossier.org_id == org_id)
+    client = select(StudyDossier.id).join(User, User.id == StudyDossier.owner_user_id)
+    used = any(
+        db.scalar(select(model.id).where(model.org_id == org_id).limit(1)) is not None
+        for model in (Asset, BusinessService, Scope, Observation, Evidence, Risk)
+    ) or (db.scalar(select(User.id).where(User.org_id == org_id, User.id.not_in(mine))) is not None)
+    used = used or db.scalar(client.where(User.org_id == org_id).limit(1)) is not None
+    if used:
+        raise conflict("Seul un dossier vide peut être supprimé. Marquez-le « remis ».")
+    db.execute(delete(Organization).where(Organization.id == org_id))
 
 
 def adopt(db: Session, owner: User, *, name: str, objective: str | None) -> StudyDossier:

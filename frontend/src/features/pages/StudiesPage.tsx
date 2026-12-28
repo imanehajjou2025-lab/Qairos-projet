@@ -24,6 +24,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useToast } from '../../components/ui/Toast';
+import { DeleteDossier } from '../../components/blocks/DeleteDossier';
 import { FormButton } from '../../components/blocks/FormDialog';
 import { useApi } from '../../hooks/useApi';
 import { api, tokenStore } from '../../services/api';
@@ -239,7 +240,17 @@ function Journey({ study }: { study: Study }) {
 }
 
 /** Une pochette de dossier : onglet, anneau d'avancement et les quatre chapitres. */
-function Folder({ study, onOpen, onToggle }: { study: Study; onOpen: () => void; onToggle: () => void }) {
+function Folder({
+  study,
+  onOpen,
+  onToggle,
+  onDeleted,
+}: {
+  study: Study;
+  onOpen: () => void;
+  onToggle: () => void;
+  onDeleted: () => Promise<unknown>;
+}) {
   const next = study.steps.find((x) => x.count === 0);
   const delivered = study.status === 'delivered';
   return (
@@ -293,6 +304,9 @@ function Folder({ study, onOpen, onToggle }: { study: Study; onOpen: () => void;
           <Button variant="ghost" size="sm" onClick={onToggle}>
             {delivered ? 'Rouvrir' : 'Marquer remis'}
           </Button>
+          {done(study) === 0 && (
+            <DeleteDossier name={study.name} path={`/studies/${study.id}`} onDeleted={onDeleted} />
+          )}
         </div>
       </Card>
     </article>
@@ -360,6 +374,7 @@ export function Dossiers() {
               key={s.id}
               study={s}
               onOpen={() => void open(s.id)}
+              onDeleted={state.reload}
               onToggle={() =>
                 void api
                   .patch(`/studies/${s.id}`, {

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 
-from app.api.studies import open_session_for
+from app.api.studies import open_session_for, remove_dossier
 from app.deps import CurrentUser, DbSession, client_ip
 from app.errors import conflict, forbidden, not_found
 from app.models import Organization, Role, StudyDossier, User
@@ -248,6 +248,19 @@ def create_dossier(
     )
     db.commit()
     return _enterprise(db, admin)
+
+
+@router.delete("/dossiers/{study_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_dossier(
+    study_id: uuid.UUID,
+    request: Request,
+    db: DbSession,
+    me: PlatformAdmin,
+) -> None:
+    d = db.get(StudyDossier, study_id)
+    if d is None:
+        raise not_found()
+    remove_dossier(db, request, d, me)
 
 
 @router.post("/dossiers/{study_id}/open", response_model=TokenResponse)

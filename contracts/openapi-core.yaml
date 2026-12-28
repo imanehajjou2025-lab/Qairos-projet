@@ -7868,6 +7868,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/studies/{study_id}:
+    delete:
+      tags:
+      - dossiers d'étude
+      summary: Delete Study
+      operationId: delete_study_api_v1_studies__study_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
     patch:
       tags:
       - dossiers d'étude
@@ -8011,6 +8035,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnterpriseOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/platform/dossiers/{study_id}:
+    delete:
+      tags:
+      - administration de la plateforme
+      summary: Delete Dossier
+      operationId: delete_dossier_api_v1_platform_dossiers__study_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      responses:
+        '204':
+          description: Successful Response
         '422':
           description: Validation Error
           content:
