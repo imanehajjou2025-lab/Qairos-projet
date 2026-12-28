@@ -28,7 +28,7 @@ LABELS = {
     "assets": "Actifs",
     "internet_exposed": "Exposés à Internet",
     "critical_assets": "Actifs critiques",
-    "open": "Ouverts",
+    "open": "Ouverts", "to_decide": "À décider",
     "open_kev": "Exploitées activement (KEV)",
     "remediated": "Corrigées",
     "assessed_assets": "Actifs évalués",
@@ -314,7 +314,7 @@ def _executive(sections: dict[str, Any]) -> str:
         (quantum.get("late_assets", 0), "Lancer la migration post-quantique de {n} actif(s) en retard."),
         (findings.get("open_kev", 0), "Corriger en priorité {n} faille(s) exploitée(s) activement."),
         (sections.get("remediations", {}).get("overdue", 0), "Relancer {n} correction(s) en retard."),
-        (risks.get("open", 0), "Décider du traitement de {n} risque(s) ouvert(s)."),
+        (risks.get("to_decide", 0), "Décider du traitement de {n} risque(s) ouvert(s)."),
         (findings.get("open", 0), "Planifier la correction de {n} vulnérabilité(s) ouverte(s)."),
         (sections.get("audits", {}).get("open_findings", 0), "Traiter {n} constat(s) d’audit."),
         (1 if coverage is not None and coverage < 0.5 else 0, "Évaluer davantage de contrôles : la couverture moyenne est faible."),
@@ -335,7 +335,7 @@ def _executive(sections: dict[str, Any]) -> str:
 
 def _details(d: dict[str, Any]) -> str:
     out = _block(
-        "top-risks", "Principaux risques ouverts", "Niveau = probabilité × impact (sur 25).",
+        "top-risks", "Principaux risques suivis", "Ouverts ou traités, non clos. Niveau = probabilité × impact (sur 25).",
         _table(["Risque", "Niveau", "Gravité", "Statut", "Résiduel"],
                [[escape(r["title"]), str(r["level"]), _band(r["band"]), escape({"open": "Ouvert", "treated": "Traité"}.get(r["status"], r["status"])),
                  _value(r["residual"])] for r in d["risks"]],
@@ -352,7 +352,7 @@ def _details(d: dict[str, Any]) -> str:
     )  # fmt: skip
     colors = {"vulnerable": "red", "hybrid": "green", "pqc": "green"}
     out += _block(
-        "crypto-inventory", "Inventaire cryptographique", "Algorithmes observés par les scans.",
+        "crypto-inventory", "Inventaire cryptographique", "Algorithmes relevés par les scans et les fichiers de configuration.",
         _table(["Algorithme", "Protocole", "Statut", "Occurrences"],
                [[escape(c["algorithm"]), escape(c["protocol"].upper()),
                  _pill(label(c["status"]), colors.get(c["status"], "")), str(c["count"])] for c in d["crypto"]],

@@ -109,6 +109,7 @@ def risks(db: Session, org: uuid.UUID) -> dict[str, Any]:
     return {
         "total": len(rows),
         "open": len(open_rows),
+        "to_decide": sum(1 for r in rows if r.status.value == "open"),
         "accepted": sum(1 for r in rows if r.status.value == "accepted"),
         "by_band": dict(Counter(r.band for r in open_rows)),
         "max_level": max((r.level for r in open_rows), default=0),
