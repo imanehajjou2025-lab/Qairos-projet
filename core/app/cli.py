@@ -11,7 +11,11 @@ import getpass
 import os
 import sys
 
+from sqlalchemy import select
+
 from app.db import get_sessionmaker
+from app.models import User
+from app.services import audit, studies
 from app.services.bootstrap import BootstrapError, create_organization_with_admin
 
 
@@ -54,6 +58,41 @@ def _load_reference(args: argparse.Namespace) -> int:
             return 1
         db.commit()
     print(f"{count} enregistrement(s) chargé(s) ({args.kind}, version {args.version})")
+    return 0
+
+
+def _grant_platform_admin(args: argparse.Namespace) -> int:
+    with get_sessionmaker()() as db:
+        user = db.scalar(select(User).where(User.email == args.email.strip().lower()))
+        if user is None:
+            print("Compte introuvable", file=sys.stderr)
+            return 1
+        user.is_consultant = True
+        user.is_platform_admin = True
+        audit.record(
+            db,
+            org_id=user.org_id,
+            action="user.platform_admin_granted",
+            entity_type="user",
+            entity_id=user.id,
+        )
+        db.commit()
+    print(f"{args.email} est administrateur principal de la plateforme")
+    return 0
+
+
+def _adopt_study(args: argparse.Namespace) -> int:
+    with get_sessionmaker()() as db:
+        user = db.scalar(select(User).where(User.email == args.email.strip().lower()))
+        if user is None or not user.is_consultant:
+            print("Compte introuvable ou non autorisé à tenir des dossiers", file=sys.stderr)
+            return 1
+        if studies.is_member_account(db, user.id):
+            print("Ce compte a déjà son dossier", file=sys.stderr)
+            return 1
+        studies.adopt(db, user, name=args.name, objective=args.objective)
+        db.commit()
+    print(f"Dossier « {args.name} » créé à partir des données existantes")
     return 0
 
 
@@ -125,6 +164,16 @@ def _key_protect(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="Administration QAIROS")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    gp = sub.add_parser("grant-platform-admin", help="Désigner l'administrateur principal")
+    gp.add_argument("--email", required=True)
+    gp.set_defaults(func=_grant_platform_admin)
+
+    ad = sub.add_parser("adopt-study", help="Ranger les données d'un compte dans un dossier")
+    ad.add_argument("--email", required=True)
+    ad.add_argument("--name", required=True)
+    ad.add_argument("--objective")
+    ad.set_defaults(func=_adopt_study)
 
     create = sub.add_parser("create-org", help="Créer une organisation et son administrateur")
     create.add_argument("--name", required=True)

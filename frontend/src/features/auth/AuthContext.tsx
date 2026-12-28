@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       bootError,
       login: async (email, password) => {
         const t = await api.post<{ access_token: string }>('/auth/login', { email, password });
+        tokenStore.clear();
         tokenStore.set(t.access_token);
         const me = await api.get<CurrentUser>('/auth/me');
         setUser(me);

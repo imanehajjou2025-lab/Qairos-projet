@@ -25,6 +25,7 @@ from app.api import (
     links,
     observations,
     organizations,
+    platform,
     quantum,
     reference,
     remediations,
@@ -33,6 +34,7 @@ from app.api import (
     roles,
     scans,
     scopes,
+    studies,
     tasks,
     users,
     zones,
@@ -78,3 +80,5 @@ api_router.include_router(scopes.router)
 api_router.include_router(observations.router)
 api_router.include_router(crypto.router)
 api_router.include_router(tasks.router)
+api_router.include_router(studies.router)
+api_router.include_router(platform.router)

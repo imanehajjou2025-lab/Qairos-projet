@@ -130,14 +130,14 @@ export function Drawer({
   return createPortal(
     <>
       <div
-        className="fx-overlay fixed inset-x-0 top-14 bottom-0 z-40 bg-brand-slate/35 backdrop-blur-[2px]"
+        className="fx-overlay fixed inset-x-0 top-16 bottom-0 z-40 bg-brand-slate/35 backdrop-blur-[2px]"
         onMouseDown={onClose}
         aria-hidden
       />
       <aside
         role="dialog"
         aria-modal="true"
-        className="fx-drawer fixed top-14 right-0 bottom-0 z-40 flex w-full max-w-xl flex-col border-l border-line-strong bg-surface shadow-[var(--shadow-pop)]"
+        className="fx-drawer fixed top-16 right-0 bottom-0 z-40 flex w-full max-w-xl flex-col border-l border-line-strong bg-surface shadow-[var(--shadow-pop)]"
       >
         <div className="fx-head flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">

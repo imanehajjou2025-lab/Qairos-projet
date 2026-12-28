@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../features/auth/AuthContext';
+import { tokenStore } from '../services/api';
 import { Sidebar, SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED } from './Sidebar';
 import { Topbar } from './Topbar';
 import { findNav } from './navigation';
 
 const STORAGE_KEY = 'qairos.sidebarCollapsed';
 /** Écrans « cockpit » : ils tiennent dans la fenêtre, seul leur contenu défile. */
-const FIXED = ['/map', '/assistant', '/compliance'];
+const FIXED = ['/map', '/assistant', '/compliance', '/parcours'];
 
 /** Squelette : sidebar fixe, topbar fixe, seule la zone principale défile. Aucun défilement horizontal global. */
 export function AppLayout() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(STORAGE_KEY) === 'true');
   const { pathname } = useLocation();
+  const { user } = useAuth();
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, String(collapsed));
@@ -31,6 +34,9 @@ export function AppLayout() {
     document.title = found ? `${found.item.label} · QAIROS` : 'QAIROS';
   }, [pathname]);
 
+  // Un compte qui tient des dossiers choisit d'abord son dossier.
+  if (user?.is_consultant && !tokenStore.hasHome()) return <Navigate to="/studies" replace />;
+
   const width = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
   return (
     <div className="fx-canvas h-full overflow-hidden">
@@ -39,7 +45,7 @@ export function AppLayout() {
       <main
         id="main"
         style={{ marginLeft: width }}
-        className="h-full overflow-x-hidden overflow-y-auto pt-14 transition-[margin] duration-200 [scrollbar-gutter:stable]"
+        className="h-full overflow-x-hidden overflow-y-auto pt-16 transition-[margin] duration-200 [scrollbar-gutter:stable]"
       >
         <div
           key={pathname}

@@ -7775,6 +7775,212 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/studies:
+    get:
+      tags:
+      - dossiers d'étude
+      summary: List Studies
+      operationId: list_studies_api_v1_studies_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/StudyOut'
+                type: array
+                title: Response List Studies Api V1 Studies Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - dossiers d'étude
+      summary: Create Study
+      operationId: create_study_api_v1_studies_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudyIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/studies/current:
+    get:
+      tags:
+      - dossiers d'étude
+      summary: Current Study
+      description: Le dossier de l'organisation connectée, s'il y en a un.
+      operationId: current_study_api_v1_studies_current_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/StudyOut'
+                - type: 'null'
+                title: Response Current Study Api V1 Studies Current Get
+      security:
+      - HTTPBearer: []
+  /api/v1/studies/{study_id}/open:
+    post:
+      tags:
+      - dossiers d'étude
+      summary: Open Study
+      operationId: open_study_api_v1_studies__study_id__open_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/studies/{study_id}:
+    patch:
+      tags:
+      - dossiers d'étude
+      summary: Update Study
+      operationId: update_study_api_v1_studies__study_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudyUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/platform/enterprises:
+    get:
+      tags:
+      - administration de la plateforme
+      summary: List Enterprises
+      operationId: list_enterprises_api_v1_platform_enterprises_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/EnterpriseOut'
+                type: array
+                title: Response List Enterprises Api V1 Platform Enterprises Get
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - administration de la plateforme
+      summary: Create Enterprise
+      operationId: create_enterprise_api_v1_platform_enterprises_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/platform/enterprises/{enterprise_id}:
+    patch:
+      tags:
+      - administration de la plateforme
+      summary: Update Enterprise
+      operationId: update_enterprise_api_v1_platform_enterprises__enterprise_id__patch
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: enterprise_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Enterprise Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     AccessFindingDecision:
@@ -8078,6 +8284,34 @@ components:
       - completed
       - cancelled
       title: AccessReviewStatus
+    AccountOut:
+      properties:
+        full_name:
+          type: string
+          title: Full Name
+        email:
+          type: string
+          title: Email
+        role:
+          type: string
+          title: Role
+        active:
+          type: boolean
+          title: Active
+        last_login_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Login At
+      type: object
+      required:
+      - full_name
+      - email
+      - role
+      - active
+      - last_login_at
+      title: AccountOut
     AgentCreated:
       properties:
         id:
@@ -9114,6 +9348,25 @@ components:
       - mode
       - max
       title: CapacityIn
+    CaseOut:
+      properties:
+        name:
+          type: string
+          title: Name
+        status:
+          type: string
+          title: Status
+        accounts:
+          items:
+            $ref: '#/components/schemas/AccountOut'
+          type: array
+          title: Accounts
+      type: object
+      required:
+      - name
+      - status
+      - accounts
+      title: CaseOut
     CertificateIn:
       properties:
         title:
@@ -9695,6 +9948,84 @@ components:
       - attempts
       - error
       title: DomainEventOut
+    EnterpriseIn:
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 2
+          title: Name
+        sector:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Sector
+        admin_name:
+          type: string
+          maxLength: 200
+          minLength: 2
+          title: Admin Name
+        admin_email:
+          type: string
+          format: email
+          title: Admin Email
+        admin_password:
+          type: string
+          maxLength: 256
+          minLength: 12
+          title: Admin Password
+      type: object
+      required:
+      - name
+      - admin_name
+      - admin_email
+      - admin_password
+      title: EnterpriseIn
+    EnterpriseOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        sector:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sector
+        admin:
+          $ref: '#/components/schemas/AccountOut'
+        accounts:
+          items:
+            $ref: '#/components/schemas/AccountOut'
+          type: array
+          title: Accounts
+        cases:
+          items:
+            $ref: '#/components/schemas/CaseOut'
+          type: array
+          title: Cases
+      type: object
+      required:
+      - id
+      - name
+      - sector
+      - admin
+      - accounts
+      - cases
+      title: EnterpriseOut
+    EnterpriseUpdate:
+      properties:
+        active:
+          type: boolean
+          title: Active
+      type: object
+      required:
+      - active
+      title: EnterpriseUpdate
     EntityRef:
       properties:
         type:
@@ -11074,6 +11405,14 @@ components:
           title: Created At
         organization:
           $ref: '#/components/schemas/OrganizationOut'
+        is_consultant:
+          type: boolean
+          title: Is Consultant
+          default: false
+        is_platform_admin:
+          type: boolean
+          title: Is Platform Admin
+          default: false
         permissions:
           items:
             type: string
@@ -13580,6 +13919,95 @@ components:
       - shared_documents
       - classifications
       title: StatusOut
+    StudyIn:
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 2
+          title: Name
+        sector:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Sector
+        contact:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Contact
+        objective:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Objective
+      type: object
+      required:
+      - name
+      title: StudyIn
+    StudyOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        sector:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sector
+        contact:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Contact
+        objective:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Objective
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        steps:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Steps
+      type: object
+      required:
+      - id
+      - name
+      - sector
+      - contact
+      - objective
+      - status
+      - created_at
+      - steps
+      title: StudyOut
+    StudyUpdate:
+      properties:
+        status:
+          type: string
+          enum:
+          - open
+          - delivered
+          title: Status
+      type: object
+      required:
+      - status
+      title: StudyUpdate
     SubmitIn:
       properties:
         note:

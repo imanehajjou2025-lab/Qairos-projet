@@ -101,7 +101,11 @@ export function DashboardPage() {
   const readiness = concerned ? protectedCount / concerned : null;
   return (
     <div className="dashboard pb-24">
-      {can('ai.use') && <RobotGreeter />}
+      {can('ai.use') && (
+        <div style={{ zoom: 0.65 }}>
+          <RobotGreeter />
+        </div>
+      )}
       <Hero
         name={user?.full_name.split(' ')[0] ?? ''}
         actions={
@@ -147,13 +151,13 @@ export function DashboardPage() {
           return (
             <div className="space-y-6">
               <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-                <section className="relative flex h-full flex-col justify-center overflow-hidden rounded-3xl bg-[linear-gradient(140deg,#0E2547,#173B70_55%,#0F6F73)] p-6 text-white shadow-lg dark:bg-[linear-gradient(140deg,#081426,#10294F_55%,#0C4F53)]">
+                <section className="relative flex h-full flex-col justify-center overflow-hidden rounded-3xl bg-[linear-gradient(140deg,#0E2547,#173B70_55%,#0F6F73)] p-4 text-white shadow-lg dark:bg-[linear-gradient(140deg,#081426,#10294F_55%,#0C4F53)]">
                   <Constellation className="right-0 bottom-0 h-4/5 w-3/4 text-[#8ff0e6] opacity-30" />
                   <p className="relative text-[11px] font-semibold tracking-[0.18em] text-[#8ff0e6] uppercase">
                     Préparation post-quantique
                   </p>
                   <div className="relative mt-4 flex flex-wrap items-center justify-center gap-6 [--qairos-fg:#fff] [--qairos-line:rgb(255_255_255/0.18)]">
-                    <Ring value={readiness} size={180} label="Préparation post-quantique" />
+                    <Ring value={readiness} size={132} label="Préparation post-quantique" />
                     <div className="max-w-64 text-center sm:text-left">
                       <p className="text-2xl font-bold">
                         {readiness === null

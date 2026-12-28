@@ -279,7 +279,7 @@ function Chat() {
         <div className="hidden shrink-0 xl:[@media(min-height:860px)]:block">
           <RobotGreeter variant="assistant" />
         </div>
-        <Card className="flex min-h-0 flex-1 flex-col">
+        <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <CardHeader
             title="Mes conversations"
             actions={

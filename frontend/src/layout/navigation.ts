@@ -13,6 +13,7 @@ import {
   Clock3,
   FileBarChart,
   FileCheck2,
+  FolderKanban,
   Gauge,
   KeyRound,
   Layers,
@@ -53,6 +54,13 @@ export const navigation: NavSection[] = [
   {
     title: 'Pilotage',
     items: [
+      {
+        key: 'journey',
+        label: 'Parcours de l’étude',
+        path: '/parcours',
+        icon: FolderKanban,
+        status: 'available',
+      },
       { key: 'dashboard', label: 'Tableau de bord', path: '/dashboard', icon: Gauge, status: 'available' },
       { key: 'reporting', label: 'Reporting', path: '/reporting', icon: FileBarChart, status: 'available' },
     ],
@@ -215,6 +223,9 @@ export function findNav(pathname: string): { item: NavItem; section: NavSection 
 
 export function visibleSections(permissions: string[]): NavSection[] {
   return navigation
-    .map((s) => ({ ...s, items: s.items.filter((i) => !i.permission || permissions.includes(i.permission)) }))
+    .map((s) => ({
+      ...s,
+      items: s.items.filter((i) => !i.permission || permissions.includes(i.permission)),
+    }))
     .filter((s) => s.items.length > 0);
 }

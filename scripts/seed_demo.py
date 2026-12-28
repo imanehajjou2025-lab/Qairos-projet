@@ -1,9 +1,9 @@
 # ruff: noqa: E501
-"""Peuple une organisation de démonstration (MAROCOMMERCE) via l'API du Core, pour visualiser le frontend.
+"""Peuple une organisation de démonstration (mini entreprise de test) via l'API du Core, pour visualiser le frontend.
 
 Les données sont réelles dans le Core (actifs, services, risques, audit, preuves scellées, certificat) mais fictives
-dans leur contenu métier : l'organisation s'appelle « MAROCOMMERCE ». Idempotent : relancer ne duplique rien.
-Usage : python scripts/seed_demo.py http://127.0.0.1:8100 admin@marocommerce-demo.ma MOT_DE_PASSE [--scan]"""
+dans leur contenu métier : l'organisation s'appelle « Mini Entreprise Test ». Idempotent : relancer ne duplique rien.
+Usage : python scripts/seed_demo.py http://127.0.0.1:8100 admin@mini-entreprise-test.ma MOT_DE_PASSE [--scan]"""
 import sys
 import time
 
@@ -50,13 +50,13 @@ for role, name in [("rssi", "Imane RSSI"), ("analyst", "Youssef Analyste"), ("au
 # --- actifs ----------------------------------------------------------------------------------
 existing = {a["name"]: a for a in get("/assets?limit=500")}
 spec = [
-    ("Boutique web (frontal)", "app", "shop.marocommerce.ma", 4, 3, True),
-    ("API commandes", "app", "api.marocommerce.ma", 4, 4, False),
+    ("Boutique web (frontal)", "app", "shop.mini-entreprise-test.ma", 4, 3, True),
+    ("API commandes", "app", "api.mini-entreprise-test.ma", 4, 4, False),
     ("Base clients", "it", "db-clients.int", 4, 4, False),
     ("Passerelle de paiement", "network", "pay-gw.int", 4, 4, True),
-    ("VPN d'administration", "network", "vpn.marocommerce.ma", 3, 3, True),
+    ("VPN d'administration", "network", "vpn.mini-entreprise-test.ma", 3, 3, True),
     ("Serveur de sauvegarde", "it", "backup.int", 3, 3, False),
-    ("CDN images", "cloud", "cdn.marocommerce.ma", 2, 1, True),
+    ("CDN images", "cloud", "cdn.mini-entreprise-test.ma", 2, 1, True),
     ("lab-legacy", "it", "lab-legacy", 3, 3, True),
 ]
 for name, typ, host, crit, lvl, net in spec:
@@ -95,7 +95,7 @@ if not get("/audits", auditor):
 # --- scan cryptographique réel du lab + évaluation quantique ---------------------------------
 if scan:
     if not get("/scopes"):
-        post("/scopes", {"name": "Lab MAROCOMMERCE", "targets": ["lab-legacy", "lab-pqc"]})
+        post("/scopes", {"name": "Lab mini entreprise de test", "targets": ["lab-legacy", "lab-pqc"]})
     scope = get("/scopes")[0]["id"]
     r = post("/crypto/scan", {"scope_id": scope, "targets": [{"host": "lab-legacy", "port": 443, "protocol": "tls"}]})
     if r.status_code < 300:

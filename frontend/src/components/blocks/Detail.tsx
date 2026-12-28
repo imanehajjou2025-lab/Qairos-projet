@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /* Blocs communs des fiches de détail : même lecture dans tous les modules. */
@@ -162,7 +163,7 @@ export const Steps = ({ labels, current }: { labels: string[]; current: number }
       <li key={label} className="relative flex flex-1 flex-col items-center gap-1 text-center">
         {i > 0 && (
           <span
-            className={`absolute top-3.5 right-1/2 h-0.5 w-full ${i <= current ? 'bg-accent' : 'bg-line-strong'}`}
+            className={`absolute top-[13px] right-[calc(50%+1.25rem)] h-0.5 w-[calc(100%-2.5rem)] rounded-full ${i <= current ? 'bg-accent' : 'bg-line-strong'}`}
             aria-hidden
           />
         )}
@@ -175,7 +176,7 @@ export const Steps = ({ labels, current }: { labels: string[]; current: number }
                 : 'border border-line-strong bg-surface text-fg-subtle'
           }`}
         >
-          {i < current ? '✓' : i + 1}
+          {i < current ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
         </span>
         <span className={`text-[11px] ${i === current ? 'font-bold text-fg' : 'text-fg-muted'}`}>
           {label}

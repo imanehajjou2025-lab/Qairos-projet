@@ -31,11 +31,27 @@ export class ApiError extends Error {
 
 export const UNAUTHORIZED_EVENT = 'qairos:unauthorized';
 const TOKEN_KEY = 'qairos.token';
+const HOME_KEY = 'qairos.home';
 
 export const tokenStore = {
   get: () => sessionStorage.getItem(TOKEN_KEY),
   set: (t: string) => sessionStorage.setItem(TOKEN_KEY, t),
-  clear: () => sessionStorage.removeItem(TOKEN_KEY),
+  clear: () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(HOME_KEY);
+  },
+  /** Entrer dans un dossier d'étude en gardant le jeton consultant de côté. */
+  enter: (t: string) => {
+    const home = sessionStorage.getItem(TOKEN_KEY);
+    if (home && !sessionStorage.getItem(HOME_KEY)) sessionStorage.setItem(HOME_KEY, home);
+    sessionStorage.setItem(TOKEN_KEY, t);
+  },
+  hasHome: () => sessionStorage.getItem(HOME_KEY) !== null,
+  goHome: () => {
+    const home = sessionStorage.getItem(HOME_KEY);
+    if (home) sessionStorage.setItem(TOKEN_KEY, home);
+    sessionStorage.removeItem(HOME_KEY);
+  },
 };
 
 const unreachable = () =>

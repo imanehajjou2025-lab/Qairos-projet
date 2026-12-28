@@ -9,6 +9,8 @@ export interface CurrentUser {
   role: Role;
   is_active: boolean;
   permissions: string[];
+  is_consultant?: boolean;
+  is_platform_admin?: boolean;
   organization: { id: string; name: string; slug: string };
 }
 

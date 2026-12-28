@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, LogOut, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
+import { Bell, ChevronRight, LogOut, Search, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../features/auth/AuthContext';
 import { useApi } from '../hooks/useApi';
 import { formatDate } from '../services/format';
 import { ROLE_LABEL, type Dashboard } from '../types/api';
 import { Badge } from '../components/ui/Badge';
-import { useTheme } from '../features/theme/ThemeContext';
+import { ThemeToggle } from './ThemeToggle';
 import { findNav } from './navigation';
 import { GlobalSearch } from './GlobalSearch';
 
@@ -258,22 +258,6 @@ function UserMenu() {
   );
 }
 
-function ThemeToggle() {
-  const { theme, toggle } = useTheme();
-  const dark = theme === 'dark';
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={dark ? 'Passer au mode jour' : 'Passer au mode nuit'}
-      title={dark ? 'Mode jour' : 'Mode nuit'}
-      className="flex size-9 items-center justify-center rounded-full text-fg-muted transition hover:scale-110 hover:bg-accent/10 hover:text-accent"
-    >
-      {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
-    </button>
-  );
-}
-
 export function Topbar({ left }: { left: number }) {
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
@@ -289,7 +273,7 @@ export function Topbar({ left }: { left: number }) {
   return (
     <header
       style={{ left }}
-      className="fixed top-0 right-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas/70 px-5 shadow-[0_8px_24px_-20px_rgb(var(--qairos-glow))] backdrop-blur-xl transition-[left] duration-200"
+      className="fixed top-0 right-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-canvas px-5 shadow-[0_8px_24px_-20px_rgb(var(--qairos-glow))] backdrop-blur-xl transition-[left] duration-200"
     >
       <div className="min-w-0 flex-1">
         <Breadcrumbs />

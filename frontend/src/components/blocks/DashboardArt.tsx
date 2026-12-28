@@ -72,7 +72,7 @@ export function Constellation({ className = '' }: { className?: string }) {
 /** Le symbole QAIROS au centre d’orbites animées. */
 function Orbit() {
   return (
-    <div className="relative hidden size-56 shrink-0 items-center justify-center md:flex" aria-hidden>
+    <div className="relative hidden size-40 shrink-0 items-center justify-center md:flex" aria-hidden>
       <svg className="absolute inset-0 size-full text-[#8ff0e6]" viewBox="0 0 200 200">
         <circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" strokeOpacity="0.25" />
         <circle
@@ -92,8 +92,8 @@ function Orbit() {
           <circle cx="100" cy="178" r="4" fill="#fff" />
         </g>
       </svg>
-      <div className="flex size-36 items-center justify-center rounded-full bg-canvas shadow-[0_0_50px_-6px_rgb(94_234_212/0.9)]">
-        <img src={icon} alt="" className="size-28" />
+      <div className="flex size-26 items-center justify-center medal-page rounded-full bg-canvas shadow-[0_0_50px_-6px_rgb(94_234_212/0.9)]">
+        <img src={icon} alt="" className="size-20" />
       </div>
     </div>
   );
@@ -102,7 +102,7 @@ function Orbit() {
 export function Hero({ name, actions }: { name: string; actions: ReactNode }) {
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
-    <header className="relative mb-6 overflow-hidden rounded-[2rem] bg-[linear-gradient(115deg,#0E2547_0%,#173B70_45%,#127A78_100%)] p-6 text-white shadow-[0_24px_50px_-28px_rgb(23_59_112/0.9)] sm:p-8 dark:bg-[linear-gradient(115deg,#081426_0%,#10294F_50%,#0C5A5C_100%)]">
+    <header className="relative mb-4 overflow-hidden rounded-3xl bg-[linear-gradient(115deg,#0E2547_0%,#173B70_45%,#127A78_100%)] px-6 py-4 text-white shadow-[0_24px_50px_-28px_rgb(23_59_112/0.9)] dark:bg-[linear-gradient(115deg,#081426_0%,#10294F_50%,#0C5A5C_100%)]">
       <Constellation className="inset-0 size-full text-[#8ff0e6] opacity-40" />
       <div
         className="fx-float pointer-events-none absolute -top-24 right-40 size-72 rounded-full bg-[#2cbdb2]/35 blur-3xl"
@@ -111,11 +111,11 @@ export function Hero({ name, actions }: { name: string; actions: ReactNode }) {
       <div className="relative flex items-center justify-between gap-6">
         <div className="min-w-0">
           <p className="text-xs font-semibold tracking-[0.2em] text-[#8ff0e6] uppercase">{today}</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Bonjour {name}</h1>
-          <p className="mt-2 max-w-xl text-sm text-white/85 sm:text-base">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Bonjour {name}</h1>
+          <p className="mt-1 max-w-xl text-sm text-white/85">
             Votre posture cyber et quantique en un coup d’œil : voyez, décidez, agissez.
           </p>
-          <div className="header-actions mt-5 flex flex-wrap items-center gap-2.5">{actions}</div>
+          <div className="header-actions mt-3 flex flex-wrap items-center gap-2.5">{actions}</div>
         </div>
         <Orbit />
       </div>

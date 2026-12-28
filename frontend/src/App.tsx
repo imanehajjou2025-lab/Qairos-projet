@@ -24,6 +24,8 @@ import { CryptoPage, QuantumPage } from './features/pages/QuantumPages';
 import { ThreatPage } from './features/pages/ThreatPage';
 import { ControlPage } from './features/pages/ControlPage';
 import { ReportingPage } from './features/pages/ReportingPage';
+import { StudiesHub } from './features/pages/StudiesHub';
+import { JourneyPage } from './features/pages/StudiesPage';
 import { AppLayout } from './layout/AppLayout';
 import { allItems } from './layout/navigation';
 import { ThemeProvider } from './features/theme/ThemeContext';
@@ -53,6 +55,7 @@ const PAGES: Record<string, ReactElement> = {
   threat: <ThreatPage />,
   control: <ControlPage />,
   reporting: <ReportingPage />,
+  journey: <JourneyPage />,
 };
 
 const routes = allItems.map((item) => {
@@ -72,6 +75,7 @@ const router = createBrowserRouter([
   {
     element: <RequireAuth />,
     children: [
+      { path: '/studies', element: <StudiesHub /> },
       {
         element: <AppLayout />,
         children: [

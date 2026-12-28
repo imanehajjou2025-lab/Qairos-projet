@@ -5,6 +5,19 @@ Modèle : date · étape · objectif · modifications · fichiers · tests · r�
 
 ---
 
+## 2026-12-28 — Accueil des dossiers et administration de la plateforme
+
+- Après la connexion : choix du dossier sans menu latéral ; « Changer de dossier » dans le menu.
+- Administrateur principal (`grant-platform-admin`) : entreprises et leurs comptes, sans accès au contenu des dossiers.
+- Administrateur d’entreprise : crée ses dossiers ; données existantes reprises dans « Premier Test de la plateforme » (`adopt-study`).
+- Migrations `p7c1`, `p7d1`. En-tête aligné, tableau de bord plus compact.
+
+## 2026-12-27 — Module « Dossiers d’étude »
+
+- Compte consultant (accordé par `python -m app.cli grant-consultant`), qui ouvre et suit les études.
+- Un dossier = une organisation cloisonnée, avec un compte réservé à la consultante (rôles admin, RSSI, analyste).
+- Parcours en 12 étapes calculé à partir des données réelles ; migration `p7b1`.
+
 ## 2026-12-27 — Q-THREAT, registre signé, imports
 
 - Q-THREAT : une ligne par CVE, les trois à corriger d’abord, détail par paquet.

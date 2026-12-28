@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.deps import DbSession, client_ip, get_in_org, require_permission
-from app.errors import bad_request, conflict
+from app.errors import bad_request, conflict, forbidden
 from app.models import AuditLog, Role, RoleDefinition, SessionKind, SodScope, User, UserRole
 from app.schemas.org import AuditLogOut, UserCreate, UserOut, UserUpdate
 from app.schemas.rbac import (
@@ -18,7 +18,7 @@ from app.schemas.rbac import (
     UserRolesUpdate,
 )
 from app.security import hash_password
-from app.services import audit, events, rbac, sessions
+from app.services import audit, events, rbac, sessions, studies
 
 router = APIRouter(prefix="/users", tags=["utilisateurs"])
 
@@ -78,6 +78,8 @@ def update_user(
     admin: User = AdminUser,
 ) -> User:
     user = get_in_org(db, User, user_id, admin.org_id)
+    if studies.is_member_account(db, user.id) and set(body.model_fields_set) - {"is_active"}:
+        raise forbidden("Compte consultant du dossier : seule son activation peut être modifiée")
     if body.role is not None and (body.role == Role.AI_SERVICE) != (user.role == Role.AI_SERVICE):
         raise bad_request(
             "Un compte de service ne peut pas devenir un compte utilisateur (ni l'inverse)"

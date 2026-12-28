@@ -15,7 +15,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useId } from 'react';
-import { useAuth } from '../../features/auth/AuthContext';
 
 export interface FrameworkSummary {
   framework_id: string;
@@ -80,10 +79,8 @@ interface Branch {
 }
 
 /** La hiérarchie : la loi puis ses textes d'application, la norme puis ses guides. */
-const TREES: { title: string; subtitle: string; roots: Branch[] }[] = [
+const TREES: { roots: Branch[] }[] = [
   {
-    title: 'Droit marocain',
-    subtitle: 'La loi, puis ses décrets d’application',
     roots: [
       {
         code: 'MA-LOI-05-20',
@@ -106,8 +103,6 @@ const TREES: { title: string; subtitle: string; roots: Branch[] }[] = [
     ],
   },
   {
-    title: 'Normes et cadres',
-    subtitle: 'L’exigence certifiable, puis ses guides',
     roots: [
       {
         code: 'ISO-27001',
@@ -145,7 +140,7 @@ function Seal({
   const id = useId().replace(/:/g, '');
   const length = 2 * Math.PI * 57;
   return (
-    <span className={`${size} relative block aspect-square`}>
+    <span className={`${size} seal relative block aspect-square`}>
       <svg viewBox="0 0 120 120" className="size-full overflow-visible" aria-hidden>
         {/* Bord cranté du cachet */}
         <circle cx="60" cy="60" r="52" fill={color} fillOpacity="0.09" />
@@ -209,7 +204,7 @@ function Node({
   const [word, Icon, color] = identity(branch.code);
   const children = (branch.children ?? []).filter((c) => rows.some((x) => x.code === c.code));
   if (!f) return null;
-  const size = root ? 'w-[clamp(5.4rem,15vh,9rem)]' : 'w-[clamp(4.3rem,12vh,7rem)]';
+  const size = root ? 'w-[clamp(5.4rem,min(17vh,8vw),9.5rem)]' : 'w-[clamp(3.9rem,min(13vh,5.6vw),7.4rem)]';
   return (
     <li className="compliance-branch flex flex-col items-center">
       <button
@@ -250,7 +245,6 @@ function Node({
 
 /** La conformité en un regard : un diplôme où chaque texte est un sceau à décrocher. */
 export function ComplianceSeals({ rows, open }: { rows: FrameworkSummary[]; open: (id: string) => void }) {
-  const { user } = useAuth();
   // Un référentiel ajouté plus tard et absent de la hiérarchie reste visible.
   const others = rows.filter((f) => !PLACED.has(f.code)).map((f) => ({ code: f.code, role: 'Référentiel' }));
   const total = rows.reduce((t, f) => t + f.requirements_total, 0);
@@ -268,34 +262,17 @@ export function ComplianceSeals({ rows, open }: { rows: FrameworkSummary[]; open
           <h2 className="font-serif text-[clamp(1.2rem,3.4vh,1.9rem)] leading-tight font-bold text-fg italic">
             Diplôme de conformité
           </h2>
-          <p className="text-xs text-fg-muted">
-            Décerné à <strong className="text-fg">{user?.organization.name.replace(' (démo)', '')}</strong>,
-            sceau après sceau
-          </p>
           <span className="mx-auto mt-1 flex max-w-xs items-center gap-2 text-[#b08918]" aria-hidden>
             <span className="h-px flex-1 bg-current opacity-50" />✦
             <span className="h-px flex-1 bg-current opacity-50" />
           </span>
         </header>
-        <div className="flex flex-1 flex-wrap items-center justify-center gap-x-3 gap-y-4 py-2">
-          {TREES.map((tree, index) => (
-            <div
-              key={tree.title}
-              className={`flex flex-col items-center gap-3 self-stretch ${index ? 'border-line border-l border-dashed pl-5' : 'pr-2'}`}
-            >
-              <h3 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-fg-muted uppercase">
-                <span aria-hidden>❖</span>
-                {tree.title}
-                <span aria-hidden>❖</span>
-              </h3>
-              <ul className="fx-stagger flex flex-1 flex-wrap items-start justify-center gap-x-4 gap-y-3">
-                {[...tree.roots, ...(index === 1 ? others : [])].map((branch) => (
-                  <Node key={branch.code} branch={branch} rows={rows} open={open} root />
-                ))}
-              </ul>
-            </div>
+        {/* Toutes les familles sur une même rangée, à intervalles égaux. */}
+        <ul className="fx-stagger flex flex-1 flex-wrap content-center items-start justify-evenly gap-x-1 gap-y-4 py-3 xl:flex-nowrap">
+          {[...TREES.flatMap((t) => t.roots), ...others].map((branch) => (
+            <Node key={branch.code} branch={branch} rows={rows} open={open} root />
           ))}
-        </div>
+        </ul>
         <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center">
           <span className="text-xs text-fg-muted">
             <strong className="text-fg">

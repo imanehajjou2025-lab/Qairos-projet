@@ -61,6 +61,8 @@ class UserOut(BaseModel):
 
 class MeOut(UserOut):
     organization: OrganizationOut
+    is_consultant: bool = False
+    is_platform_admin: bool = False
     permissions: list[str] = Field(default_factory=list)
 
 

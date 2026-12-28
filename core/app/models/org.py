@@ -62,6 +62,10 @@ class User(IdMixin, TimestampMixin, OrgScopedMixin, Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Administrateur d'une entreprise : crée et suit ses dossiers d'étude.
+    is_consultant: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Accordé uniquement en ligne de commande : gère les entreprises et voit leurs comptes.
+    is_platform_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     organization: Mapped[Organization] = relationship(lazy="joined")
 

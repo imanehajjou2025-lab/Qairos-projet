@@ -104,6 +104,7 @@ from app.models.risk import (  # noqa: E402
     RiskTreatment,
 )
 from app.models.scanning import AgentNonce, JobStatus, ScanJob, ScannerAgent
+from app.models.study import StudyDossier
 from app.models.threat import (  # noqa: E402
     Applicability,
     CveRecord,
@@ -133,6 +134,7 @@ __all__ = [
     "AuditTest",
     "LedgerAnchor",
     "Snapshot",
+    "StudyDossier",
     "ReportArchive",
     "AgentNonce",
     "JobStatus",
