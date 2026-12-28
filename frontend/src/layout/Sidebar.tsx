@@ -94,25 +94,25 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           <Logo className="max-h-[60px] w-full max-w-[228px] object-contain" />
         )}
       </div>
-      {tokenStore.hasHome() && (
-        <button
-          type="button"
-          onClick={() => {
-            tokenStore.goHome();
-            window.location.assign('/studies');
-          }}
-          aria-label="Changer de dossier"
-          title="Changer de dossier"
-          className="mx-3 mt-3 flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(120deg,#173b70,#127a78)] py-2 text-xs font-semibold text-white transition hover:brightness-110"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          {!collapsed && 'Changer de dossier'}
-        </button>
-      )}
       <nav
         aria-label="Navigation principale"
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-3"
       >
+        {tokenStore.hasHome() && (
+          <button
+            type="button"
+            onClick={() => {
+              tokenStore.goHome();
+              window.location.assign('/studies');
+            }}
+            aria-label="Changer de dossier"
+            title="Changer de dossier"
+            className="mx-3 mb-3 flex w-[calc(100%-1.5rem)] shrink-0 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(120deg,#173b70,#127a78)] py-2 text-xs font-semibold text-white transition hover:brightness-110"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            {!collapsed && 'Changer de dossier'}
+          </button>
+        )}
         {sections.map((section) => (
           <div key={section.title} className="mb-3">
             {collapsed ? (

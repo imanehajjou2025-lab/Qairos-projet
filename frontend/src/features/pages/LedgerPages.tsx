@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   BadgeCheck,
   Download,
@@ -10,6 +10,10 @@ import {
   Lock,
   Hourglass,
   CalendarClock,
+  KeyRound,
+  Anchor,
+  Check,
+  ChevronRight,
 } from 'lucide-react';
 import { DataTable, type Column } from '../../components/blocks/DataTable';
 import { DetailHero, Gauge, Gauges } from '../../components/blocks/Detail';
@@ -29,6 +33,38 @@ import type { Block, LedgerVerify } from '../../types/api';
 import { useAuth } from '../auth/AuthContext';
 
 const short = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
+interface LedgerKey {
+  key_id: string;
+  algorithm: string;
+  status: string;
+  created_at: string;
+}
+interface AnchorItem {
+  id: string;
+  sink: string;
+  status: string;
+  block_index: number | null;
+  anchored_at: string | null;
+}
+
+const Panel = ({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) => (
+  <Card className="p-4">
+    <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-fg">
+      <span className="flex size-8 items-center justify-center rounded-xl bg-[image:var(--qairos-action)] text-white [&>svg]:size-4">
+        {icon}
+      </span>
+      {title}
+    </h2>
+    {children}
+  </Card>
+);
+
+const CHECKS = [
+  ['Empreintes', 'chaque preuve est recalculée (SHA-256)'],
+  ['Chaînage', 'chaque bloc porte l’empreinte du précédent'],
+  ['Signatures', 'chaque bloc est signé en ML-DSA-65'],
+] as const;
+
 const message = (e: unknown) => (e instanceof ApiError ? e.detail : String(e));
 
 export function LedgerPage() {
@@ -36,6 +72,8 @@ export function LedgerPage() {
   const toast = useToast();
   const blocks = useApi<Block[]>('/ledger/blocks');
   const pending = useApi<{ id: string }[]>('/ledger/entries?pending=true');
+  const keys = useApi<LedgerKey[]>('/ledger/keys');
+  const anchors = useApi<AnchorItem[]>('/ledger/anchors?limit=50');
   const [verify, setVerify] = useState<LedgerVerify | null>(null);
   const [busy, setBusy] = useState<'verify' | 'seal' | null>(null);
   const [confirmSeal, setConfirmSeal] = useState(false);
@@ -56,7 +94,7 @@ export function LedgerPage() {
       await api.post('/ledger/seal');
       toast.show('success', 'Bloc scellé', 'Les preuves en attente ont été signées en ML-DSA-65.');
       setConfirmSeal(false);
-      await Promise.all([blocks.reload(), pending.reload()]);
+      await Promise.all([blocks.reload(), pending.reload(), keys.reload(), anchors.reload()]);
     } catch (e) {
       toast.show('error', 'Scellement impossible', message(e));
     } finally {
@@ -68,6 +106,7 @@ export function LedgerPage() {
   return (
     <>
       <PageHeader
+        compact
         icon={<ScrollText className="size-7" />}
         title="Registre signé"
         description="La confiance se prouve : des preuves scellées en signature post-quantique, infalsifiables."
@@ -106,11 +145,11 @@ export function LedgerPage() {
         }
       />
       <section
-        className={`relative mb-4 overflow-hidden rounded-3xl p-5 text-white ${verify && !verify.ok ? 'bg-[linear-gradient(120deg,#5b1220,#8f2335)]' : 'bg-[linear-gradient(120deg,#14254f,#173b70_55%,#127a78)]'}`}
+        className={`relative mb-3 shrink-0 overflow-hidden rounded-3xl px-5 py-3 text-white ${verify && !verify.ok ? 'bg-[linear-gradient(120deg,#5b1220,#8f2335)]' : 'bg-[linear-gradient(120deg,#14254f,#173b70_55%,#127a78)]'}`}
       >
         <Lock className="pointer-events-none absolute -right-6 -bottom-10 size-48 text-white/8" aria-hidden />
         <div className="relative flex flex-wrap items-center gap-5" role="status">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-2 border-white/30 bg-white/10">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-white/30 bg-white/10">
             {verify && !verify.ok ? <ShieldX className="size-8" /> : <ShieldCheck className="size-8" />}
           </span>
           <div className="min-w-0 flex-1">
@@ -144,52 +183,149 @@ export function LedgerPage() {
           </dl>
         </div>
       </section>
-      <Async state={blocks}>
-        {(rows) => (
-          <Card className="p-5">
-            <h2 className="mb-4 text-base font-bold text-fg">La chaîne, du plus récent au plus ancien</h2>
-            <ol className="flex flex-wrap items-stretch gap-y-4">
-              {pending.data?.length ? (
-                <li className="flex items-center">
-                  <div className="flex w-44 flex-col items-center justify-center self-stretch rounded-2xl border-2 border-dashed border-warning/60 p-4 text-center">
-                    <Hourglass className="size-5 text-warning" aria-hidden />
-                    <p className="mt-1 text-sm font-bold text-fg">Prochain bloc</p>
-                    <p className="text-xs text-fg-muted">{pending.data.length} preuve(s) à sceller</p>
-                  </div>
-                  <Link2 className="mx-2 size-5 text-fg-subtle" aria-hidden />
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-h-0 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col">
+          <Async state={blocks}>
+            {(rows) => {
+              const sorted = [...rows].sort((a, b) => b.index - a.index);
+              const largest = Math.max(1, ...rows.map((b) => b.entries_count));
+              const waiting = pending.data?.length ?? 0;
+              return (
+                <Card className="flex min-h-0 flex-col p-4">
+                  <h2 className="mb-3 shrink-0 text-base font-bold text-fg">
+                    La chaîne, du plus récent au plus ancien
+                  </h2>
+                  <ol className="fx-stagger flex min-h-0 flex-1 flex-col overflow-y-auto pr-1">
+                    {waiting > 0 && (
+                      <li className="relative pb-3 pl-12">
+                        <span
+                          className="absolute top-8 bottom-0 left-[17px] w-0.5 bg-line-strong"
+                          aria-hidden
+                        />
+                        <span className="absolute top-2 left-0 flex size-9 items-center justify-center rounded-full border-2 border-dashed border-warning bg-surface text-warning">
+                          <Hourglass className="size-4" aria-hidden />
+                        </span>
+                        <div className="rounded-2xl border-2 border-dashed border-warning/50 px-4 py-2.5">
+                          <p className="text-sm font-bold text-fg">Prochain bloc</p>
+                          <p className="text-xs text-fg-muted">
+                            {waiting} preuve(s) prête(s) à être scellée(s)
+                          </p>
+                        </div>
+                      </li>
+                    )}
+                    {sorted.map((b, i) => (
+                      <li key={b.id} className="relative flex flex-1 flex-col pb-3 pl-12 last:pb-0">
+                        {i < sorted.length - 1 && (
+                          <span
+                            className="absolute top-1/2 -bottom-6 left-[17px] w-0.5 bg-accent"
+                            aria-hidden
+                          />
+                        )}
+                        <span className="absolute top-1/2 left-0 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-white">
+                          <Link2 className="size-4" aria-hidden />
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPicked(b)}
+                          className="group flex min-h-20 flex-1 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 text-left transition hover:border-accent hover:shadow-lg"
+                        >
+                          <span className="w-14 shrink-0 text-2xl font-black text-fg">#{b.index}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center justify-between gap-x-3">
+                              <span className="text-sm font-semibold text-fg">
+                                {b.entries_count} preuve(s)
+                              </span>
+                              <span className="text-xs text-fg-muted">{formatDate(b.created_at)}</span>
+                            </span>
+                            <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-surface-2">
+                              <span
+                                className="block h-full rounded-full bg-[image:var(--qairos-action)]"
+                                style={{ width: `${(b.entries_count / largest) * 100}%` }}
+                              />
+                            </span>
+                            <span className="mt-1.5 flex flex-wrap items-center gap-x-4 font-mono text-[11px] text-fg-muted">
+                              <span>empreinte {short(b.block_hash)}</span>
+                              <span>précédent {b.index === 0 ? 'origine' : short(b.prev_hash)}</span>
+                            </span>
+                          </span>
+                          <Lock className="size-4 shrink-0 text-success" aria-label="Scellé" />
+                          <ChevronRight
+                            className="size-4 shrink-0 text-fg-subtle transition group-hover:translate-x-1"
+                            aria-hidden
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </Card>
+              );
+            }}
+          </Async>
+        </div>
+        <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto">
+          <Panel title="Trois contrôles" icon={<ShieldCheck />}>
+            <ul className="space-y-1.5">
+              {CHECKS.map(([name, hint]) => (
+                <li key={name} className="flex items-center gap-2 text-xs">
+                  <span
+                    className={`flex size-5 shrink-0 items-center justify-center rounded-full ${verify?.ok ? 'bg-success text-white' : 'border border-line-strong text-fg-subtle'}`}
+                  >
+                    {verify?.ok && <Check className="size-3" strokeWidth={3} aria-label="Vérifié" />}
+                  </span>
+                  <span>
+                    <strong className="text-fg">{name}</strong>
+                    <span className="text-fg-muted"> — {hint}</span>
+                  </span>
                 </li>
-              ) : null}
-              {[...rows]
-                .sort((a, b) => b.index - a.index)
-                .map((b, i, all) => (
-                  <li key={b.id} className="flex items-center">
-                    <button
-                      type="button"
-                      onClick={() => setPicked(b)}
-                      className="w-44 rounded-2xl border border-line bg-surface p-4 text-left transition hover:-translate-y-1 hover:border-accent hover:shadow-lg"
-                    >
-                      <span className="flex items-center justify-between">
-                        <span className="text-xl font-black text-fg">#{b.index}</span>
-                        <Lock className="size-4 text-success" aria-label="Scellé" />
+              ))}
+            </ul>
+          </Panel>
+          <Panel title="Clé de signature" icon={<KeyRound />}>
+            {keys.data?.length ? (
+              <ul className="space-y-2">
+                {keys.data.map((k) => (
+                  <li key={k.key_id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-fg">{k.algorithm}</span>
+                      <span className="block truncate font-mono text-[11px] text-fg-muted" title={k.key_id}>
+                        {k.key_id}
                       </span>
-                      <span className="mt-1 block text-sm font-semibold text-fg">
-                        {b.entries_count} preuve(s)
-                      </span>
-                      <span className="block truncate font-mono text-[11px] text-fg-muted">
-                        {short(b.block_hash)}
-                      </span>
-                      <span className="block text-[11px] text-fg-muted">{formatDate(b.created_at)}</span>
-                    </button>
-                    {i < all.length - 1 && <Link2 className="mx-2 size-5 text-accent" aria-hidden />}
+                    </span>
+                    <Badge tone={k.status === 'active' ? 'success' : 'neutral'} dot>
+                      {k.status === 'active' ? 'Active' : k.status === 'revoked' ? 'Révoquée' : 'Retirée'}
+                    </Badge>
                   </li>
                 ))}
-            </ol>
-            {rows.length === 0 && !pending.data?.length && (
-              <p className="py-6 text-center text-sm text-fg-muted">Aucun bloc : le registre est vide.</p>
+              </ul>
+            ) : (
+              <p className="text-xs text-fg-muted">La clé sera créée au premier scellement.</p>
             )}
-          </Card>
-        )}
-      </Async>
+          </Panel>
+          <Panel title="Témoins extérieurs" icon={<Anchor />}>
+            {anchors.data?.length ? (
+              <ul className="space-y-1.5">
+                {anchors.data.slice(0, 6).map((x) => (
+                  <li key={x.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-fg">
+                      <strong>{x.sink.toUpperCase()}</strong>
+                      {x.block_index !== null && (
+                        <span className="text-fg-muted"> · bloc #{x.block_index}</span>
+                      )}
+                    </span>
+                    <Badge tone={x.status === 'anchored' ? 'success' : 'warning'} dot>
+                      {x.status === 'anchored' ? 'Ancré' : x.status === 'failed' ? 'Échec' : 'En attente'}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-fg-muted">
+                Aucun témoin extérieur enregistré : la chaîne repose sur ses signatures.
+              </p>
+            )}
+          </Panel>
+        </div>
+      </div>
       <Drawer
         open={!!picked}
         onClose={() => setPicked(null)}

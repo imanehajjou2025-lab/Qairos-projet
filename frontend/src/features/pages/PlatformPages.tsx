@@ -527,6 +527,7 @@ const SCAN_STATUS: Record<string, [string, Tone]> = {
   failed: ['Échec', 'danger'],
   rejected: ['Refusé', 'neutral'],
   cancelled: ['Annulé', 'neutral'],
+  done: ['Terminé', 'success'],
 };
 /** Les sources que la plateforme sait lire, regroupées par ce qu'elles révèlent. */
 const SOURCES = [
@@ -543,6 +544,11 @@ interface ScanJob {
   requested_by: string | null;
   created_at?: string;
 }
+const SCAN_ICON: Record<string, typeof Radar> = {
+  nmap_scan: Radar,
+  lynis_audit: ShieldCheck,
+  openscap_scan: ListChecks,
+};
 
 function ScanJobs() {
   const jobs = useApi<ScanJob[]>('/scan-jobs', { pollMs: 15000 });
@@ -555,7 +561,14 @@ function ScanJobs() {
       .then(() => jobs.reload())
       .catch((e: Error) => toast.show('error', e.message));
   if (!can('collection.run')) return null;
-  const rows = jobs.data ?? [];
+  // Un même examen relancé ne fait qu'une carte ; ce qui attend une décision reste seul.
+  const open = (j: ScanJob) => ['pending_approval', 'approved', 'running'].includes(j.status);
+  const groups = new Map<string, ScanJob[]>();
+  for (const j of jobs.data ?? []) {
+    const key = open(j) ? j.id : `${j.tool}|${j.status}`;
+    groups.set(key, [...(groups.get(key) ?? []), j]);
+  }
+  const rows = [...groups.values()].map((g) => ({ ...(g[0] as ScanJob), runs: g.length }));
   return (
     <Card className="mb-4 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[linear-gradient(120deg,#14254f,#173b70_55%,#127a78)] px-5 py-4 text-white">
@@ -594,38 +607,56 @@ function ScanJobs() {
           Lancer un scan
         </FormButton>
       </div>
-      <ul className="max-h-64 divide-y divide-line overflow-y-auto px-5 text-sm">
+      {/* Les adresses des cibles restent hors écran : on lit l'examen, sa date et son état. */}
+      <ul className="fx-stagger grid max-h-80 grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3 overflow-y-auto p-4 text-sm">
         {rows.map((j) => {
           const [label, tone] = SCAN_STATUS[j.status] ?? [j.status, 'neutral' as Tone];
+          const Icon = SCAN_ICON[j.tool] ?? Radar;
+          const mine = j.requested_by === user?.id;
           return (
-            <li key={j.id} className="flex flex-wrap items-center gap-3 py-2.5">
-              <span className="font-semibold text-fg">{SCAN_LABEL[j.tool] ?? j.tool}</span>
-              <span className="font-mono text-xs text-fg-muted">{j.target}</span>
-              <span className="ml-auto flex items-center gap-2">
+            <li
+              key={j.id}
+              className="flex flex-col gap-2 rounded-2xl border border-line bg-surface-2/50 p-3 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[image:var(--qairos-action)] text-white">
+                  <Icon className="size-5" aria-hidden />
+                </span>
                 <Badge tone={tone} dot>
                   {label}
                 </Badge>
-                {j.status === 'pending_approval' && can('scans.approve') && j.requested_by !== user?.id && (
-                  <>
-                    <Button size="sm" variant="primary" onClick={() => act(j.id, 'approve')}>
-                      Approuver
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => act(j.id, 'reject')}>
-                      Refuser
-                    </Button>
-                  </>
-                )}
-                {['pending_approval', 'approved'].includes(j.status) && (
+              </span>
+              <span className="font-semibold text-fg">{SCAN_LABEL[j.tool] ?? j.tool}</span>
+              {j.created_at && (
+                <span className="text-xs text-fg-muted">
+                  {j.runs > 1 ? `${j.runs} passages · dernier le ` : ''}
+                  {formatDate(j.created_at)}
+                </span>
+              )}
+              {['pending_approval', 'approved'].includes(j.status) && (
+                <span className="flex flex-wrap gap-2">
+                  {j.status === 'pending_approval' && can('scans.approve') && !mine && (
+                    <>
+                      <Button size="sm" variant="primary" onClick={() => act(j.id, 'approve')}>
+                        Approuver
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => act(j.id, 'reject')}>
+                        Refuser
+                      </Button>
+                    </>
+                  )}
                   <Button size="sm" variant="ghost" onClick={() => act(j.id, 'cancel')}>
                     Annuler
                   </Button>
-                )}
-              </span>
+                </span>
+              )}
             </li>
           );
         })}
         {rows.length === 0 && (
-          <li className="py-4 text-center text-fg-muted">Aucun scan programmé pour l’instant.</li>
+          <li className="col-span-full py-4 text-center text-fg-muted">
+            Aucun scan programmé pour l’instant.
+          </li>
         )}
       </ul>
     </Card>

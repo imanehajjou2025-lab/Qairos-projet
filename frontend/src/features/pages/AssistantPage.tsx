@@ -1,3 +1,4 @@
+import logo from '../../assets/logo/icon.png';
 import {
   Atom,
   Bot,
@@ -323,8 +324,12 @@ function Chat() {
         <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
           {messages.length === 0 && !busy && (
             <div className="flex min-h-full flex-col items-center justify-center py-4 text-center">
-              <span className="fx-float mb-4 flex size-16 items-center justify-center rounded-2xl border border-accent/50 bg-accent/10 text-accent shadow-[0_0_28px_-6px_var(--color-accent)]">
-                <Bot className="size-8" aria-hidden />
+              <span className="relative mb-4 flex size-24 items-center justify-center" aria-hidden>
+                <span className="ai-halo absolute inset-0 rounded-full" />
+                <span className="ai-orbit absolute inset-0 rounded-full border border-dashed border-accent/60">
+                  <span className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rounded-full bg-accent" />
+                </span>
+                <img src={logo} alt="" className="fx-float relative size-16" />
               </span>
               <h2 className="text-xl font-semibold text-fg">Que voulez-vous protéger aujourd’hui ?</h2>
               <p className="mt-1 max-w-md text-sm text-fg-muted">
@@ -629,10 +634,11 @@ export function AssistantPage() {
         title="Assistant IA"
         description="Posez la question, obtenez la réponse et sa source. L’IA propose, vous décidez."
         badges={
-          status.data && (
+          status.data &&
+          !ready && (
             <span className="rounded-full bg-surface" title={status.data.model}>
-              <Badge tone={ready ? 'success' : 'warning'} dot>
-                {ready ? 'IA privée · 100 % locale' : 'IA en pause'}
+              <Badge tone="warning" dot>
+                IA en pause
               </Badge>
             </span>
           )

@@ -329,6 +329,31 @@
   animation: fx-float 3.6s ease-in-out infinite;
 }
 
+/* Logo de l’assistant : halo qui respire et point en orbite. */
+.ai-halo {
+  background: radial-gradient(circle, rgb(var(--qairos-glow) / 0.35), transparent 68%);
+  animation: ai-pulse 2.8s ease-in-out infinite;
+}
+.ai-orbit {
+  animation: ai-spin 9s linear infinite;
+}
+@keyframes ai-pulse {
+  50% {
+    transform: scale(1.18);
+    opacity: 0.55;
+  }
+}
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-halo,
+  .ai-orbit {
+    animation: none;
+  }
+}
 /* Entrée en cascade des blocs d'une page */
 .fx-page > * {
   animation: fx-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;

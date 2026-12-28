@@ -8,7 +8,7 @@ import { findNav } from './navigation';
 
 const STORAGE_KEY = 'qairos.sidebarCollapsed';
 /** Écrans « cockpit » : ils tiennent dans la fenêtre, seul leur contenu défile. */
-const FIXED = ['/map', '/assistant', '/compliance', '/parcours'];
+const FIXED = ['/map', '/assistant', '/compliance', '/parcours', '/ledger'];
 
 /** Squelette : sidebar fixe, topbar fixe, seule la zone principale défile. Aucun défilement horizontal global. */
 export function AppLayout() {

@@ -15,6 +15,16 @@ import { api, ApiError } from '../../services/api';
 import { formatDate } from '../../services/format';
 import { useAuth } from '../auth/AuthContext';
 
+const EVENT_LABELS: Record<string, string> = {
+  create: 'Action créée',
+  assign: 'Affectée',
+  submit: 'Soumise à vérification',
+  verify: 'Vérifiée',
+  reject: 'Correction refusée',
+  close: 'Clôturée',
+  reopen: 'Rouverte',
+};
+
 interface Remediation {
   id: string;
   title: string;
@@ -243,7 +253,7 @@ function Detail({ r, done }: { r: Remediation; done: () => Promise<void> }) {
           events={(events.data ?? []).map((e) => {
             const note = (e.payload as { note?: string } | null)?.note;
             return [
-              String(e.action ?? ''),
+              EVENT_LABELS[String(e.action)] ?? String(e.action ?? ''),
               `${formatDate(String(e.at ?? ''))}${note ? ` · ${note}` : ''}`,
             ] as const;
           })}
